@@ -1,0 +1,7 @@
+{
+  "slug": "__SLUG__",
+  "srcDir": "__SRCDIR__",
+  "compositionId": "__COMPOSITION__",
+  "engineDir": "src/engine",
+  "scriptPath": "scripts/story-__SLUG__.json"
+}

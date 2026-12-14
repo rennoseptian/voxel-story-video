@@ -1,0 +1,50 @@
+{
+  "title": "Judul Cerita",
+  "fps": 30,
+  "leadInSec": 0.6,
+  "tailSec": 1.2,
+  "voiceSettings": {
+    "NARATOR": {
+      "model_id": "eleven_multilingual_v2",
+      "description": "Pria, tenang, datar (deadpan)",
+      "speed": 0.97, "stability": 0.75, "similarity_boost": 0.7, "style": 0.02, "use_speaker_boost": false,
+      "edgeVoice": "id-ID-ArdiNeural", "edgeRate": "+2%", "edgePitch": "-6Hz"
+    },
+    "TOKOH_A": {
+      "model_id": "eleven_multilingual_v2",
+      "description": "Karakter lain: beda warna suara dari narator",
+      "speed": 0.93, "stability": 0.8, "similarity_boost": 0.7, "style": 0.0, "use_speaker_boost": false,
+      "edgeVoice": "id-ID-GadisNeural", "edgeRate": "-4%", "edgePitch": "+5Hz"
+    }
+  },
+  "blocks": [
+    {
+      "id": "01_1",
+      "blockLabel": "1 - Pembuka",
+      "speaker": "NARATOR",
+      "sceneId": "street_walk",
+      "ttsText": "Teks untuk TTS. Titik dan koma ketat, angka ditulis huruf, istilah asing ditulis fonetik.",
+      "subtitleText": "Teks subtitle (ejaan asli).",
+      "pauseAfterSec": 0.9
+    },
+    {
+      "id": "01_2",
+      "blockLabel": "1 - Pembuka",
+      "speaker": "NARATOR",
+      "sceneId": "class_intro",
+      "ttsText": "Satu blok = satu napas = satu adegan. Blok dengan blockLabel + speaker yang sama berasal dari SATU file paragraf.",
+      "subtitleText": "Satu blok = satu napas = satu adegan.",
+      "pauseAfterSec": 0.9,
+      "sfx": "alarm_loud"
+    },
+    {
+      "id": "01_3",
+      "blockLabel": "1b - Sisipan",
+      "speaker": "SFX_BREATH",
+      "sceneId": "insert_prop",
+      "ttsText": "Huss.",
+      "subtitleText": "",
+      "pauseAfterSec": 0.25
+    }
+  ]
+}
