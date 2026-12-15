@@ -8,6 +8,7 @@ export type CharacterId =
   | "ambatu"
   | "narrator"
   | "teacher"
+  | "ibu"
   | "paksuki"
   | "student_a"
   | "student_b"
@@ -31,7 +32,11 @@ export type CharacterPose =
   | "pillow_cover"
   | "dribbling"
   | "writing_arm"
-  | "peeking";
+  | "peeking"
+  | "holding_icecream"
+  | "hug_bag"
+  | "hug"
+  | "cover_ears";
 
 /**
  * Continuous procedural motion layered on top of the static pose.
@@ -87,6 +92,12 @@ export type BlockyCharacterProps = {
   showBackFormula?: boolean;
   /** Folded cheat note: 0 = hidden, 0..1 = travelling from the desk down into the sock, 1 = tucked in. */
   sockPaper?: number;
+  /** Hand-held voxel ice cream cone attached directly to the right hand. */
+  showIceCream?: "pink" | "vanilla" | "choco";
+  /** White handkerchief held directly in the right hand. */
+  showHandkerchief?: boolean;
+  /** School backpack held tightly against the chest/arms (color hex). */
+  showBackpack?: string;
   scale?: number;
 };
 
@@ -179,6 +190,18 @@ const CHARACTER_CONFIGS: Record<CharacterId, CharacterConfig> = {
     glasses: true,
     batikPattern: true,
     heightScale: 1.07,
+  },
+  ibu: {
+    skin: "#d49b72",
+    hair: "#2a201b",
+    shirt: "#c76c7e",
+    pants: "#2d3242",
+    hairStyle: "bun",
+    eyeStyle: "round",
+    brow: "thin",
+    lashes: true,
+    blush: true,
+    heightScale: 1.04,
   },
   paksuki: {
     skin: "#a87049",
@@ -281,6 +304,9 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
   showThighFormula = false,
   showBackFormula = false,
   sockPaper = 0,
+  showIceCream,
+  showHandkerchief = false,
+  showBackpack,
   scale = 1,
 }) => {
   const cfg = CHARACTER_CONFIGS[character];
@@ -311,7 +337,12 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
     };
   }, [cfg, character]);
 
-  const isSitting = pose === "sitting" || pose === "holding_phone" || pose === "pillow_cover" || pose === "writing_arm";
+  const isSitting =
+    pose === "sitting" ||
+    pose === "holding_phone" ||
+    pose === "pillow_cover" ||
+    pose === "writing_arm" ||
+    pose === "cover_ears";
   const bodyLift = isSitting ? -0.17 : 0;
 
   // Arm rotations based on pose
@@ -332,6 +363,18 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
   } else if (pose === "peeking") {
     leftArmRot = [-0.45, 0.2, 0.15];
     rightArmRot = [-0.65, -0.2, -0.15];
+  } else if (pose === "holding_icecream") {
+    leftArmRot = [0.06, 0, 0.08];
+    rightArmRot = [-1.15, -0.08, -0.06];
+  } else if (pose === "hug_bag") {
+    leftArmRot = [-1.08, 0, 0.56];
+    rightArmRot = [-1.08, 0, -0.56];
+  } else if (pose === "hug") {
+    leftArmRot = [-1.35, 0, 0.35];
+    rightArmRot = [-1.35, 0, -0.35];
+  } else if (pose === "cover_ears") {
+    leftArmRot = [-2.85, 0, 0.18];
+    rightArmRot = [-2.85, 0, -0.18];
   }
 
   // Facial expressions
@@ -409,6 +452,8 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
   // Seated students rest their forearms ON the desk (never through it). Shoulders sit ~0.95 m high
   // and the desk top is 0.76 m, so the arm must point almost horizontally (a ~ 1.3 rad from down).
   const rest = pose === "sitting" ? 1 : 0;
+  // Hold arms steady on prop/ears without leg-walk swing overriding the held hand
+  const armSwingMul = pose === "holding_icecream" ? 0.15 : pose === "hug_bag" || pose === "hug" || pose === "cover_ears" ? 0 : 1;
   // writing: slow strokes with pauses, not a constant tremble
   const strokeEnv = sm(Math.sin(TAU * 0.21 * T + S * 2) * 2 + 0.6);
   const wr = wob(0.55, 4) * typeAmt * strokeEnv;
@@ -419,13 +464,13 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
 
   const restBreath = rest * 0.02 * breath;
   const armLFinal: [number, number, number] = [
-    mix(leftArmRot[0], -1.3, rest) - swing * 0.9 + (A.armL?.[0] ?? 0) +
+    mix(leftArmRot[0], -1.3, rest) - swing * 0.9 * armSwingMul + (A.armL?.[0] ?? 0) +
       (pose === "holding_phone" ? tap * 0.05 : 0) + restBreath,
     mix(leftArmRot[1], 0.2, rest) + (A.armL?.[1] ?? 0),
     mix(leftArmRot[2], 0.1, rest) + (A.armL?.[2] ?? 0),
   ];
   const armRFinal: [number, number, number] = [
-    mix(rightArmRot[0], -1.36, rest) + swing * 0.9 + (A.armR?.[0] ?? 0) +
+    mix(rightArmRot[0], -1.36, rest) + swing * 0.9 * armSwingMul + (A.armR?.[0] ?? 0) +
       (pose === "holding_phone" ? -tap * 0.05 : 0) +
       (rest > 0 || pose === "writing_arm" ? wr * 0.05 : 0) - gScratch * 1.45 + restBreath,
     mix(rightArmRot[1], -0.22, rest) + (A.armR?.[1] ?? 0) + (rest > 0 ? wr2 * 0.1 : 0) - gScratch * 0.2,
@@ -579,7 +624,49 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
             <mesh position={[0, -0.34, 0]} material={mats.skin} castShadow receiveShadow>
               <boxGeometry args={[0.19, 0.28, 0.21]} />
             </mesh>
+            {showIceCream && (
+              <group position={[0, -0.46, 0.08]} rotation={[1.15, 0, 0]}>
+                <mesh position={[0, 0.07, 0]} castShadow>
+                  <coneGeometry args={[0.055, 0.16, 6]} />
+                  <meshStandardMaterial color="#d79b5b" roughness={0.85} />
+                </mesh>
+                <mesh position={[0, 0.17, 0]} castShadow>
+                  <sphereGeometry args={[0.068, 12, 10]} />
+                  <meshStandardMaterial
+                    color={showIceCream === "pink" ? "#f48fb1" : showIceCream === "choco" ? "#6d4c41" : "#fff8e1"}
+                    roughness={0.5}
+                  />
+                </mesh>
+              </group>
+            )}
+            {showHandkerchief && (
+              <mesh position={[0, -0.47, 0.08]} rotation={[0.4, 0.2, 0]} castShadow>
+                <boxGeometry args={[0.14, 0.09, 0.03]} />
+                <meshStandardMaterial color="#f7f7f2" roughness={0.85} />
+              </mesh>
+            )}
           </group>
+
+          {showBackpack && (
+            <group position={[0, -0.02, 0.25]}>
+              <mesh castShadow receiveShadow>
+                <boxGeometry args={[0.3, 0.34, 0.16]} />
+                <meshStandardMaterial color={showBackpack} roughness={0.82} />
+              </mesh>
+              <mesh position={[0, -0.05, 0.088]} castShadow>
+                <boxGeometry args={[0.22, 0.15, 0.035]} />
+                <meshStandardMaterial color="#9e3d4c" roughness={0.85} />
+              </mesh>
+              <mesh position={[0, 0.03, 0.09]}>
+                <boxGeometry args={[0.2, 0.022, 0.015]} />
+                <meshStandardMaterial color="#e0c097" roughness={0.6} />
+              </mesh>
+              <mesh position={[0, 0.18, 0]} castShadow>
+                <boxGeometry args={[0.1, 0.04, 0.04]} />
+                <meshStandardMaterial color="#3b2f2f" roughness={0.9} />
+              </mesh>
+            </group>
+          )}
 
           {/* HELD PROPS */}
           {showPhone && phoneMaterial && (

@@ -57,6 +57,25 @@ const COOL_SCENES = new Set<string>([
   "adegan_18_jeda_sari_ambatu",
 ]);
 
+function shadowCenterForScene(sceneId: string): [number, number, number] {
+  if (sceneId === "adegan_13_rusdi_ditegur" || sceneId === "adegan_14_pucat_kelas" || sceneId === "adegan_15_ingin_menangis") {
+    return [0, 0, -58];
+  }
+  if (sceneId === "adegan_01_pulang_lari") return [0, 0, -37];
+  if (
+    sceneId === "adegan_07_gang_rumah" ||
+    sceneId === "adegan_08_pintu_berat" ||
+    sceneId === "adegan_09_jeda_pintu" ||
+    sceneId === "adegan_10_menyelinap" ||
+    sceneId === "adegan_11_makan_sendiri" ||
+    sceneId === "adegan_12_tangga_malam"
+  ) {
+    return [13, 0, -3];
+  }
+  if (sceneId === "adegan_21_rumah_masa_depan") return [11, 0, 13];
+  return [0, 0, -18];
+}
+
 function lightingForScene(sceneId: string): { elev: number; azim: number; filter?: string } {
   if (sceneId === "adegan_12_tangga_malam") {
     return { elev: 2, azim: 265, filter: "brightness(0.64) contrast(1.18) saturate(0.76)" };
@@ -90,6 +109,7 @@ export const Rongawi: React.FC<Props> = ({ pathtraceSamples, pathtraceScale, bou
   if (!activeBlock) return <AbsoluteFill style={{ backgroundColor: "#0a0b0d" }} />;
 
   const { elev, azim, filter } = lightingForScene(activeBlock.sceneId);
+  const shadowCenter = shadowCenterForScene(activeBlock.sceneId);
   const outroFade = interpolate(frame, [STORY_DURATION_FRAMES - 66, STORY_DURATION_FRAMES - 30], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
@@ -112,7 +132,7 @@ export const Rongawi: React.FC<Props> = ({ pathtraceSamples, pathtraceScale, bou
 
       <AbsoluteFill style={{ filter }}>
         <ThreeCanvas width={width} height={height} shadows gl={{ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true }}>
-          <SkyAndPathTracer sunElevationDeg={elev} sunAzimuthDeg={azim} pathtraceSamples={pathtraceSamples} pathtraceScale={pathtraceScale} bounces={bounces} />
+          <SkyAndPathTracer sunElevationDeg={elev} sunAzimuthDeg={azim} shadowCenter={shadowCenter} pathtraceSamples={pathtraceSamples} pathtraceScale={pathtraceScale} bounces={bounces} />
           <Director block={activeBlock} fps={fps} words={words} debugCamera={debugCamera} />
         </ThreeCanvas>
       </AbsoluteFill>

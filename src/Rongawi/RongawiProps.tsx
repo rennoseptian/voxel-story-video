@@ -10,46 +10,121 @@ import { ContactShadow, FallingLeaves } from "../engine/scenes/SceneryLife";
 
 const glbCache = new Map<string, Promise<THREE.Group>>();
 
-function loadGlbOnce(url: string): Promise<THREE.Group> {
+function applyBoxUvsIfMissing(geom: THREE.BufferGeometry, tileScale = 0.45): void {
+  const posAttr = geom.getAttribute("position");
+  if (!posAttr) return;
+  const g = geom.index ? geom : geom;
+  const count = posAttr.count;
+  const uvs = new Float32Array(count * 2);
+  const idx = g.index;
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
+  const c = new THREE.Vector3();
+  const ab = new THREE.Vector3();
+  const ac = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  const triCount = idx ? Math.floor(idx.count / 3) : Math.floor(count / 3);
+  for (let t = 0; t < triCount; t++) {
+    const i0 = idx ? idx.getX(t * 3) : t * 3;
+    const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+    const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+    a.fromBufferAttribute(posAttr, i0);
+    b.fromBufferAttribute(posAttr, i1);
+    c.fromBufferAttribute(posAttr, i2);
+    ab.subVectors(b, a);
+    ac.subVectors(c, a);
+    n.crossVectors(ab, ac).normalize();
+    const ax = Math.abs(n.x);
+    const ay = Math.abs(n.y);
+    const az = Math.abs(n.z);
+    for (const vi of [i0, i1, i2]) {
+      const vx = posAttr.getX(vi);
+      const vy = posAttr.getY(vi);
+      const vz = posAttr.getZ(vi);
+      if (ay >= ax && ay >= az) {
+        uvs[vi * 2] = vx * tileScale;
+        uvs[vi * 2 + 1] = vz * tileScale;
+      } else if (ax >= az) {
+        uvs[vi * 2] = vz * tileScale;
+        uvs[vi * 2 + 1] = vy * tileScale;
+      } else {
+        uvs[vi * 2] = vx * tileScale;
+        uvs[vi * 2 + 1] = vy * tileScale;
+      }
+    }
+  }
+  geom.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+}
+
+type GlbEnhanceMats = {
+  plaster: THREE.MeshStandardMaterial;
+  brick: THREE.MeshStandardMaterial;
+  wood: THREE.MeshStandardMaterial;
+};
+
+const ARCH_MATERIAL_PROPS = [
+  { match: ["wall", "gable", "dado", "part", "ceil", "plaster"], map: null, bumpScale: 0, roughness: 0.92 },
+  { match: ["brick", "plinth", "roof"], map: "brick" as const, bumpScale: 0.022, roughness: 0.9 },
+  { match: ["wood", "door", "tbl", "chair", "step"], map: "wood" as const, bumpScale: 0.014, roughness: 0.8 },
+];
+
+function enhanceGlbMaterial(m: THREE.Material, isTree: boolean, maps: GlbEnhanceMats): void {
+  const std = m as THREE.MeshStandardMaterial;
+  if (std.map && (std.transparent || std.alphaTest > 0)) {
+    std.alphaTest = isTree ? 0.2 : 0.42;
+    std.transparent = false;
+    std.depthWrite = true;
+    std.side = THREE.DoubleSide;
+    if (isTree) {
+      std.normalMap = null;
+      std.roughnessMap = null;
+      std.roughness = 0.84;
+    }
+  }
+  const mn = m.name.toLowerCase();
+  if (mn.includes("lamp")) {
+    std.emissive = new THREE.Color("#fff5d8");
+    std.emissiveIntensity = 1.25;
+    std.roughness = 0.35;
+    std.needsUpdate = true;
+    return;
+  }
+  const rule = ARCH_MATERIAL_PROPS.find((r) => r.match.some((k) => mn.includes(k)));
+  if (rule) {
+    if (rule.map) {
+      std.bumpMap = maps[rule.map].bumpMap;
+      std.bumpScale = rule.bumpScale;
+    }
+    std.roughness = rule.roughness;
+    std.metalness = 0;
+  }
+  std.needsUpdate = true;
+}
+
+export function loadGlbOnce(url: string): Promise<THREE.Group> {
   let p = glbCache.get(url);
   if (!p) {
     const loader = new GLTFLoader();
+    const isArchCity = url.includes("models/city/") && !url.includes("tree") && !url.includes("grass");
+    const isTree = url.includes("tree");
     p = loader.loadAsync(url).then((gltf) => {
-      const plasterTex = plasterMaterial("#cfcac0", [2, 2]);
-      const brickTex = brickMaterial([3, 1]);
-      const woodTex = MATS.deskOak();
+      const maps: GlbEnhanceMats = {
+        plaster: plasterMaterial("#cfcac0", [1, 1]),
+        brick: brickMaterial([1.5, 1.5]),
+        wood: MATS.deskOak(),
+      };
 
       gltf.scene.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
         if (!mesh.isMesh) return;
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
+        mesh.castShadow = !isTree && !url.includes("grass");
+        mesh.receiveShadow = !isTree;
+        if (isArchCity && mesh.geometry) {
+          applyBoxUvsIfMissing(mesh.geometry, 0.5);
+        }
         const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
         mats.forEach((m) => {
-          if (!m) return;
-          const std = m as THREE.MeshStandardMaterial;
-          // Crisp alpha-cutout leaves for treepack1 foliage cards
-          if (std.map && (std.transparent || std.alphaTest > 0 || m.name.includes("Material.02"))) {
-            std.alphaTest = 0.35;
-            std.transparent = false;
-            std.depthWrite = true;
-            std.side = THREE.DoubleSide;
-          }
-          // Enrich solid Sculta architectural materials with procedural bump/roughness
-          if (m.name.startsWith("plaster_") || m.name.startsWith("wall_")) {
-            std.bumpMap = plasterTex.bumpMap;
-            std.bumpScale = 0.025;
-            std.roughness = 0.9;
-          } else if (m.name.startsWith("brick")) {
-            std.bumpMap = brickTex.bumpMap;
-            std.bumpScale = 0.035;
-            std.roughness = 0.92;
-          } else if (m.name.startsWith("wood_")) {
-            std.bumpMap = woodTex.bumpMap;
-            std.bumpScale = 0.018;
-            std.roughness = 0.78;
-          }
-          std.needsUpdate = true;
+          if (m) enhanceGlbMaterial(m, isTree, maps);
         });
       });
       return gltf.scene;
@@ -136,7 +211,7 @@ export const VoxelBackpack: React.FC<{
   </group>
 );
 
-/** Soft volumetric-style light shaft using a custom GLSL shader */
+/** Soft volumetric-style light shaft using a lightweight CanvasTexture gradient */
 export const VolumetricLightShaft: React.FC<{
   position: [number, number, number];
   rotation?: [number, number, number];
@@ -145,52 +220,44 @@ export const VolumetricLightShaft: React.FC<{
   opacity?: number;
   tSec: number;
 }> = ({ position, rotation = [0, 0, 0], size = [1.4, 3.2], color = "#ffd9a0", opacity = 0.22, tSec }) => {
-  const mat = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide,
-        uniforms: {
-          uColor: { value: new THREE.Color(color) },
-          uOpacity: { value: opacity },
-          uTime: { value: tSec },
-        },
-        vertexShader: /* glsl */ `
-          varying vec2 vUv;
-          void main() {
-            vUv = uv;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }
-        `,
-        fragmentShader: /* glsl */ `
-          uniform vec3 uColor;
-          uniform float uOpacity;
-          uniform float uTime;
-          varying vec2 vUv;
-          void main() {
-            float edgeX = sin(vUv.x * 3.14159265);
-            float fadeY = smoothstep(0.0, 0.18, vUv.y) * smoothstep(1.0, 0.08, vUv.y);
-            float shimmer = 0.88 + 0.12 * sin(vUv.x * 8.0 + uTime * 0.9);
-            float alpha = edgeX * edgeX * fadeY * uOpacity * shimmer;
-            gl_FragColor = vec4(uColor, alpha);
-          }
-        `,
-      }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
+  const tex = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext("2d")!;
+    const img = ctx.createImageData(64, 64);
+    for (let y = 0; y < 64; y++) {
+      const vy = y / 63;
+      const fadeY = Math.min(1, vy / 0.2) * Math.min(1, (1 - vy) / 0.85);
+      for (let x = 0; x < 64; x++) {
+        const edgeX = Math.sin((x / 63) * Math.PI);
+        const a = Math.round(edgeX * edgeX * fadeY * 255);
+        const i = (y * 64 + x) * 4;
+        img.data[i] = 255;
+        img.data[i + 1] = 255;
+        img.data[i + 2] = 255;
+        img.data[i + 3] = a;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(canvas);
+    t.needsUpdate = true;
+    return t;
+  }, []);
 
-  useFrame(() => {
-    mat.uniforms.uColor.value.set(color);
-    mat.uniforms.uOpacity.value = opacity;
-    mat.uniforms.uTime.value = tSec;
-  });
-
+  const shimmer = 0.9 + 0.1 * Math.sin(tSec * 1.1);
   return (
-    <mesh position={position} rotation={rotation} material={mat}>
+    <mesh position={position} rotation={rotation}>
       <planeGeometry args={size} />
+      <meshBasicMaterial
+        map={tex}
+        color={color}
+        transparent
+        opacity={opacity * shimmer}
+        blending={THREE.AdditiveBlending}
+        depthWrite={false}
+        side={THREE.DoubleSide}
+      />
     </mesh>
   );
 };
@@ -244,55 +311,55 @@ export const DustMotes: React.FC<{
   );
 };
 
-/** Closed house gate (Pagar Rumah) for Sari's house in Adegan 3 & 16-19 */
+/** Closed house gate (Pagar Rumah) for Sari's house — grounded pillars, caps & iron bars */
 export const RongawiGate: React.FC<{
   position?: [number, number, number];
   rotationY?: number;
-  tSec: number;
-}> = ({ position = [0, 0, 0], rotationY = 0, tSec }) => {
+}> = ({ position = [0, 0, 0], rotationY = 0 }) => {
   const wallMat = useMemo(() => plasterMaterial("#c7c2b8", [2, 1]), []);
-  const bushSway = sway(tSec, position[0], position[2], 0.4, 0.04);
+  const capMat = useMemo(() => brickMaterial([2, 1]), []);
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      <mesh position={[-1.05, 0.8, 0]} material={wallMat} castShadow receiveShadow>
-        <boxGeometry args={[0.32, 1.6, 0.32]} />
+      <mesh position={[-1.05, 0.75, 0]} material={wallMat} castShadow receiveShadow>
+        <boxGeometry args={[0.32, 1.5, 0.32]} />
       </mesh>
-      <mesh position={[1.05, 0.8, 0]} material={wallMat} castShadow receiveShadow>
-        <boxGeometry args={[0.32, 1.6, 0.32]} />
+      <mesh position={[1.05, 0.75, 0]} material={wallMat} castShadow receiveShadow>
+        <boxGeometry args={[0.32, 1.5, 0.32]} />
       </mesh>
-      <mesh position={[-2.2, 0.65, 0]} material={wallMat} castShadow receiveShadow>
-        <boxGeometry args={[2.0, 1.3, 0.18]} />
+      <mesh position={[-1.05, 1.54, 0]} material={capMat} castShadow>
+        <boxGeometry args={[0.38, 0.08, 0.38]} />
       </mesh>
-      <mesh position={[2.2, 0.65, 0]} material={wallMat} castShadow receiveShadow>
-        <boxGeometry args={[2.0, 1.3, 0.18]} />
+      <mesh position={[1.05, 1.54, 0]} material={capMat} castShadow>
+        <boxGeometry args={[0.38, 0.08, 0.38]} />
+      </mesh>
+      <mesh position={[-2.2, 0.55, 0]} material={wallMat} castShadow receiveShadow>
+        <boxGeometry args={[2.0, 1.1, 0.18]} />
+      </mesh>
+      <mesh position={[2.2, 0.55, 0]} material={wallMat} castShadow receiveShadow>
+        <boxGeometry args={[2.0, 1.1, 0.18]} />
+      </mesh>
+      <mesh position={[-2.2, 1.13, 0]} material={capMat} castShadow>
+        <boxGeometry args={[2.04, 0.06, 0.22]} />
+      </mesh>
+      <mesh position={[2.2, 1.13, 0]} material={capMat} castShadow>
+        <boxGeometry args={[2.04, 0.06, 0.22]} />
       </mesh>
 
-      <mesh position={[0, 1.22, 0]} castShadow>
-        <boxGeometry args={[1.82, 0.07, 0.06]} />
+      <mesh position={[0, 1.24, 0]} castShadow>
+        <boxGeometry args={[1.82, 0.06, 0.06]} />
         <meshStandardMaterial color="#2f353b" metalness={0.5} roughness={0.6} />
       </mesh>
-      <mesh position={[0, 0.22, 0]} castShadow>
-        <boxGeometry args={[1.82, 0.07, 0.06]} />
+      <mesh position={[0, 0.2, 0]} castShadow>
+        <boxGeometry args={[1.82, 0.06, 0.06]} />
         <meshStandardMaterial color="#2f353b" metalness={0.5} roughness={0.6} />
       </mesh>
       {[-0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75].map((x) => (
         <mesh key={x} position={[x, 0.72, 0]} castShadow>
-          <boxGeometry args={[0.045, 1.05, 0.045]} />
+          <boxGeometry args={[0.045, 1.08, 0.045]} />
           <meshStandardMaterial color="#2f353b" metalness={0.5} roughness={0.6} />
         </mesh>
       ))}
-
-      <group position={[-1.8, 1.35, -0.15]} rotation={[0, 0, bushSway]}>
-        <mesh castShadow>
-          <boxGeometry args={[1.1, 0.38, 0.35]} />
-          <meshStandardMaterial color="#3c6e47" roughness={0.9} />
-        </mesh>
-        <mesh position={[0.2, 0.12, 0.12]}>
-          <boxGeometry args={[0.14, 0.14, 0.14]} />
-          <meshStandardMaterial color="#d85c8a" roughness={0.8} />
-        </mesh>
-      </group>
     </group>
   );
 };
@@ -322,7 +389,7 @@ const NeighborhoodFenceSegment: React.FC<{ x: number; z: number }> = ({ x, z }) 
   );
 };
 
-/** Treepack1 realistic bark + dense leafy branch canopy (zero dead white branches!) */
+/** Root-planted treepack1 realistic bark + dense leafy branch canopy (zero dead branches, zero cube foliage) */
 export const RongawiTree: React.FC<{
   position: [number, number, number];
   rotationY?: number;
@@ -330,50 +397,58 @@ export const RongawiTree: React.FC<{
   tSec: number;
   variant?: number;
 }> = ({ position, rotationY = 0, scale = 1, tSec, variant = 0 }) => {
-  const s = sway(tSec, position[0], position[2], variant * 1.1, 0.025);
+  const s = sway(tSec, position[0], position[2], variant * 1.1, 0.02);
+  const treeFile = "models/city/tree3.glb";
   return (
-    <group position={position} rotation={[0, rotationY, s]} scale={[scale, scale, scale]}>
-      <GlbAsset path="models/rongawi/tree3.glb" position={[0, 0, 0]} />
+    <group position={position}>
+      <group rotation={[0, rotationY, s]} scale={[scale, scale, scale]}>
+        <GlbAsset path={treeFile} position={[0, 0, 0]} />
+      </group>
+      <ContactShadow radius={2.0 * scale} opacity={0.42} pos={[0, 0.01, 0]} />
     </group>
   );
 };
 
 /** Glowing window with quiet/tense family silhouettes for Rongawi houses */
-const HouseWindowSilhouettes: React.FC<{
+export const HouseWindowSilhouettes: React.FC<{
   position: [number, number, number];
   rotationY: number;
   glow: number;
   tSec: number;
   moving?: boolean;
-}> = ({ position, rotationY, glow, tSec, moving = false }) => {
+  width?: number;
+  height?: number;
+}> = ({ position, rotationY, glow, tSec, moving = false, width = 1.24, height = 1.05 }) => {
   const swing = moving ? Math.sin(tSec * 5.2) * 0.14 : Math.sin(tSec * 1.1) * 0.02;
+  const innerW = width - 0.12;
+  const innerH = height - 0.12;
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
       <mesh>
-        <boxGeometry args={[1.16, 1.0, 0.06]} />
+        <boxGeometry args={[width, height, 0.08]} />
         <meshStandardMaterial color="#3b281c" roughness={0.85} />
       </mesh>
-      <mesh position={[0, 0, 0.035]}>
-        <planeGeometry args={[1.04, 0.88]} />
+      <mesh position={[0, 0, 0.045]}>
+        <planeGeometry args={[innerW, innerH]} />
         <meshStandardMaterial
           color={moving && glow > 0.4 ? "#ff8a65" : "#ffd180"}
           emissive={moving && glow > 0.4 ? "#ff7043" : "#ffb74d"}
           emissiveIntensity={glow}
           transparent
-          opacity={0.78}
+          opacity={0.82}
         />
       </mesh>
       {/* Window "+" frame */}
-      <mesh position={[0, 0, 0.045]}>
-        <boxGeometry args={[1.06, 0.05, 0.03]} />
+      <mesh position={[0, 0, 0.055]}>
+        <boxGeometry args={[innerW + 0.02, 0.05, 0.03]} />
         <meshStandardMaterial color="#3b281c" roughness={0.85} />
       </mesh>
-      <mesh position={[0, 0, 0.045]}>
-        <boxGeometry args={[0.05, 0.9, 0.03]} />
+      <mesh position={[0, 0, 0.055]}>
+        <boxGeometry args={[0.05, innerH + 0.02, 0.03]} />
         <meshStandardMaterial color="#3b281c" roughness={0.85} />
       </mesh>
       {/* Family silhouettes visible right behind the glass */}
-      <group position={[0, -0.16, 0.042]}>
+      <group position={[0, -0.16, 0.05]}>
         <mesh position={[-0.22, 0, 0]} rotation={[0, 0, swing]}>
           <boxGeometry args={[0.18, 0.48, 0.02]} />
           <meshBasicMaterial color="#1a1210" />

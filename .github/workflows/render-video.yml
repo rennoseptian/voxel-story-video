@@ -205,7 +205,7 @@ jobs:
             --props='${{ needs.prepare.outputs.props_json }}' \
             --concurrency=${{ inputs.concurrency || '2' }} \
             --gl=swangle \
-            --timeout=180000
+            --timeout=480000
 
       - name: Upload shard MP4
         uses: actions/upload-artifact@v4
