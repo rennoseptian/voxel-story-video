@@ -1,0 +1,32 @@
+[
+  {
+    "text": "Ada",
+    "startMs": 50,
+    "endMs": 249
+  },
+  {
+    "text": "yang",
+    "startMs": 249,
+    "endMs": 513
+  },
+  {
+    "text": "langsung",
+    "startMs": 513,
+    "endMs": 1043
+  },
+  {
+    "text": "ditanya,",
+    "startMs": 1043,
+    "endMs": 1507
+  },
+  {
+    "text": "Capek,",
+    "startMs": 1933,
+    "endMs": 2506
+  },
+  {
+    "text": "Nak?",
+    "startMs": 2506,
+    "endMs": 2929
+  }
+]

@@ -1,0 +1,7 @@
+{
+  "slug": "rongawi",
+  "srcDir": "Rongawi",
+  "compositionId": "Rongawi",
+  "engineDir": "src/engine",
+  "scriptPath": "scripts/story-rongawi.json"
+}

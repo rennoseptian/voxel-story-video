@@ -1,0 +1,13 @@
+{
+  "extends": "@remotion/eslint-config",
+  "ignorePatterns": ["src/engine/**"],
+  "rules": {
+    "camelcase": "off",
+    "max-params": "off",
+    "no-implicit-coercion": "off",
+    "prefer-destructuring": "off",
+    "react/prefer-read-only-props": "off",
+    "react/jsx-sort-props": "off",
+    "react/jsx-boolean-value": "off"
+  }
+}

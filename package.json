@@ -1,0 +1,38 @@
+{
+  "name": "voxel-story-video",
+  "version": "1.0.0",
+  "description": "3D Voxel Story Video (Remotion + Three.js)",
+  "scripts": {
+    "dev": "remotion studio",
+    "build": "remotion bundle",
+    "lint": "tsc --noEmit && eslint src"
+  },
+  "dependencies": {
+    "@react-three/fiber": "^8.17.10",
+    "@remotion/bundler": "^4.0.280",
+    "@remotion/captions": "^4.0.280",
+    "@remotion/cli": "^4.0.280",
+    "@remotion/google-fonts": "^4.0.280",
+    "@remotion/renderer": "^4.0.280",
+    "@remotion/three": "^4.0.280",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.280",
+    "three": "^0.170.0",
+    "three-gpu-pathtracer": "^0.0.23",
+    "three-mesh-bvh": "^0.10.1"
+  },
+  "devDependencies": {
+    "@remotion/eslint-config": "^4.0.280",
+    "@remotion/eslint-plugin": "^4.0.550",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/three": "^0.170.0",
+    "@typescript-eslint/eslint-plugin": "^7.18.0",
+    "@typescript-eslint/parser": "^7.18.0",
+    "eslint": "^8.57.0",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "typescript": "^5.7.2"
+  }
+}
