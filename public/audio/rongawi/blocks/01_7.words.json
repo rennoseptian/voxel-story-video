@@ -1,77 +1,77 @@
 [
   {
     "text": "Iya,",
-    "startMs": 50,
-    "endMs": 1387
+    "startMs": 40,
+    "endMs": 1550
   },
   {
     "text": "besok.",
-    "startMs": 2214,
-    "endMs": 2334
+    "startMs": 2393,
+    "endMs": 2513
   },
   {
     "text": "Aku",
-    "startMs": 2214,
-    "endMs": 2625
+    "startMs": 2393,
+    "endMs": 2801
   },
   {
     "text": "selalu",
-    "startMs": 2625,
-    "endMs": 3447
+    "startMs": 2801,
+    "endMs": 3615
   },
   {
     "text": "bilang,",
-    "startMs": 3447,
-    "endMs": 4269
+    "startMs": 3615,
+    "endMs": 4430
   },
   {
     "text": "Besok.",
-    "startMs": 4550,
-    "endMs": 4670
+    "startMs": 4760,
+    "endMs": 4880
   },
   {
     "text": "Karena",
-    "startMs": 4550,
-    "endMs": 4975
+    "startMs": 4760,
+    "endMs": 5212
   },
   {
     "text": "aku",
-    "startMs": 4975,
-    "endMs": 5188
+    "startMs": 5212,
+    "endMs": 5438
   },
   {
     "text": "tidak",
-    "startMs": 5188,
-    "endMs": 5542
+    "startMs": 5438,
+    "endMs": 5814
   },
   {
     "text": "mau",
-    "startMs": 5542,
-    "endMs": 5755
+    "startMs": 5814,
+    "endMs": 6040
   },
   {
     "text": "ada",
-    "startMs": 5755,
-    "endMs": 5967
+    "startMs": 6040,
+    "endMs": 6265
   },
   {
     "text": "yang",
-    "startMs": 5967,
-    "endMs": 6250
+    "startMs": 6265,
+    "endMs": 6566
   },
   {
     "text": "tahu",
-    "startMs": 6250,
-    "endMs": 6534
+    "startMs": 6566,
+    "endMs": 6867
   },
   {
     "text": "isi",
-    "startMs": 6534,
-    "endMs": 6746
+    "startMs": 6867,
+    "endMs": 7093
   },
   {
     "text": "rumahku.",
-    "startMs": 6746,
-    "endMs": 7242
+    "startMs": 7093,
+    "endMs": 7620
   }
 ]

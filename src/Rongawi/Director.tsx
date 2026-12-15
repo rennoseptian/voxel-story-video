@@ -20,11 +20,12 @@ import {
   yawTo,
 } from "../engine/choreography/motion";
 import { DESK_POSITIONS, RongawiClassroom } from "../engine/scenes/RongawiClassroom";
-import { Corridor, FallingLeaves, SchoolYard } from "../engine/scenes/SceneryLife";
+import { Corridor, SchoolYard } from "../engine/scenes/SceneryLife";
 import {
   AmbatuInteriorScene,
   AmbatuYardScene,
   DustMotes,
+  FutureHomeScene,
   IceCreamCone,
   RongawiGate,
   RongawiNeighborhood,
@@ -79,171 +80,188 @@ const SCENES: Record<string, SceneFn> = {
     c.add("kid1", { character: "fuad", position: [3.2, 0.12, -2.5 - c.t * 4.5], rotationY: Math.PI, expression: "smiling" }, { walk: 1, walkSpeed: 2.3 });
     c.add("kid2", { character: "extra_g1", position: [3.85, 0.12, -3.2 - c.t * 4.2], rotationY: Math.PI, expression: "smiling" }, { walk: 1, walkSpeed: 2.2 });
     c.add("kid3", { character: "student_b", position: [-3.2, 0.12, -2.0 - c.t * 4.0], rotationY: Math.PI, expression: "smiling" }, { walk: 1, walkSpeed: 2.1 });
-    c.add("ambatu", { character: "ambatu", position: [3.2, 0.12, 1.5 - c.t * 2.1], rotationY: Math.PI, expression: "neutral" }, { walk: 0.75, walkSpeed: 1.15, lean: 0.08 });
+    c.add("ambatu", { character: "ambatu", position: [3.2, 0.12, 1.8 - c.t * 1.6], rotationY: Math.PI, expression: "neutral" }, { walk: 0.7, walkSpeed: 1.1, lean: 0.06, gesture: 0 });
     c.extra(<DustMotes tSec={c.tSec} center={[2.0, 1.5, -1.0]} spread={[5, 2, 6]} count={20} />);
     c.shots([
-      S(0, [0.4, 2.0, 5.8], [1.5, 1.55, 3.6], [2.4, 1.2, -3.5], [3.1, 1.1, -0.4]),
+      S(0, [1.2, 1.85, 5.2], [1.8, 1.5, 3.2], [2.4, 1.15, -2.5], [3.1, 1.1, 0.2]),
     ]);
   },
 
   adegan_02_pelukan_eskrim: (c) => {
-    c.set("street");
-    // Mother hugging child on left pavement (side-angled so both faces & warm hug are visible)
-    c.add("ibu_peluk", { character: "teacher", position: [-3.48, 0.12, -1.85], rotationY: 0.45, expression: "smiling" }, { lean: 0.14, armL: [0.22, 0.45, 0.42], armR: [-0.22, 0.45, 0.42] });
-    c.add("anak_peluk", { character: "extra_b1", position: [-3.22, 0.12, -1.38], rotationY: -Math.PI * 0.82, expression: "smiling" }, { lean: 0.12, armL: [0.2, 0.4, 0.36], armR: [-0.2, 0.4, 0.36] });
-    // Father & child with ice cream on right pavement (facing camera)
-    c.add("ayah_es", { character: "paksuki", position: [3.75, 0.12, -2.4 + c.t * 1.2], rotationY: 0.15, expression: "smiling" }, { walk: 0.7, walkSpeed: 1.1 });
-    c.add("anak_es", { character: "extra_g1", position: [3.18, 0.12, -2.2 + c.t * 1.2], rotationY: -0.15, expression: "smiling" }, { walk: 0.7, walkSpeed: 1.1, armR: [0, 0.52, 0.36] });
-    c.extra(<IceCreamCone position={[3.02, 0.94, -1.86 + c.t * 1.2]} flavor="pink" />);
-    c.add("ambatu", { character: "ambatu", position: [3.2, 0.12, 1.4 - c.t * 1.0], rotationY: Math.PI, expression: "neutral", headYaw: -0.25 }, { walk: 0.55, walkSpeed: 0.9 });
+    c.set("custom");
+    c.extra(<RongawiNeighborhood tSec={c.tSec} traffic={false} />);
+    // Mother hugging child on left pavement (clean 0.53m gap, zero head-into-torso clipping)
+    c.add("ibu_peluk", { character: "teacher", position: [-3.48, 0.12, -1.95], rotationY: 0.45, expression: "smiling" }, { lean: 0.14, armL: [0.22, 0.42, 0.4], armR: [-0.22, 0.42, 0.4], gesture: 0 });
+    c.add("anak_peluk", { character: "extra_b1", position: [-3.22, 0.12, -1.42], rotationY: -Math.PI * 0.82, expression: "smiling" }, { lean: 0.1, armL: [0.2, 0.36, 0.34], armR: [-0.2, 0.36, 0.34], gesture: 0 });
 
-    const cut2 = c.cue("es", 0.52);
+    // Father & child with bright pink ice cream cone on right pavement facing camera
+    const walkEs = c.t;
+    c.add("ayah_es", { character: "paksuki", position: [3.75, 0.12, -2.4 + walkEs * 1.1], rotationY: 0.12, expression: "smiling" }, { walk: 0.65, walkSpeed: 1.0, gesture: 0 });
+    c.add("anak_es", { character: "extra_g1", position: [3.18, 0.12, -2.1 + walkEs * 1.1], rotationY: -0.15, expression: "smiling" }, { walk: 0.65, walkSpeed: 1.0, armR: [0, 0.52, 0.38], gesture: 0 });
+    c.extra(<IceCreamCone position={[3.0, 0.94, -1.72 + walkEs * 1.1]} flavor="pink" />);
+
+    const cut2 = c.cue("ayahnya", 0.5);
     c.shots([
-      S(0, [-1.95, 1.32, -1.55], [-2.05, 1.28, -1.45], [-3.35, 1.12, -1.6]),
-      S(cut2, [2.1, 1.35, -0.3], [2.2, 1.3, -0.7], [3.4, 1.08, -1.9]),
+      S(0, [-1.85, 1.18, -1.6], [-1.95, 1.16, -1.5], [-3.35, 1.08, -1.68]),
+      S(cut2, [2.25, 1.32, 0.35], [2.35, 1.28, 0.05], [3.45, 1.08, -1.7]),
     ]);
   },
 
   adegan_03_capek_nak: (c) => {
-    c.set("street");
+    c.set("custom");
+    c.extra(<RongawiNeighborhood tSec={c.tSec} traffic={false} />);
     c.extra(<RongawiGate position={[-4.25, 0.12, -3.5]} rotationY={Math.PI / 2} tSec={c.tSec} />);
-    c.add("ibu", { character: "student_a", position: [-3.7, 0.12, -3.5], rotationY: Math.PI * 0.28, expression: "smiling" }, { lean: 0.16, armR: [-0.1, 0.62, 0.42], talk: pulse(c.sec, c.cue("Capek", 0.55), 0.15, 0.9) });
-    c.add("anak", { character: "extra_g2", position: [-3.2, 0.12, -3.05], rotationY: -Math.PI * 0.35, expression: "smiling", headPitch: -0.08 });
-    c.add("ambatu", { character: "ambatu", position: [3.15, 0.12, 0.6 - c.t * 2.0], rotationY: Math.PI, expression: "neutral", headYaw: 0.45 }, { walk: 0.75, walkSpeed: 1.2 });
+    // Mother (adult) wiping sweat off child's forehead gently at the gate
+    c.add("ibu", { character: "teacher", position: [-3.3, 0.12, -3.8], rotationY: Math.PI * 0.15, expression: "smiling" }, {
+      lean: 0.14,
+      armR: [-0.08, 0.65, 0.42],
+      talk: pulse(c.sec, c.cue("Capek", 0.58), 0.15, 0.8),
+      gesture: 0,
+    });
+    c.add("anak", { character: "student_b", position: [-3.6, 0.12, -3.05], rotationY: Math.PI * 0.7, expression: "smiling", headPitch: -0.08 }, { gesture: 0 });
+    // Ambatu walks past on the opposite pavement looking across
+    c.add("ambatu", { character: "ambatu", position: [3.15, 0.12, -1.0 - c.t * 1.8], rotationY: Math.PI, expression: "neutral", headYaw: 0.45 }, { walk: 0.72, walkSpeed: 1.15, gesture: 0 });
+
+    const cut2 = c.cue("Capek", 0.55);
     c.shots([
-      S(0, [-2.1, 1.35, -1.6], [1.4, 1.35, -0.8], [-3.4, 1.15, -3.25], [2.5, 1.1, -1.2]),
+      S(0, [-1.75, 1.24, -2.55], [-1.85, 1.22, -2.65], [-3.38, 1.12, -3.45]),
+      S(cut2, [1.8, 1.32, -3.4], [1.9, 1.3, -3.8], [3.15, 1.15, -1.8]),
     ]);
   },
 
   adegan_04_kecuali_aku: (c) => {
     c.set("street");
-    c.add("kid_bg1", { character: "fuad", position: [3.2, 0.12, -4.5 - c.t * 4.5], rotationY: Math.PI }, { walk: 1, walkSpeed: 2.2 });
-    c.add("kid_bg2", { character: "student_b", position: [3.85, 0.12, -5.2 - c.t * 4.0], rotationY: Math.PI }, { walk: 1, walkSpeed: 2.0 });
+    // Kids running away in background along the pavement
+    c.add("kid_bg1", { character: "fuad", position: [3.2, 0.12, -3.5 - c.t * 4.5], rotationY: Math.PI, expression: "smiling" }, { walk: 1, walkSpeed: 2.2 });
+    c.add("kid_bg2", { character: "student_b", position: [3.85, 0.12, -4.2 - c.t * 4.0], rotationY: Math.PI, expression: "smiling" }, { walk: 1, walkSpeed: 2.0 });
     const sadAt = c.cue("Ambatu", 0.62);
     const isSad = c.sec >= sadAt - 0.5;
-    c.add("ambatu", { character: "ambatu", position: [3.2, 0.12, 0.2], rotationY: Math.PI * 0.85, expression: isSad ? "sad" : "neutral", headPitch: ramp(c.sec, sadAt - 0.4, sadAt + 0.5) * 0.25 }, { lean: ramp(c.sec, sadAt - 0.4, sadAt + 0.5) * 0.12 });
+    // Ambatu angled 3/4 toward camera so face is visible while kids recede behind him
+    c.add("ambatu", { character: "ambatu", position: [3.2, 0.12, -1.0], rotationY: Math.PI * 0.38, expression: isSad ? "sad" : "neutral", headPitch: ramp(c.sec, sadAt - 0.4, sadAt + 0.5) * 0.25 }, { lean: ramp(c.sec, sadAt - 0.4, sadAt + 0.5) * 0.12, gesture: 0 });
     c.shots([
-      S(0, [2.1, 1.35, -1.6], [2.2, 1.32, -1.2], [3.2, 1.15, 0.2]),
-      S(sadAt - 0.3, [2.45, 1.26, -0.65], [2.55, 1.24, -0.55], [3.2, 1.2, 0.2]),
+      S(0, [1.8, 1.32, 0.9], [1.95, 1.28, 0.55], [3.2, 1.15, -1.5]),
+      S(sadAt - 0.3, [2.15, 1.24, -0.05], [2.25, 1.22, -0.15], [3.2, 1.18, -1.0]),
     ]);
   },
 
   adegan_05_gatot_ajak: (c) => {
     c.set("street");
     const wave = pulse(c.sec, c.cue("pulang", 0.25), 0.2, 1.2);
-    c.add("ambatu", { character: "ambatu", position: [3.2, 0.12, 0.2], rotationY: Math.PI * 0.35, expression: "neutral", headYaw: -0.2 });
-    c.add("gatot", { character: "fuad", position: [3.75, 0.12, -0.5], rotationY: -Math.PI * 0.25, expression: "smiling" }, { talk: 0.75, armR: [0.1, 0.85 * wave, 0.2], bob: wave * 0.04 });
+    c.add("ambatu", { character: "ambatu", position: [3.2, 0.12, 0.25], rotationY: Math.PI * 0.28, expression: "neutral", headYaw: -0.15 }, { gesture: 0 });
+    c.add("gatot", { character: "fuad", position: [3.65, 0.12, -0.55], rotationY: -Math.PI * 0.35, expression: "smiling" }, { talk: 0.75, armR: [0.1, 0.85 * wave, 0.2], bob: wave * 0.04, gesture: 0 });
     c.shots([
-      S(0, [2.05, 1.22, -1.25], [2.15, 1.2, -1.05], [3.45, 1.12, -0.15]),
+      S(0, [1.75, 1.22, -0.35], [1.85, 1.2, -0.25], [3.42, 1.12, -0.15]),
     ]);
   },
 
   adegan_06_tolak_gatot: (c) => {
     c.set("street");
-    const tGatot = c.cue("Kamu", 0.45);
-    const tWalk = c.cue("ikut", 0.78);
+    const tGatot = c.cue("Kamu", 0.38);
+    const tWalk = c.cue("ikut", 0.72);
     const ambatuTalk = c.sec < tGatot ? 0.65 : 0;
-    const gatotTalk = c.sec >= tGatot && c.sec < tWalk + 0.4 ? 0.7 : 0;
+    const gatotTalk = c.sec >= tGatot && c.sec < tWalk + 0.35 ? 0.7 : 0;
     const walkAway = ramp(c.sec, tWalk, tWalk + 0.6);
 
-    c.add("ambatu", { character: "ambatu", position: [3.2, 0.12, 0.2 - walkAway * 1.6], rotationY: Math.PI * (0.45 + walkAway * 0.55), expression: "neutral" }, { talk: ambatuTalk, walk: walkAway * 0.75, walkSpeed: 1.2 });
-    c.add("gatot", { character: "fuad", position: [3.75, 0.12, -0.5], rotationY: -Math.PI * 0.2, expression: gatotTalk > 0 ? "smiling" : "neutral" }, { talk: gatotTalk, armR: [0, 0.7 * ramp(c.sec, tWalk - 0.2, tWalk + 0.3), 0.2] });
+    c.add("ambatu", { character: "ambatu", position: [3.2, 0.12, 0.25 - walkAway * 1.8], rotationY: Math.PI * (0.3 + walkAway * 0.7), expression: "neutral" }, { talk: ambatuTalk, walk: walkAway * 0.75, walkSpeed: 1.2, gesture: 0 });
+    c.add("gatot", { character: "fuad", position: [3.65, 0.12, -0.55], rotationY: -Math.PI * 0.28, expression: gatotTalk > 0 ? "smiling" : "neutral" }, { talk: gatotTalk, armR: [0, 0.7 * ramp(c.sec, tWalk - 0.2, tWalk + 0.3), 0.2], gesture: 0 });
 
     c.shots([
-      S(0, [2.15, 1.22, -0.9], [2.2, 1.2, -0.8], [3.2, 1.16, 0.2]),
-      S(tGatot - 0.1, [2.25, 1.22, -1.65], [2.35, 1.2, -1.45], [3.75, 1.16, -0.5]),
-      S(tWalk - 0.1, [2.0, 1.4, -2.5], [2.1, 1.45, -3.1], [3.2, 1.1, -0.6], [3.2, 1.1, -1.6]),
+      S(0, [1.9, 1.22, -0.85], [1.95, 1.2, -0.75], [3.2, 1.16, 0.25]),
+      S(tGatot - 0.1, [2.15, 1.22, -1.55], [2.25, 1.2, -1.4], [3.65, 1.16, -0.55]),
+      S(tWalk - 0.1, [1.85, 1.35, -3.0], [1.95, 1.38, -4.2], [3.2, 1.1, -0.7], [3.2, 1.1, -1.8]),
     ]);
   },
 
   adegan_07_gang_rumah: (c) => {
     c.set("street");
-    c.add("ambatu", { character: "ambatu", position: [-3.2, 0.12, 1.5 - c.t * 4.8], rotationY: Math.PI, expression: "sad", headPitch: 0.2 }, { walk: 0.7, walkSpeed: 1.1, lean: 0.12 });
+    c.add("ambatu", { character: "ambatu", position: [-3.2, 0.12, 1.5 - c.t * 6.5], rotationY: Math.PI, expression: "sad", headPitch: 0.2 }, { walk: 0.7, walkSpeed: 1.1, lean: 0.12, gesture: 0 });
 
     const cut2 = c.cue("rumahku", 0.55);
     c.shots([
-      S(0, [-2.1, 1.45, 3.3], [-2.2, 1.4, 0.4], [-3.2, 1.1, -1.5], [-3.4, 1.1, -4.5]),
-      S(cut2, [-1.2, 1.75, -1.0], [-1.5, 1.7, -2.5], [-7.2, 1.8, -11.5]),
+      S(0, [-1.65, 1.45, 3.0], [-1.75, 1.42, 0.2], [-3.2, 1.1, -1.5], [-3.4, 1.1, -5.0]),
+      S(cut2, [-1.4, 1.8, -2.5], [-1.4, 1.85, -4.5], [-6.8, 1.9, -11.5]),
     ]);
   },
 
   adegan_08_pintu_berat: (c) => {
     c.set("custom");
-    const flicker = 0.35 + 0.55 * Math.abs(Math.sin(c.tSec * 7.2));
+    const flicker = 0.4 + 0.55 * Math.abs(Math.sin(c.tSec * 7.2));
     c.extra(<AmbatuYardScene tSec={c.tSec} doorAngle={0} flicker={flicker} showSilhouettes />);
     const reach = ramp(c.sec, c.cue("berat", 0.32), c.cue("berat", 0.32) + 0.8);
-    c.add("ambatu", { character: "ambatu", position: [-0.25, 0.24, 1.38], rotationY: Math.PI, expression: "sad", headPitch: 0.12 }, { lean: 0.08, armR: [-0.15 * reach, 0.55 * reach, 0.4 * reach] });
+    c.add("ambatu", { character: "ambatu", position: [-0.25, 0.24, 1.32], rotationY: Math.PI, expression: "sad", headPitch: 0.12 }, { lean: 0.08, armR: [-0.15 * reach, 0.55 * reach, 0.42 * reach], gesture: 0 });
 
-    const cut2 = c.cue("berat", 0.35);
+    const cut2 = c.cue("berat", 0.34);
     const cut3 = c.cue("ayah", 0.68);
     c.shots([
-      S(0, [1.25, 1.55, 3.4], [1.05, 1.48, 2.9], [-0.1, 1.3, 0.6]),
-      S(cut2, [1.05, 1.3, 2.25], [0.95, 1.26, 2.05], [-0.05, 1.18, 0.6]),
-      S(cut3, [-0.85, 1.45, 2.3], [-0.65, 1.45, 2.0], [1.45, 1.6, 0.4]),
+      S(0, [1.35, 1.7, 4.4], [1.0, 1.45, 3.1], [-0.1, 1.5, 0.4]),
+      S(cut2, [1.15, 1.28, 2.35], [0.95, 1.26, 2.05], [0.05, 1.16, 0.5]),
+      S(cut3, [1.15, 1.55, 2.3], [1.4, 1.6, 1.9], [1.75, 1.58, 0.35]),
     ]);
   },
 
   adegan_09_jeda_pintu: (c) => {
     c.set("custom");
     const flicker = 0.45 + 0.55 * Math.abs(Math.sin(c.tSec * 8.5));
-    const openDoor = ramp(c.sec, 2.3, 4.7) * 0.28;
+    const openDoor = ramp(c.sec, 2.2, 4.7) * 0.38;
     c.extra(<AmbatuYardScene tSec={c.tSec} doorAngle={openDoor} flicker={flicker} showSilhouettes />);
     const breath = Math.sin(c.sec * 1.4) * 0.04;
-    c.add("ambatu", { character: "ambatu", position: [-0.2, 0.24, 1.32], rotationY: Math.PI * 0.9, expression: "sad", headPitch: 0.16 + breath }, { lean: 0.08, armR: [-0.1, 0.58, 0.42] });
+    c.add("ambatu", { character: "ambatu", position: [-0.2, 0.24, 1.28], rotationY: Math.PI * 0.9, expression: "sad", headPitch: 0.14 + breath }, { lean: 0.08, armR: [-0.1, 0.58, 0.42], gesture: 0 });
 
     c.shots([
-      S(0, [0.9, 1.34, 2.2], [0.82, 1.3, 2.0], [-0.15, 1.22, 1.1]),
-      S(2.4, [0.85, 1.28, 1.85], [0.72, 1.26, 1.7], [-0.08, 1.2, 0.95]),
+      S(0, [1.05, 1.32, 2.3], [0.92, 1.3, 2.1], [-0.1, 1.2, 0.95]),
+      S(2.3, [0.9, 1.28, 2.0], [0.78, 1.26, 1.85], [-0.02, 1.18, 0.7]),
     ]);
   },
 
   adegan_10_menyelinap: (c) => {
     c.set("custom");
-    const doorClose = (1 - ramp(c.sec, 0.4, 2.2)) * 0.55;
-    c.extra(<AmbatuInteriorScene tSec={c.tSec} doorAngle={doorClose} stairFlicker={0.3} />);
+    const doorClose = (1 - ramp(c.sec, 0.8, 2.6)) * 0.5;
+    c.extra(<AmbatuInteriorScene tSec={c.tSec} doorAngle={doorClose} stairFlicker={0.35} />);
     c.extra(<DustMotes tSec={c.tSec} center={[-1.8, 1.2, 2.5]} spread={[2.5, 1.8, 2.5]} count={22} />);
 
-    const sneak = ramp(c.sec, 0, 2.5);
-    c.add("ambatu", { character: "ambatu", position: [-2.1, 0, 3.2 - sneak * 1.1], rotationY: Math.PI, expression: "sad", headPitch: 0.2 }, { walk: sneak < 0.95 ? 0.45 : 0, walkSpeed: 0.8, lean: 0.18 });
+    // Ambatu slips in through the front door (z: 3.9 -> 2.7)
+    const sneak = ramp(c.sec, 0, 2.4);
+    c.add("ambatu", { character: "ambatu", position: [-2.1, 0, 3.9 - sneak * 1.2], rotationY: Math.PI, expression: "sad", headPitch: 0.18 }, { walk: sneak < 0.95 ? 0.45 : 0, walkSpeed: 0.8, lean: 0.16, gesture: 0 });
 
-    const cut2 = c.cue("keributan", 0.56);
+    const cut2 = c.cue("pelan", 0.45);
     c.shots([
-      S(0, [-0.5, 1.45, 0.8], [-0.8, 1.4, 1.2], [-2.1, 1.1, 3.0]),
-      S(cut2, [-0.9, 0.55, 2.0], [-1.0, 0.5, 2.2], [-1.8, 0.25, 2.75]),
+      S(0, [-0.5, 1.42, 0.9], [-0.8, 1.38, 1.3], [-2.1, 1.1, 3.3]),
+      S(cut2, [-0.95, 0.52, 2.05], [-1.05, 0.48, 2.25], [-1.75, 0.22, 2.95]),
     ]);
   },
 
   adegan_11_makan_sendiri: (c) => {
     c.set("custom");
     c.extra(<AmbatuInteriorScene tSec={c.tSec} doorAngle={0} stairFlicker={0.15} />);
-    const replyAt = c.cue("Iya", 0.74);
+    const replyAt = c.cue("Iya", 0.78);
     const talk = c.sec >= replyAt && c.sec <= replyAt + 0.9 ? 0.6 : 0;
-    c.add("ambatu", { character: "ambatu", position: [1.5, 0, 1.25], rotationY: Math.PI, pose: "sitting", expression: "sad", headPitch: 0.24 }, { lean: 0.12, talk });
+    c.add("ambatu", { character: "ambatu", position: [1.5, 0, 1.25], rotationY: Math.PI, pose: "sitting", expression: "sad", headPitch: 0.22 }, { lean: 0.1, talk, gesture: 0 });
 
-    const cut2 = c.cue("sendiri", 0.45);
+    const cut2 = c.cue("sendiri", 0.44);
     c.shots([
-      S(0, [2.55, 1.45, -0.55], [2.35, 1.4, -0.25], [1.5, 0.95, 0.8]),
-      S(cut2, [0.55, 1.25, 0.1], [0.7, 1.22, 0.3], [1.5, 0.95, 1.25]),
+      S(0, [2.75, 1.48, -0.85], [2.5, 1.42, -0.55], [1.5, 0.92, 0.65]),
+      S(cut2, [0.5, 1.28, -0.15], [0.65, 1.24, 0.05], [1.5, 0.92, 1.1]),
     ]);
   },
 
   adegan_12_tangga_malam: (c) => {
     c.set("custom");
     const flicker = 0.4 + 0.6 * Math.abs(Math.sin(c.tSec * 7.5));
-    c.extra(<AmbatuInteriorScene tSec={c.tSec} doorAngle={0} stairFlicker={flicker} />);
-    // Ambatu sits huddled on step 3 of the staircase leading up to the loteng
-    c.add("ambatu", { character: "ambatu", position: [-2.35, 0.72, -0.52], rotationY: 0, pose: "sitting", expression: "sad", headPitch: 0.35 }, {
-      lean: 0.28,
-      armL: [0.35, 1.05, 0.25],
-      armR: [-0.35, 1.05, 0.25],
+    c.extra(<AmbatuInteriorScene tSec={c.tSec} doorAngle={0} stairFlicker={flicker} nightMode />);
+    // Seated on step 3 of the solid 2-story loteng staircase covering ears cleanly
+    c.add("ambatu", { character: "ambatu", position: [-2.35, 0.72, -0.52], rotationY: 0, pose: "sitting", expression: "sad", headPitch: 0.3 }, {
+      lean: 0.22,
+      armL: [0.3, 0.95, 0.12],
+      armR: [-0.3, 0.95, 0.12],
+      gesture: 0,
     });
 
     const cut2 = c.cue("seratus", 0.42);
-    const cut3 = c.cue("berhenti", 0.72);
+    const cut3 = c.cue("berhenti", 0.74);
     c.shots([
-      S(0, [-0.5, 1.55, 1.5], [-0.8, 1.45, 1.15], [-2.35, 1.25, -0.52]),
-      S(cut2, [-0.9, 1.38, 0.95], [-1.15, 1.35, 0.7], [-2.35, 1.32, -0.52]),
-      S(cut3, [-2.95, 1.32, 0.45], [-2.85, 1.35, 0.3], [-2.35, 1.32, -0.52]),
+      S(0, [0.3, 1.45, 2.2], [-0.3, 1.4, 1.7], [-2.35, 1.3, -0.52]),
+      S(cut2, [-0.85, 1.35, 1.2], [-1.05, 1.32, 0.95], [-2.35, 1.28, -0.52]),
+      S(cut3, [-0.9, 1.15, 0.35], [-1.1, 1.18, 0.25], [-2.35, 1.28, -0.52]),
     ]);
   },
 
@@ -262,33 +280,35 @@ const SCENES: Record<string, SceneFn> = {
         rotationY: Math.PI,
         pose: "sitting",
         expression: isAmbatu && c.sec >= scoldEnd - 0.1 ? "panicked" : isRusdi ? "sad" : "neutral",
-        headPitch: isRusdi ? 0.25 : 0,
+        headPitch: isRusdi ? 0.22 : 0,
       }, {
-        type: isAmbatu ? 0.2 : 0.65,
+        type: isAmbatu ? 0.1 : 0.65,
         bob: isAmbatu ? flinch : 0,
-        lean: isAmbatu && c.sec >= scoldEnd ? 0.22 : 0,
+        lean: isAmbatu && c.sec >= scoldEnd ? 0.2 : 0,
+        gesture: isAmbatu ? 0 : 0.5,
       });
     });
 
-    c.add("teacher", { character: "teacher", position: [0.1, 0, -2.7], rotationY: 0, expression: "suspicious" }, {
+    c.add("teacher", { character: "teacher", position: [0.35, 0, -2.55], rotationY: 0.25, expression: "suspicious" }, {
       talk: c.sec < scoldEnd + 0.3 ? 0.85 : 0,
       lean: 0.15,
       armR: [-0.2, 0.7, 0.4],
+      gesture: 0,
     });
 
     const cut2 = scoldEnd - 0.1;
     const cut3 = c.cue("sesak", 0.68);
     c.shots([
-      S(0, [-0.8, 1.65, -2.8], [-0.5, 1.55, -2.5], [0.0, 1.15, -1.2]),
-      S(cut2, [0.7, 1.35, -1.1], [0.55, 1.3, -0.95], [0.0, 1.0, 0.92]),
-      S(cut3, [-0.65, 1.05, -0.25], [-0.55, 1.02, -0.15], [0.0, 0.82, 0.7]),
+      S(0, [-1.5, 1.5, -3.2], [-1.2, 1.45, -2.95], [0.15, 1.15, -1.6]),
+      S(cut2, [0.8, 1.35, -1.1], [0.65, 1.32, -0.95], [0.0, 1.02, 0.92]),
+      S(cut3, [-0.75, 1.12, -0.45], [-0.65, 1.1, -0.35], [0.0, 0.88, 0.65]),
     ]);
   },
 
   adegan_14_pucat_kelas: (c) => {
     c.set("classroom", { whiteboardMode: "normal" });
     const ids = ["fuad", "rusdi", "student_b", "student_a", "ambatu", "extra_g1", "extra_b1", "narrator", "extra_g2"] as const;
-    const replyAt = c.cue("Nggak", 0.58);
+    const replyAt = c.cue("Nggak", 0.56);
     ids.forEach((id, i) => {
       const isAmbatu = id === "ambatu";
       c.add(`s${i}`, {
@@ -297,25 +317,29 @@ const SCENES: Record<string, SceneFn> = {
         rotationY: Math.PI,
         pose: "sitting",
         expression: isAmbatu ? (c.sec >= replyAt ? "smiling" : "sad") : "neutral",
-        headYaw: isAmbatu ? -0.35 : 0,
+        headYaw: isAmbatu ? -0.38 : 0,
       }, {
         type: isAmbatu ? 0 : 0.6,
         talk: isAmbatu && c.sec >= replyAt ? 0.65 : 0,
+        gesture: isAmbatu ? 0 : 0.5,
       });
     });
-    c.add("teacher", { character: "teacher", position: [-0.85, 0, 0.35], rotationY: Math.PI * 0.45, expression: "neutral" }, {
-      lean: 0.18,
+    // Teacher stands to the side so BOTH Teacher's face AND Ambatu's face are cleanly framed
+    c.add("teacher", { character: "teacher", position: [-1.05, 0, 0.85], rotationY: Math.PI * 0.55, expression: "neutral" }, {
+      lean: 0.16,
       talk: c.sec < replyAt ? 0.7 : 0,
+      gesture: 0,
     });
     c.shots([
-      S(0, [-1.1, 1.38, -1.35], [-0.9, 1.32, -1.05], [-0.35, 1.05, 0.65]),
+      S(0, [1.15, 1.35, -0.85], [0.95, 1.32, -0.7], [-0.45, 1.12, 0.8]),
     ]);
   },
 
   adegan_15_ingin_menangis: (c) => {
     c.set("classroom", { whiteboardMode: "normal" });
     const ids = ["fuad", "rusdi", "student_b", "student_a", "ambatu", "extra_g1", "extra_b1", "narrator", "extra_g2"] as const;
-    const lookFriend = c.cue("tidak", 0.68);
+    const lookFriend = c.cue("tidak", 0.66);
+    const turn = ramp(c.sec, lookFriend, lookFriend + 0.6);
     ids.forEach((id, i) => {
       const isAmbatu = id === "ambatu";
       const isSari = id === "student_a";
@@ -324,39 +348,42 @@ const SCENES: Record<string, SceneFn> = {
         position: c.seat(i),
         rotationY: Math.PI,
         pose: "sitting",
-        expression: isAmbatu || isSari ? "sad" : "neutral",
-        headPitch: isAmbatu ? 0.2 * (1 - ramp(c.sec, lookFriend, lookFriend + 0.6)) : isSari ? 0.25 : 0,
-        headYaw: isAmbatu ? -0.55 * ramp(c.sec, lookFriend, lookFriend + 0.6) : 0,
+        expression: isAmbatu ? (turn > 0.5 ? "neutral" : "sad") : isSari ? "sad" : "neutral",
+        headPitch: isAmbatu ? 0.18 * (1 - turn) : isSari ? 0.22 * (1 - 0.5 * turn) : 0,
+        headYaw: isAmbatu ? -0.55 * turn : isSari ? 0.35 * turn : 0,
       }, {
         type: isAmbatu || isSari ? 0 : 0.55,
+        gesture: isAmbatu || isSari ? 0 : 0.5,
       });
     });
 
     const cut2 = c.cue("bersalah", 0.35);
     const cut3 = lookFriend - 0.15;
     c.shots([
-      S(0, [0.45, 1.18, -0.15], [0.38, 1.16, -0.05], [0.0, 1.05, 0.92]),
-      S(cut2, [-0.5, 1.35, -1.4], [-0.7, 1.35, -1.6], [-0.75, 1.05, 0.92]),
-      S(cut3, [1.1, 1.45, -1.65], [0.95, 1.4, -1.45], [-0.75, 1.05, 0.92]),
+      S(0, [0.55, 1.24, -0.25], [0.45, 1.22, -0.15], [0.0, 1.06, 0.92]),
+      S(cut2, [-0.65, 1.38, -1.35], [-0.75, 1.38, -1.45], [-0.75, 1.06, 0.92]),
+      S(cut3, [0.95, 1.42, -1.45], [0.85, 1.38, -1.3], [-0.65, 1.08, 0.92]),
     ]);
   },
 
   adegan_16_sari_pagar: (c) => {
-    c.set("street");
+    c.set("custom");
+    c.extra(<RongawiNeighborhood tSec={c.tSec} traffic={false} sariGlow={0.3} />);
     c.extra(<RongawiGate position={[-4.25, 0.12, -3.5]} rotationY={Math.PI / 2} tSec={c.tSec} />);
-    c.extra(<FallingLeaves t={c.tSec} box={{ x: [-5, 4], y: [0.5, 4], z: [-7, 1] }} count={18} />);
 
     c.add("sari", { character: "student_a", position: [-3.4, 0.12, -3.5], rotationY: Math.PI * 0.45, expression: "sad", headPitch: 0.2 }, {
-      armL: [0.3, 0.52, 0.35],
-      armR: [-0.3, 0.52, 0.35],
+      armL: [0.18, 0.48, 0.34],
+      armR: [-0.18, 0.48, 0.34],
+      gesture: 0,
     });
-    c.extra(<VoxelBackpack position={[-3.18, 0.86, -3.45]} rotation={[0, Math.PI * 0.45, 0]} color="#c95b6b" />);
-    c.add("ambatu", { character: "ambatu", position: [3.2, 0.12, -2.5], rotationY: -Math.PI * 0.55, expression: "neutral", headYaw: 0.15 });
+    c.extra(<VoxelBackpack position={[-3.22, 0.84, -3.46]} rotation={[0, Math.PI * 0.45, 0]} color="#c95b6b" />);
+    // Ambatu watches from across the street (visible in Shot 1!)
+    c.add("ambatu", { character: "ambatu", position: [2.8, 0.12, -2.5], rotationY: -Math.PI * 0.45, expression: "neutral", headYaw: 0.15 }, { gesture: 0 });
 
-    const cut2 = c.cue("tasnya", 0.56);
+    const cut2 = c.cue("berdiri", 0.42);
     c.shots([
-      S(0, [-2.0, 1.4, -0.6], [-2.15, 1.35, -1.1], [-3.4, 1.08, -3.5]),
-      S(cut2, [-2.15, 1.24, -2.1], [-2.25, 1.22, -2.35], [-3.4, 1.05, -3.5]),
+      S(0, [3.35, 1.48, -1.25], [2.6, 1.42, -1.65], [-2.5, 1.08, -3.4]),
+      S(cut2, [-1.95, 1.24, -2.2], [-2.1, 1.22, -2.4], [-3.4, 1.05, -3.5]),
     ]);
   },
 
@@ -367,37 +394,46 @@ const SCENES: Record<string, SceneFn> = {
     const sariReply = c.cue("Nunggu", 0.42);
     const sepiReply = c.cue("Sepi", 0.78);
 
-    c.add("sari", { character: "student_a", position: [-3.45, 0.12, -3.6], rotationY: Math.PI * 0.35, expression: "sad", headPitch: 0.18 }, {
-      armL: [0.3, 0.52, 0.35],
-      armR: [-0.3, 0.52, 0.35],
+    c.add("sari", { character: "student_a", position: [-3.45, 0.12, -3.65], rotationY: Math.PI * 0.35, expression: "sad", headPitch: 0.18 }, {
+      armL: [0.18, 0.48, 0.34],
+      armR: [-0.18, 0.48, 0.34],
       talk: c.sec >= sariReply && c.sec < sepiReply ? 0.65 : 0,
+      gesture: 0,
     });
-    c.extra(<VoxelBackpack position={[-3.26, 0.86, -3.45]} rotation={[0, Math.PI * 0.35, 0]} color="#c95b6b" />);
-    c.add("ambatu", { character: "ambatu", position: [-3.1, 0.12, -2.55], rotationY: Math.PI * 0.75, expression: "neutral" }, {
+    c.extra(<VoxelBackpack position={[-3.28, 0.84, -3.5]} rotation={[0, Math.PI * 0.35, 0]} color="#c95b6b" />);
+    c.add("ambatu", { character: "ambatu", position: [-3.05, 0.12, -2.55], rotationY: Math.PI * 0.75, expression: "neutral" }, {
       talk: c.sec < sariReply || c.sec >= sepiReply ? 0.6 : 0,
+      gesture: 0,
     });
     c.shots([
-      S(0, [-2.15, 1.22, -1.9], [-2.2, 1.2, -2.1], [-3.28, 1.12, -3.1]),
+      S(0, [-1.65, 1.22, -2.0], [-1.75, 1.2, -2.15], [-3.28, 1.12, -3.15]),
     ]);
   },
 
   adegan_18_jeda_sari_ambatu: (c) => {
     c.set("custom");
     const flicker = 0.45 + 0.55 * Math.abs(Math.sin(c.tSec * 8.2));
-    c.extra(<RongawiNeighborhood tSec={c.tSec} traffic={false} sariGlow={0.4 + flicker * 0.6} sariSilhouettes />);
+    c.extra(<RongawiNeighborhood tSec={c.tSec} traffic={false} sariGlow={0.7 + flicker * 1.1} sariSilhouettes />);
     c.extra(<RongawiGate position={[-4.25, 0.12, -3.5]} rotationY={Math.PI / 2} tSec={c.tSec} />);
 
-    const glance = ramp(c.sec, 2.2, 3.4);
-    c.add("sari", { character: "student_a", position: [-3.4, 0.12, -3.8], rotationY: Math.PI * 0.45, expression: "sad", headPitch: 0.15, headYaw: -0.35 * glance }, {
-      armL: [0.3, 0.52, 0.35],
-      armR: [-0.3, 0.52, 0.35],
+    const shock = jolt(c.sec, 0.4, 0.045);
+    const glance = ramp(c.sec, 2.3, 3.5);
+    c.add("sari", { character: "student_a", position: [-3.4, 0.12, -3.85], rotationY: Math.PI * 0.45, expression: "sad", headPitch: 0.18, headYaw: -0.38 * glance }, {
+      armL: [0.18, 0.48, 0.34],
+      armR: [-0.18, 0.48, 0.34],
+      bob: shock,
+      gesture: 0,
     });
-    c.extra(<VoxelBackpack position={[-3.18, 0.86, -3.76]} rotation={[0, Math.PI * 0.45, 0]} color="#c95b6b" />);
-    c.add("ambatu", { character: "ambatu", position: [-3.35, 0.12, -2.95], rotationY: Math.PI * 0.55, expression: "sad", headPitch: 0.18, headYaw: 0.35 * glance });
+    c.extra(<VoxelBackpack position={[-3.22, 0.84, -3.8]} rotation={[0, Math.PI * 0.45, 0]} color="#c95b6b" />);
+    c.add("ambatu", { character: "ambatu", position: [-3.3, 0.12, -2.95], rotationY: Math.PI * 0.55, expression: "sad", headPitch: 0.18, headYaw: 0.38 * glance }, {
+      bob: shock * 0.8,
+      gesture: 0,
+    });
 
+    // Pulled back so BOTH Ambatu & Sari fit cleanly from head to shoes (never cut off!)
     c.shots([
-      S(0, [-2.35, 1.26, -2.9], [-2.4, 1.24, -3.05], [-3.38, 1.12, -3.38]),
-      S(2.5, [-2.35, 1.24, -2.4], [-2.4, 1.22, -2.55], [-3.38, 1.15, -3.38]),
+      S(0, [-1.5, 1.25, -2.5], [-1.6, 1.24, -2.65], [-3.35, 1.1, -3.4]),
+      S(2.4, [-1.6, 1.24, -2.2], [-1.7, 1.22, -2.35], [-3.35, 1.12, -3.4]),
     ]);
   },
 
@@ -408,69 +444,75 @@ const SCENES: Record<string, SceneFn> = {
     const sariReply = c.cue("Oh", 0.52);
     const smile = ramp(c.sec, sariReply, sariReply + 0.6);
 
-    c.add("sari", { character: "student_a", position: [-3.4, 0.12, -3.75], rotationY: Math.PI * 0.25, expression: smile > 0.4 ? "smiling" : "sad" }, {
+    c.add("sari", { character: "student_a", position: [-3.4, 0.12, -3.8], rotationY: Math.PI * 0.25, expression: smile > 0.4 ? "smiling" : "sad" }, {
       talk: c.sec >= sariReply ? 0.65 : 0,
-      armL: [0.3, 0.52, 0.35],
-      armR: [-0.3, 0.52, 0.35],
+      armL: [0.18, 0.48, 0.34],
+      armR: [-0.18, 0.48, 0.34],
+      gesture: 0,
     });
-    c.extra(<VoxelBackpack position={[-3.26, 0.86, -3.56]} rotation={[0, Math.PI * 0.25, 0]} color="#c95b6b" />);
+    c.extra(<VoxelBackpack position={[-3.28, 0.84, -3.62]} rotation={[0, Math.PI * 0.25, 0]} color="#c95b6b" />);
     c.add("ambatu", { character: "ambatu", position: [-3.2, 0.12, -2.85], rotationY: Math.PI * 0.78, expression: smile > 0.5 ? "smiling" : "neutral" }, {
       talk: c.sec < sariReply ? 0.6 : 0,
+      gesture: 0,
     });
 
     c.shots([
-      S(0, [-2.15, 1.22, -2.25], [-2.2, 1.2, -2.4], [-3.3, 1.15, -3.3]),
+      S(0, [-1.65, 1.22, -2.25], [-1.75, 1.2, -2.4], [-3.3, 1.14, -3.3]),
     ]);
   },
 
   adegan_20_jendela_rongawi: (c) => {
-    c.set("street");
-    c.add("ambatu", { character: "ambatu", position: [-3.15, 0.12, -1.0 - c.t * 5.2], rotationY: Math.PI, expression: "neutral" }, { walk: 0.8, walkSpeed: 1.2 });
-    c.add("sari", { character: "student_a", position: [-3.8, 0.12, -1.2 - c.t * 5.2], rotationY: Math.PI, expression: "neutral" }, { walk: 0.8, walkSpeed: 1.2 });
+    c.set("custom");
+    c.extra(<RongawiNeighborhood tSec={c.tSec} traffic={false} windowSilhouettes />);
+    c.add("ambatu", { character: "ambatu", position: [-3.15, 0.12, -1.0 - c.t * 5.2], rotationY: Math.PI, expression: "neutral" }, { walk: 0.8, walkSpeed: 1.2, gesture: 0 });
+    c.add("sari", { character: "student_a", position: [-3.8, 0.12, -1.2 - c.t * 5.2], rotationY: Math.PI, expression: "neutral" }, { walk: 0.8, walkSpeed: 1.2, gesture: 0 });
 
     const cut2 = c.cue("jendela", 0.42);
     const cut3 = c.cue("luarnya", 0.75);
     c.shots([
-      S(0, [-1.4, 1.35, 0.6], [-1.6, 1.4, -2.2], [-3.45, 1.12, -2.0], [-3.45, 1.12, -4.5]),
-      S(cut2, [-1.2, 1.5, -2.5], [-0.5, 2.75, -4.5], [-7.0, 1.8, -8.5], [-7.2, 1.8, -13.5]),
-      S(cut3, [0.5, 2.8, -3.5], [0.8, 2.9, -5.5], [-3.5, 1.4, -10.5]),
+      S(0, [-1.65, 1.32, -4.5], [-1.75, 1.35, -7.2], [-3.45, 1.12, -1.5], [-3.45, 1.12, -4.0]),
+      S(cut2, [-1.4, 1.65, -7.5], [-1.2, 2.35, -9.5], [-5.8, 1.7, -12.5], [-5.8, 1.7, -15.0]),
+      S(cut3, [0.5, 2.6, -4.5], [0.8, 2.75, -6.5], [-3.5, 1.4, -12.5]),
     ]);
   },
 
   adegan_21_rumah_masa_depan: (c) => {
     c.set("custom");
-    const doorOpen = ramp(c.sec, 0.5, 2.3) * 1.15;
-    const walkIn = ramp(c.sec, 1.1, 4.4);
-    c.extra(<AmbatuInteriorScene tSec={c.tSec} doorAngle={doorOpen} futureMode />);
+    const doorOpen = ramp(c.sec, 0.4, 2.0) * 1.15;
+    const walkIn = ramp(c.sec, 0.9, 4.2);
+    c.extra(<FutureHomeScene tSec={c.tSec} doorAngle={doorOpen} />);
+    // Ambatu walks cleanly forward (-Z) through the open doorway into his warm new home
     c.add("ambatu", {
       character: "ambatu",
-      position: [-2.2, 0, 4.1 - walkIn * 2.3],
+      position: [-2.2, 0, 4.5 - walkIn * 2.4],
       rotationY: Math.PI,
       expression: "smiling",
     }, {
       walk: walkIn > 0.02 && walkIn < 0.96 ? 0.75 : 0,
       walkSpeed: 1.15,
       armR: [-0.15 * (1 - walkIn), 0.45 * (1 - walkIn), 0.35 * (1 - walkIn)],
+      gesture: 0,
     });
 
     const cut2 = c.cue("ringan", 0.48);
     c.shots([
       S(0, [-0.85, 1.35, 1.6], [-1.05, 1.35, 1.9], [-2.15, 1.15, 3.6]),
-      S(cut2, [-0.5, 1.45, 0.9], [-0.8, 1.4, 1.3], [-2.2, 1.15, 2.6]),
+      S(cut2, [-0.3, 1.45, 0.6], [-0.6, 1.4, 1.0], [-1.2, 1.1, 2.0], [0.0, 1.1, 1.4]),
     ]);
   },
 
   adegan_22_penutup: (c) => {
-    c.set("street");
+    c.set("custom");
+    c.extra(<RongawiNeighborhood tSec={c.tSec} traffic={false} />);
     c.extra(<DustMotes tSec={c.tSec} center={[-3.0, 1.5, -3.0]} spread={[4, 2, 6]} count={26} color="#ffe8c2" opacity={0.5} />);
 
-    c.add("ambatu", { character: "ambatu", position: [-3.15, 0.12, -1.5 - c.t * 3.8], rotationY: Math.PI, expression: "smiling" }, { walk: 0.78, walkSpeed: 1.15 });
-    c.add("sari", { character: "student_a", position: [-3.8, 0.12, -1.7 - c.t * 3.8], rotationY: Math.PI, expression: "smiling" }, { walk: 0.78, walkSpeed: 1.15 });
+    c.add("ambatu", { character: "ambatu", position: [-3.15, 0.12, -1.5 - c.t * 3.8], rotationY: Math.PI, expression: "smiling" }, { walk: 0.78, walkSpeed: 1.15, gesture: 0 });
+    c.add("sari", { character: "student_a", position: [-3.8, 0.12, -1.7 - c.t * 3.8], rotationY: Math.PI, expression: "smiling" }, { walk: 0.78, walkSpeed: 1.15, gesture: 0 });
 
-    const cut2 = c.cue("bukan", 0.45);
+    const cut2 = c.cue("bukan", 0.42);
     c.shots([
-      S(0, [-1.5, 1.32, -0.2], [-1.6, 1.35, -1.8], [-3.45, 1.15, -2.5], [-3.45, 1.15, -3.8]),
-      S(cut2, [-3.45, 1.55, 0.2], [-3.45, 1.85, -1.2], [-3.45, 1.15, -5.0], [-3.45, 1.2, -7.5]),
+      S(0, [-1.5, 1.32, -4.5], [-1.6, 1.35, -6.2], [-3.45, 1.15, -2.0], [-3.45, 1.15, -3.4]),
+      S(cut2, [-3.45, 1.65, 0.2], [-3.45, 2.1, -1.6], [-3.45, 1.15, -5.0], [-3.45, 1.2, -8.0]),
     ]);
   },
 };

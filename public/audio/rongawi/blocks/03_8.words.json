@@ -1,42 +1,42 @@
 [
   {
     "text": "Sar,",
-    "startMs": 50,
-    "endMs": 359
+    "startMs": 40,
+    "endMs": 525
   },
   {
     "text": "kok",
-    "startMs": 617,
-    "endMs": 763
+    "startMs": 799,
+    "endMs": 945
   },
   {
     "text": "nggak",
-    "startMs": 763,
-    "endMs": 1007
+    "startMs": 945,
+    "endMs": 1188
   },
   {
     "text": "masuk?",
-    "startMs": 1007,
-    "endMs": 1250
+    "startMs": 1188,
+    "endMs": 1431
   },
   {
     "text": "Nunggu",
-    "startMs": 1675,
-    "endMs": 2352
+    "startMs": 1857,
+    "endMs": 2529
   },
   {
     "text": "sepi",
-    "startMs": 2352,
-    "endMs": 2804
+    "startMs": 2529,
+    "endMs": 2977
   },
   {
     "text": "dulu.",
-    "startMs": 2804,
-    "endMs": 3256
+    "startMs": 2977,
+    "endMs": 3425
   },
   {
     "text": "Sepi?",
-    "startMs": 3457,
-    "endMs": 3661
+    "startMs": 3639,
+    "endMs": 3980
   }
 ]

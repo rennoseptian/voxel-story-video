@@ -1,52 +1,52 @@
 [
   {
     "text": "Ambatu",
-    "startMs": 50,
-    "endMs": 490
+    "startMs": 40,
+    "endMs": 596
   },
   {
     "text": "sudah",
-    "startMs": 490,
-    "endMs": 857
+    "startMs": 596,
+    "endMs": 1059
   },
   {
     "text": "pulang?",
-    "startMs": 857,
-    "endMs": 1297
+    "startMs": 1059,
+    "endMs": 1615
   },
   {
     "text": "Makan",
-    "startMs": 2136,
-    "endMs": 2533
+    "startMs": 2475,
+    "endMs": 2871
   },
   {
     "text": "sendiri",
-    "startMs": 2533,
-    "endMs": 3088
+    "startMs": 2871,
+    "endMs": 3425
   },
   {
     "text": "dulu,",
-    "startMs": 3088,
-    "endMs": 3405
+    "startMs": 3425,
+    "endMs": 3741
   },
   {
     "text": "ya,",
-    "startMs": 4030,
-    "endMs": 4150
+    "startMs": 4369,
+    "endMs": 4930
   },
   {
     "text": "Nak.",
-    "startMs": 4030,
-    "endMs": 4150
+    "startMs": 5675,
+    "endMs": 5795
   },
   {
     "text": "Iya,",
-    "startMs": 4030,
-    "endMs": 4240
+    "startMs": 5675,
+    "endMs": 5824
   },
   {
     "text": "Bu.",
-    "startMs": 4240,
-    "endMs": 4593
+    "startMs": 5824,
+    "endMs": 6310
   }
 ]

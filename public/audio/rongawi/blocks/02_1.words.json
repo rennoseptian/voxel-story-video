@@ -1,62 +1,62 @@
 [
   {
     "text": "Bertahun-tahun",
-    "startMs": 0,
-    "endMs": 1271
+    "startMs": 40,
+    "endMs": 1286
   },
   {
     "text": "loh",
-    "startMs": 1271,
-    "endMs": 1565
+    "startMs": 1286,
+    "endMs": 1573
   },
   {
     "text": "kamu.",
-    "startMs": 1565,
+    "startMs": 1573,
     "endMs": 1956
   },
   {
     "text": "Kali",
     "startMs": 1956,
-    "endMs": 2330
+    "endMs": 2323
   },
   {
     "text": "ini",
-    "startMs": 2330,
-    "endMs": 2610
+    "startMs": 2323,
+    "endMs": 2598
   },
   {
     "text": "baru",
-    "startMs": 2610,
-    "endMs": 2984
+    "startMs": 2598,
+    "endMs": 2964
   },
   {
     "text": "kali",
-    "startMs": 2984,
-    "endMs": 3358
+    "startMs": 2964,
+    "endMs": 3331
   },
   {
     "text": "ini",
-    "startMs": 3358,
-    "endMs": 3639
+    "startMs": 3331,
+    "endMs": 3606
   },
   {
     "text": "kamu",
-    "startMs": 3639,
-    "endMs": 4013
+    "startMs": 3606,
+    "endMs": 3972
   },
   {
     "text": "KDRT",
-    "startMs": 4013,
-    "endMs": 4387
+    "startMs": 3972,
+    "endMs": 4339
   },
   {
     "text": "sama",
-    "startMs": 4387,
-    "endMs": 4761
+    "startMs": 4339,
+    "endMs": 4705
   },
   {
     "text": "aku.",
-    "startMs": 4761,
-    "endMs": 5042
+    "startMs": 4705,
+    "endMs": 4980
   }
 ]

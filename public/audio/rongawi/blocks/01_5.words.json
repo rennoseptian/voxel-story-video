@@ -1,47 +1,47 @@
 [
   {
     "text": "Tu,",
-    "startMs": 50,
-    "endMs": 325
+    "startMs": 40,
+    "endMs": 360
   },
   {
     "text": "pulang",
-    "startMs": 325,
-    "endMs": 752
+    "startMs": 360,
+    "endMs": 854
   },
   {
     "text": "bareng",
-    "startMs": 752,
-    "endMs": 1180
+    "startMs": 854,
+    "endMs": 1347
   },
   {
     "text": "aku,",
-    "startMs": 1180,
-    "endMs": 1393
+    "startMs": 1347,
+    "endMs": 1594
   },
   {
     "text": "yuk!",
-    "startMs": 1393,
-    "endMs": 1729
+    "startMs": 2196,
+    "endMs": 2402
   },
   {
     "text": "Ibuku",
-    "startMs": 1729,
-    "endMs": 2069
+    "startMs": 2715,
+    "endMs": 2948
   },
   {
     "text": "bikin",
-    "startMs": 2069,
-    "endMs": 2409
+    "startMs": 2948,
+    "endMs": 3181
   },
   {
     "text": "pisang",
-    "startMs": 2409,
-    "endMs": 2817
+    "startMs": 3181,
+    "endMs": 3460
   },
   {
     "text": "goreng.",
-    "startMs": 2817,
-    "endMs": 3225
+    "startMs": 3460,
+    "endMs": 3740
   }
 ]

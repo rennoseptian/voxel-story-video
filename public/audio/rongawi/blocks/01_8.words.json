@@ -1,102 +1,102 @@
 [
   {
     "text": "Di",
-    "startMs": 50,
-    "endMs": 253
+    "startMs": 40,
+    "endMs": 257
   },
   {
     "text": "rumahku,",
-    "startMs": 253,
-    "endMs": 963
+    "startMs": 257,
+    "endMs": 1016
   },
   {
     "text": "pintu",
-    "startMs": 1127,
-    "endMs": 1457
+    "startMs": 1373,
+    "endMs": 1702
   },
   {
     "text": "depan",
-    "startMs": 1457,
-    "endMs": 1787
+    "startMs": 1702,
+    "endMs": 2032
   },
   {
     "text": "terasa",
-    "startMs": 1787,
-    "endMs": 2183
+    "startMs": 2032,
+    "endMs": 2428
   },
   {
     "text": "lebih",
-    "startMs": 2183,
-    "endMs": 2513
+    "startMs": 2428,
+    "endMs": 2757
   },
   {
     "text": "berat",
-    "startMs": 2513,
-    "endMs": 2843
+    "startMs": 2757,
+    "endMs": 3087
   },
   {
     "text": "daripada",
-    "startMs": 2843,
-    "endMs": 3371
+    "startMs": 3087,
+    "endMs": 3614
   },
   {
     "text": "pintu",
-    "startMs": 3371,
-    "endMs": 3701
+    "startMs": 3614,
+    "endMs": 3944
   },
   {
     "text": "mana",
-    "startMs": 3701,
-    "endMs": 3965
+    "startMs": 3944,
+    "endMs": 4208
   },
   {
     "text": "pun.",
-    "startMs": 3965,
-    "endMs": 4163
+    "startMs": 4208,
+    "endMs": 4405
   },
   {
     "text": "Dari",
-    "startMs": 4487,
-    "endMs": 4814
+    "startMs": 4915,
+    "endMs": 5192
   },
   {
     "text": "balik",
-    "startMs": 4814,
-    "endMs": 5223
+    "startMs": 5192,
+    "endMs": 5538
   },
   {
     "text": "pintu,",
-    "startMs": 5223,
-    "endMs": 5632
+    "startMs": 5538,
+    "endMs": 5883
   },
   {
     "text": "sudah",
-    "startMs": 5632,
-    "endMs": 6029
+    "startMs": 5883,
+    "endMs": 6298
   },
   {
     "text": "terdengar",
-    "startMs": 6029,
-    "endMs": 6742
+    "startMs": 6298,
+    "endMs": 7045
   },
   {
     "text": "suara",
-    "startMs": 6742,
-    "endMs": 7138
+    "startMs": 7045,
+    "endMs": 7460
   },
   {
     "text": "ayah",
-    "startMs": 7138,
-    "endMs": 7455
+    "startMs": 7460,
+    "endMs": 7792
   },
   {
     "text": "dan",
-    "startMs": 7455,
-    "endMs": 7693
+    "startMs": 7792,
+    "endMs": 8040
   },
   {
     "text": "ibu.",
-    "startMs": 7693,
-    "endMs": 7931
+    "startMs": 8040,
+    "endMs": 8289
   }
 ]

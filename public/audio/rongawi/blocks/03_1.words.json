@@ -1,42 +1,42 @@
 [
   {
     "text": "Jadi,",
-    "startMs": 0,
-    "endMs": 607
+    "startMs": 40,
+    "endMs": 586
   },
   {
     "text": "aku",
-    "startMs": 900,
-    "endMs": 1120
+    "startMs": 901,
+    "endMs": 1114
   },
   {
     "text": "masuk",
-    "startMs": 1120,
-    "endMs": 1486
+    "startMs": 1114,
+    "endMs": 1467
   },
   {
     "text": "pelan-pelan,",
-    "startMs": 1486,
-    "endMs": 2218
+    "startMs": 1467,
+    "endMs": 2175
   },
   {
     "text": "supaya",
-    "startMs": 2491,
-    "endMs": 2876
+    "startMs": 2497,
+    "endMs": 2947
   },
   {
     "text": "tidak",
-    "startMs": 2876,
-    "endMs": 3197
+    "startMs": 2947,
+    "endMs": 3323
   },
   {
     "text": "menambah",
-    "startMs": 3197,
-    "endMs": 3711
+    "startMs": 3323,
+    "endMs": 3924
   },
   {
     "text": "keributan.",
-    "startMs": 3711,
-    "endMs": 4289
+    "startMs": 3924,
+    "endMs": 4600
   }
 ]

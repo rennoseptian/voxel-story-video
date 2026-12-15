@@ -1,112 +1,112 @@
 [
   {
     "text": "Malamnya,",
-    "startMs": 50,
-    "endMs": 439
+    "startMs": 40,
+    "endMs": 1161
   },
   {
     "text": "aku",
-    "startMs": 1142,
-    "endMs": 1287
+    "startMs": 1341,
+    "endMs": 1568
   },
   {
     "text": "duduk",
-    "startMs": 1287,
-    "endMs": 1528
+    "startMs": 1568,
+    "endMs": 1947
   },
   {
     "text": "di",
-    "startMs": 1528,
-    "endMs": 1625
+    "startMs": 1947,
+    "endMs": 2099
   },
   {
     "text": "tangga,",
-    "startMs": 1625,
-    "endMs": 1915
+    "startMs": 2099,
+    "endMs": 2553
   },
   {
     "text": "menutup",
-    "startMs": 2092,
-    "endMs": 2706
+    "startMs": 2985,
+    "endMs": 3462
   },
   {
     "text": "telinga,",
-    "startMs": 2706,
-    "endMs": 3321
+    "startMs": 3462,
+    "endMs": 3939
   },
   {
     "text": "menghitung",
-    "startMs": 3728,
-    "endMs": 4826
+    "startMs": 4312,
+    "endMs": 4993
   },
   {
     "text": "sampai",
-    "startMs": 4826,
-    "endMs": 5486
+    "startMs": 4993,
+    "endMs": 5401
   },
   {
     "text": "suara",
-    "startMs": 5486,
-    "endMs": 6035
+    "startMs": 5401,
+    "endMs": 5741
   },
   {
     "text": "itu",
-    "startMs": 6035,
-    "endMs": 6364
+    "startMs": 5741,
+    "endMs": 5945
   },
   {
     "text": "berhenti.",
-    "startMs": 6364,
-    "endMs": 7243
+    "startMs": 5945,
+    "endMs": 6489
   },
   {
     "text": "Kadang",
-    "startMs": 7777,
-    "endMs": 8093
+    "startMs": 7025,
+    "endMs": 7483
   },
   {
     "text": "sampai",
-    "startMs": 8093,
-    "endMs": 8410
+    "startMs": 7483,
+    "endMs": 7940
   },
   {
     "text": "seratus.",
-    "startMs": 8410,
-    "endMs": 8779
+    "startMs": 7940,
+    "endMs": 8474
   },
   {
     "text": "Kadang",
-    "startMs": 8928,
-    "endMs": 9480
+    "startMs": 8904,
+    "endMs": 9361
   },
   {
     "text": "suara",
-    "startMs": 9480,
-    "endMs": 9940
+    "startMs": 9361,
+    "endMs": 9741
   },
   {
     "text": "itu",
-    "startMs": 9940,
-    "endMs": 10217
+    "startMs": 9741,
+    "endMs": 9970
   },
   {
     "text": "tidak",
-    "startMs": 10217,
-    "endMs": 10677
+    "startMs": 9970,
+    "endMs": 10350
   },
   {
     "text": "berhenti",
-    "startMs": 10677,
-    "endMs": 11413
+    "startMs": 10350,
+    "endMs": 10959
   },
   {
     "text": "sama",
-    "startMs": 11413,
-    "endMs": 11781
+    "startMs": 10959,
+    "endMs": 11263
   },
   {
     "text": "sekali.",
-    "startMs": 11781,
-    "endMs": 12333
+    "startMs": 11263,
+    "endMs": 11720
   }
 ]

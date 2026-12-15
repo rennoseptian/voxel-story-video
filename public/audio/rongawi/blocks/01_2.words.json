@@ -1,62 +1,62 @@
 [
   {
     "text": "Ada",
-    "startMs": 50,
-    "endMs": 290
+    "startMs": 40,
+    "endMs": 284
   },
   {
     "text": "yang",
-    "startMs": 290,
-    "endMs": 611
+    "startMs": 284,
+    "endMs": 610
   },
   {
     "text": "disambut",
-    "startMs": 611,
-    "endMs": 1252
+    "startMs": 610,
+    "endMs": 1261
   },
   {
     "text": "pelukan",
-    "startMs": 1252,
-    "endMs": 1813
+    "startMs": 1261,
+    "endMs": 1831
   },
   {
     "text": "ibu.",
-    "startMs": 1813,
-    "endMs": 2053
+    "startMs": 1831,
+    "endMs": 2076
   },
   {
     "text": "Ada",
-    "startMs": 2238,
-    "endMs": 2453
+    "startMs": 2352,
+    "endMs": 2572
   },
   {
     "text": "yang",
-    "startMs": 2453,
-    "endMs": 2738
+    "startMs": 2572,
+    "endMs": 2865
   },
   {
     "text": "diajak",
-    "startMs": 2738,
-    "endMs": 3167
+    "startMs": 2865,
+    "endMs": 3305
   },
   {
     "text": "ayahnya",
-    "startMs": 3167,
-    "endMs": 3667
+    "startMs": 3305,
+    "endMs": 3818
   },
   {
     "text": "membeli",
-    "startMs": 3667,
-    "endMs": 4167
+    "startMs": 3818,
+    "endMs": 4330
   },
   {
     "text": "es",
-    "startMs": 4167,
-    "endMs": 4310
+    "startMs": 4330,
+    "endMs": 4477
   },
   {
     "text": "krim.",
-    "startMs": 4310,
-    "endMs": 4596
+    "startMs": 4477,
+    "endMs": 4770
   }
 ]

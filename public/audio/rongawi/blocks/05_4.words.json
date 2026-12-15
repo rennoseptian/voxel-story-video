@@ -1,62 +1,62 @@
 [
   {
     "text": "Kalau",
-    "startMs": 50,
-    "endMs": 645
+    "startMs": 40,
+    "endMs": 369
   },
   {
     "text": "pintu",
-    "startMs": 645,
-    "endMs": 1240
+    "startMs": 369,
+    "endMs": 698
   },
   {
     "text": "rumahmu",
-    "startMs": 1240,
-    "endMs": 2073
+    "startMs": 698,
+    "endMs": 1158
   },
   {
     "text": "juga",
-    "startMs": 2073,
-    "endMs": 2548
+    "startMs": 1158,
+    "endMs": 1421
   },
   {
     "text": "terasa",
-    "startMs": 2548,
-    "endMs": 3262
+    "startMs": 1421,
+    "endMs": 1816
   },
   {
     "text": "berat,",
-    "startMs": 3262,
-    "endMs": 3857
+    "startMs": 1816,
+    "endMs": 2144
   },
   {
     "text": "itu",
-    "startMs": 4358,
-    "endMs": 4553
+    "startMs": 2648,
+    "endMs": 2843
   },
   {
     "text": "bukan",
-    "startMs": 4553,
-    "endMs": 4877
+    "startMs": 2843,
+    "endMs": 3167
   },
   {
     "text": "salahmu.",
-    "startMs": 4877,
-    "endMs": 5332
+    "startMs": 3167,
+    "endMs": 3621
   },
   {
     "text": "Kamu",
-    "startMs": 5758,
-    "endMs": 5987
+    "startMs": 4048,
+    "endMs": 4324
   },
   {
     "text": "tidak",
-    "startMs": 5987,
-    "endMs": 6273
+    "startMs": 4324,
+    "endMs": 4668
   },
   {
     "text": "sendirian.",
-    "startMs": 6273,
-    "endMs": 6788
+    "startMs": 4668,
+    "endMs": 5289
   }
 ]

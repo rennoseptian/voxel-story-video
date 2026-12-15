@@ -1,47 +1,47 @@
 [
   {
     "text": "Semua",
-    "startMs": 50,
-    "endMs": 570
+    "startMs": 40,
+    "endMs": 557
   },
   {
     "text": "anak",
-    "startMs": 570,
-    "endMs": 986
+    "startMs": 557,
+    "endMs": 970
   },
   {
     "text": "pulang",
-    "startMs": 986,
-    "endMs": 1610
+    "startMs": 970,
+    "endMs": 1590
   },
   {
     "text": "dengan",
-    "startMs": 1610,
-    "endMs": 2234
+    "startMs": 1590,
+    "endMs": 2210
   },
   {
     "text": "senang,",
-    "startMs": 2234,
-    "endMs": 2858
+    "startMs": 2210,
+    "endMs": 2830
   },
   {
     "text": "kecuali",
-    "startMs": 3091,
-    "endMs": 3694
+    "startMs": 3343,
+    "endMs": 3511
   },
   {
     "text": "aku.",
-    "startMs": 3694,
-    "endMs": 3953
+    "startMs": 3511,
+    "endMs": 3583
   },
   {
     "text": "Namaku",
-    "startMs": 4443,
-    "endMs": 5122
+    "startMs": 3343,
+    "endMs": 3862
   },
   {
     "text": "Ambatu.",
-    "startMs": 5122,
-    "endMs": 5800
+    "startMs": 3862,
+    "endMs": 4380
   }
 ]

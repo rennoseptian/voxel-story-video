@@ -59,16 +59,19 @@ const COOL_SCENES = new Set<string>([
 
 function lightingForScene(sceneId: string): { elev: number; azim: number; filter?: string } {
   if (sceneId === "adegan_12_tangga_malam") {
-    return { elev: 4, azim: 265, filter: "saturate(0.76) brightness(0.88) contrast(1.06)" };
+    return { elev: 2, azim: 265, filter: "brightness(0.64) contrast(1.18) saturate(0.76)" };
+  }
+  if (sceneId === "adegan_10_menyelinap" || sceneId === "adegan_11_makan_sendiri") {
+    return { elev: 6, azim: 258, filter: "brightness(0.72) contrast(1.12) saturate(0.82)" };
   }
   if (sceneId === "adegan_13_rusdi_ditegur" || sceneId === "adegan_14_pucat_kelas" || sceneId === "adegan_15_ingin_menangis") {
-    return { elev: 34, azim: 222, filter: "saturate(0.92)" };
+    return { elev: 34, azim: 222, filter: "saturate(0.94)" };
   }
   if (WARM_SCENES.has(sceneId)) {
-    return { elev: 17, azim: 235, filter: "saturate(1.08) contrast(1.03)" };
+    return { elev: 18, azim: 235, filter: "saturate(1.08) contrast(1.03)" };
   }
   if (COOL_SCENES.has(sceneId)) {
-    return { elev: 9, azim: 256, filter: "saturate(0.8) brightness(0.93) contrast(1.04)" };
+    return { elev: 9, azim: 256, filter: "saturate(0.84) brightness(0.92) contrast(1.04)" };
   }
   return { elev: 16, azim: 238, filter: "saturate(1.02)" };
 }
@@ -78,7 +81,8 @@ export const Rongawi: React.FC<Props> = ({ pathtraceSamples, pathtraceScale, bou
   const { width, height, fps } = useVideoConfig();
   const blocks = timeline.blocks;
   const activeBlock =
-    blocks.find((b) => frame >= b.startFrame && frame < b.slotEndFrame) ?? blocks[blocks.length - 1];
+    blocks.find((b) => frame >= b.startFrame && frame < b.slotEndFrame) ??
+    (frame < (blocks[0]?.startFrame ?? 0) ? blocks[0] : blocks[blocks.length - 1]);
   const words = useMemo(
     () => (activeBlock ? wordsForBlock(timeline.captions, activeBlock.startMs, activeBlock.endMs) : []),
     [activeBlock],
@@ -86,10 +90,16 @@ export const Rongawi: React.FC<Props> = ({ pathtraceSamples, pathtraceScale, bou
   if (!activeBlock) return <AbsoluteFill style={{ backgroundColor: "#0a0b0d" }} />;
 
   const { elev, azim, filter } = lightingForScene(activeBlock.sceneId);
-  const outroFade = interpolate(frame, [STORY_DURATION_FRAMES - 24, STORY_DURATION_FRAMES], [0, 1], {
+  const outroFade = interpolate(frame, [STORY_DURATION_FRAMES - 66, STORY_DURATION_FRAMES - 30], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
+  const cardTextOpacity = interpolate(
+    frame,
+    [STORY_DURATION_FRAMES - 34, STORY_DURATION_FRAMES - 20, STORY_DURATION_FRAMES - 8, STORY_DURATION_FRAMES],
+    [0, 1, 1, 0.9],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
+  );
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#0a0b0d" }}>
@@ -109,7 +119,33 @@ export const Rongawi: React.FC<Props> = ({ pathtraceSamples, pathtraceScale, bou
 
       <AbsoluteFill style={{ pointerEvents: "none", background: "radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(0,0,0,0.42) 100%)" }} />
       <SubtitleOverlay captions={timeline.captions} />
-      {outroFade > 0 && <AbsoluteFill style={{ pointerEvents: "none", backgroundColor: "#050506", opacity: outroFade }} />}
+      {outroFade > 0 && (
+        <AbsoluteFill
+          style={{
+            pointerEvents: "none",
+            backgroundColor: "#07080b",
+            opacity: outroFade,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <div
+            style={{
+              opacity: cardTextOpacity,
+              color: "#f5efe6",
+              fontFamily: "Montserrat, Arial, sans-serif",
+              fontSize: 44,
+              fontWeight: 600,
+              letterSpacing: "0.02em",
+              textAlign: "center",
+              padding: "0 80px",
+            }}
+          >
+            Kamu tidak sendirian.
+          </div>
+        </AbsoluteFill>
+      )}
     </AbsoluteFill>
   );
 };

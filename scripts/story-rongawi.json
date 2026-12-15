@@ -1,8 +1,8 @@
 {
   "title": "Di Rongawi",
   "fps": 30,
-  "leadInSec": 0.6,
-  "tailSec": 1.5,
+  "leadInSec": 0.25,
+  "tailSec": 1.8,
   "voiceSettings": {
     "NARATOR": {
       "model_id": "eleven_multilingual_v2",
@@ -49,7 +49,7 @@
       "sceneId": "adegan_01_pulang_lari",
       "ttsText": "Di Rongawi, semua anak pulang sekolah sambil berlari.",
       "subtitleText": "Di Rongawi, semua anak pulang sekolah sambil berlari.",
-      "pauseAfterSec": 0.15
+      "pauseAfterSec": 0.05
     },
     {
       "id": "01_2",
@@ -58,7 +58,7 @@
       "sceneId": "adegan_02_pelukan_eskrim",
       "ttsText": "Ada yang disambut pelukan ibu. Ada yang diajak ayahnya membeli es krim.",
       "subtitleText": "Ada yang disambut pelukan ibu. Ada yang diajak ayahnya membeli es krim.",
-      "pauseAfterSec": 0.15
+      "pauseAfterSec": 0.05
     },
     {
       "id": "01_3",
@@ -67,7 +67,7 @@
       "sceneId": "adegan_03_capek_nak",
       "ttsText": "Ada yang langsung ditanya, Capek, Nak?",
       "subtitleText": "Ada yang langsung ditanya, “Capek, Nak?”",
-      "pauseAfterSec": 0.15
+      "pauseAfterSec": 0.05
     },
     {
       "id": "01_4",
@@ -76,7 +76,7 @@
       "sceneId": "adegan_04_kecuali_aku",
       "ttsText": "Semua anak pulang dengan senang, kecuali aku. Namaku Ambatu.",
       "subtitleText": "Semua anak pulang dengan senang, kecuali aku. Namaku Ambatu.",
-      "pauseAfterSec": 0.15
+      "pauseAfterSec": 0.05
     },
     {
       "id": "01_5",
@@ -85,7 +85,7 @@
       "sceneId": "adegan_05_gatot_ajak",
       "ttsText": "Tu, pulang bareng aku, yuk! Ibuku bikin pisang goreng.",
       "subtitleText": "“Tu, pulang bareng aku, yuk! Ibuku bikin pisang goreng.”",
-      "pauseAfterSec": 0.15
+      "pauseAfterSec": 0.05
     },
     {
       "id": "01_6",
@@ -94,7 +94,7 @@
       "sceneId": "adegan_06_tolak_gatot",
       "ttsText": "Nggak usah, Tot. Aku langsung pulang aja. Kamu selalu langsung pulang. Besok ikut, ya!",
       "subtitleText": "“Nggak usah, Tot. Aku langsung pulang aja.” “Kamu selalu langsung pulang. Besok ikut, ya!”",
-      "pauseAfterSec": 0.15
+      "pauseAfterSec": 0.05
     },
     {
       "id": "01_7",
@@ -103,7 +103,7 @@
       "sceneId": "adegan_07_gang_rumah",
       "ttsText": "Iya, besok. Aku selalu bilang, Besok. Karena aku tidak mau ada yang tahu isi rumahku.",
       "subtitleText": "“Iya... besok.” Aku selalu bilang, “Besok.” Karena aku tidak mau ada yang tahu isi rumahku.",
-      "pauseAfterSec": 0.15
+      "pauseAfterSec": 0.05
     },
     {
       "id": "01_8",
@@ -130,7 +130,7 @@
       "sceneId": "adegan_10_menyelinap",
       "ttsText": "Jadi, aku masuk pelan-pelan, supaya tidak menambah keributan.",
       "subtitleText": "Jadi, aku masuk pelan-pelan, supaya tidak menambah keributan.",
-      "pauseAfterSec": 0.15
+      "pauseAfterSec": 0.05
     },
     {
       "id": "03_2",
@@ -139,7 +139,7 @@
       "sceneId": "adegan_11_makan_sendiri",
       "ttsText": "Ambatu sudah pulang? Makan sendiri dulu, ya, Nak. Iya, Bu.",
       "subtitleText": "“Ambatu sudah pulang? Makan sendiri dulu, ya, Nak.” “Iya, Bu.”",
-      "pauseAfterSec": 0.15
+      "pauseAfterSec": 0.05
     },
     {
       "id": "03_3",
@@ -148,7 +148,7 @@
       "sceneId": "adegan_12_tangga_malam",
       "ttsText": "Malamnya, aku duduk di tangga, menutup telinga, menghitung sampai suara itu berhenti. Kadang sampai seratus. Kadang suara itu tidak berhenti sama sekali.",
       "subtitleText": "Malamnya, aku duduk di tangga, menutup telinga, menghitung sampai suara itu berhenti. Kadang sampai seratus. Kadang suara itu tidak berhenti sama sekali.",
-      "pauseAfterSec": 0.15
+      "pauseAfterSec": 0.05
     },
     {
       "id": "03_4",
@@ -157,7 +157,7 @@
       "sceneId": "adegan_13_rusdi_ditegur",
       "ttsText": "Rusdi! Kenapa PR-mu belum dikerjakan? Setiap ada yang ditegur keras, dadaku ikut sesak, padahal bukan aku yang dimarahi.",
       "subtitleText": "“Rusdi! Kenapa PR-mu belum dikerjakan?” Setiap ada yang ditegur keras, dadaku ikut sesak, padahal bukan aku yang dimarahi.",
-      "pauseAfterSec": 0.15
+      "pauseAfterSec": 0.05
     },
     {
       "id": "03_5",
@@ -166,7 +166,7 @@
       "sceneId": "adegan_14_pucat_kelas",
       "ttsText": "Ambatu, kamu pucat. Kamu sakit? Nggak, Bu. Saya cuma kaget.",
       "subtitleText": "“Ambatu, kamu pucat. Kamu sakit?” “Nggak, Bu. Saya cuma kaget.”",
-      "pauseAfterSec": 0.15
+      "pauseAfterSec": 0.05
     },
     {
       "id": "03_6",
@@ -175,7 +175,7 @@
       "sceneId": "adegan_15_ingin_menangis",
       "ttsText": "Rasanya ingin menangis. Dan anehnya, aku merasa bersalah. Kadang aku merasa dunia ini tidak adil. Tapi aku tidak mau orang lain merasakan hal yang sama.",
       "subtitleText": "Rasanya ingin menangis. Dan anehnya, aku merasa bersalah. Kadang aku merasa dunia ini tidak adil. Tapi aku tidak mau orang lain merasakan hal yang sama.",
-      "pauseAfterSec": 0.15
+      "pauseAfterSec": 0.05
     },
     {
       "id": "03_7",
@@ -184,7 +184,7 @@
       "sceneId": "adegan_16_sari_pagar",
       "ttsText": "Sampai suatu sore, aku melihat Sari berdiri lama di depan pagar rumahnya sambil memeluk tasnya.",
       "subtitleText": "Sampai suatu sore, aku melihat Sari berdiri lama di depan pagar rumahnya sambil memeluk tasnya.",
-      "pauseAfterSec": 0.15
+      "pauseAfterSec": 0.05
     },
     {
       "id": "03_8",
@@ -211,7 +211,7 @@
       "sceneId": "adegan_19_aku_juga",
       "ttsText": "Aku juga. Hampir tiap hari. Oh, aku kira cuma aku.",
       "subtitleText": "“Aku juga. Hampir tiap hari.” “Oh... aku kira cuma aku.”",
-      "pauseAfterSec": 0.15
+      "pauseAfterSec": 0.05
     },
     {
       "id": "05_2",
@@ -220,7 +220,7 @@
       "sceneId": "adegan_20_jendela_rongawi",
       "ttsText": "Hari itu, aku sadar bahwa aku bukan satu-satunya. Mungkin, di balik jendela-jendela Rongawi, ada rumah yang tidak seramai tawa di luarnya.",
       "subtitleText": "Hari itu, aku sadar bahwa aku bukan satu-satunya. Mungkin, di balik jendela-jendela Rongawi, ada rumah yang tidak seramai tawa di luarnya.",
-      "pauseAfterSec": 0.15
+      "pauseAfterSec": 0.05
     },
     {
       "id": "05_3",
@@ -229,7 +229,7 @@
       "sceneId": "adegan_21_rumah_masa_depan",
       "ttsText": "Suatu hari nanti, kalau aku punya rumah sendiri, pintunya akan terasa ringan.",
       "subtitleText": "Suatu hari nanti, kalau aku punya rumah sendiri, pintunya akan terasa ringan.",
-      "pauseAfterSec": 0.15
+      "pauseAfterSec": 0.05
     },
     {
       "id": "05_4",
@@ -238,7 +238,7 @@
       "sceneId": "adegan_22_penutup",
       "ttsText": "Kalau pintu rumahmu juga terasa berat, itu bukan salahmu. Kamu tidak sendirian.",
       "subtitleText": "Kalau pintu rumahmu juga terasa berat, itu bukan salahmu. Kamu tidak sendirian.",
-      "pauseAfterSec": 1.2
+      "pauseAfterSec": 2.2
     }
   ]
 }

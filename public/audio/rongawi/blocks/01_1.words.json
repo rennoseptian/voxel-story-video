@@ -1,42 +1,42 @@
 [
   {
     "text": "Di",
-    "startMs": 0,
-    "endMs": 181
+    "startMs": 40,
+    "endMs": 224
   },
   {
     "text": "Rongawi,",
-    "startMs": 181,
-    "endMs": 816
+    "startMs": 224,
+    "endMs": 868
   },
   {
     "text": "semua",
-    "startMs": 816,
-    "endMs": 1196
+    "startMs": 868,
+    "endMs": 1254
   },
   {
     "text": "anak",
-    "startMs": 1196,
-    "endMs": 1500
+    "startMs": 1254,
+    "endMs": 1563
   },
   {
     "text": "pulang",
-    "startMs": 1500,
-    "endMs": 1957
+    "startMs": 1563,
+    "endMs": 2026
   },
   {
     "text": "sekolah",
-    "startMs": 1957,
-    "endMs": 2489
+    "startMs": 2026,
+    "endMs": 2567
   },
   {
     "text": "sambil",
-    "startMs": 2489,
-    "endMs": 2945
+    "startMs": 2567,
+    "endMs": 3030
   },
   {
     "text": "berlari.",
-    "startMs": 2945,
-    "endMs": 3477
+    "startMs": 3030,
+    "endMs": 3570
   }
 ]

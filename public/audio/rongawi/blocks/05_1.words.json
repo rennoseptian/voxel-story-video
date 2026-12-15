@@ -1,52 +1,52 @@
 [
   {
     "text": "Aku",
-    "startMs": 0,
-    "endMs": 490
+    "startMs": 40,
+    "endMs": 476
   },
   {
     "text": "juga.",
-    "startMs": 490,
-    "endMs": 1143
+    "startMs": 476,
+    "endMs": 1056
   },
   {
     "text": "Hampir",
-    "startMs": 1511,
-    "endMs": 1928
+    "startMs": 1517,
+    "endMs": 1926
   },
   {
     "text": "tiap",
-    "startMs": 1928,
-    "endMs": 2205
+    "startMs": 1926,
+    "endMs": 2199
   },
   {
     "text": "hari.",
-    "startMs": 2205,
-    "endMs": 2483
+    "startMs": 2199,
+    "endMs": 2472
   },
   {
     "text": "Oh,",
     "startMs": 3211,
-    "endMs": 3331
+    "endMs": 3475
   },
   {
     "text": "aku",
-    "startMs": 3211,
-    "endMs": 3314
+    "startMs": 4065,
+    "endMs": 4388
   },
   {
     "text": "kira",
-    "startMs": 3314,
-    "endMs": 3451
+    "startMs": 4388,
+    "endMs": 4818
   },
   {
     "text": "cuma",
-    "startMs": 3451,
-    "endMs": 3588
+    "startMs": 4818,
+    "endMs": 5248
   },
   {
     "text": "aku.",
-    "startMs": 3588,
-    "endMs": 3691
+    "startMs": 5248,
+    "endMs": 5570
   }
 ]

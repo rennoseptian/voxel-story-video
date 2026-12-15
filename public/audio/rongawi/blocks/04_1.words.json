@@ -1,37 +1,37 @@
 [
   {
     "text": "Gila",
-    "startMs": 0,
-    "endMs": 746
+    "startMs": 40,
+    "endMs": 771
   },
   {
     "text": "kamu!",
-    "startMs": 746,
-    "endMs": 1491
+    "startMs": 771,
+    "endMs": 1501
   },
   {
     "text": "Kamu",
-    "startMs": 1491,
-    "endMs": 2178
+    "startMs": 1501,
+    "endMs": 2174
   },
   {
     "text": "yang",
-    "startMs": 2178,
-    "endMs": 2864
+    "startMs": 2174,
+    "endMs": 2846
   },
   {
     "text": "gila!",
-    "startMs": 2864,
-    "endMs": 3550
+    "startMs": 2846,
+    "endMs": 3519
   },
   {
     "text": "Kamu",
-    "startMs": 3550,
-    "endMs": 4296
+    "startMs": 3519,
+    "endMs": 4249
   },
   {
     "text": "gila!",
-    "startMs": 4296,
-    "endMs": 5042
+    "startMs": 4249,
+    "endMs": 4980
   }
 ]

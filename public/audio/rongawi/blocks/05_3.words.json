@@ -1,62 +1,62 @@
 [
   {
     "text": "Suatu",
-    "startMs": 50,
-    "endMs": 954
+    "startMs": 40,
+    "endMs": 450
   },
   {
     "text": "hari",
-    "startMs": 954,
-    "endMs": 1678
+    "startMs": 450,
+    "endMs": 779
   },
   {
     "text": "nanti,",
-    "startMs": 1678,
-    "endMs": 2583
+    "startMs": 779,
+    "endMs": 1189
   },
   {
     "text": "kalau",
-    "startMs": 3004,
-    "endMs": 3140
+    "startMs": 1189,
+    "endMs": 1564
   },
   {
     "text": "aku",
-    "startMs": 3140,
-    "endMs": 3221
+    "startMs": 1564,
+    "endMs": 1790
   },
   {
     "text": "punya",
-    "startMs": 3221,
-    "endMs": 3357
+    "startMs": 1790,
+    "endMs": 2165
   },
   {
     "text": "rumah",
-    "startMs": 3357,
-    "endMs": 3493
+    "startMs": 2165,
+    "endMs": 2540
   },
   {
     "text": "sendiri,",
-    "startMs": 3493,
-    "endMs": 3683
+    "startMs": 2540,
+    "endMs": 3066
   },
   {
     "text": "pintunya",
-    "startMs": 3683,
-    "endMs": 4412
+    "startMs": 3351,
+    "endMs": 3884
   },
   {
     "text": "akan",
-    "startMs": 4412,
-    "endMs": 4777
+    "startMs": 3884,
+    "endMs": 4151
   },
   {
     "text": "terasa",
-    "startMs": 4777,
-    "endMs": 5324
+    "startMs": 4151,
+    "endMs": 4550
   },
   {
     "text": "ringan.",
-    "startMs": 5324,
-    "endMs": 5871
+    "startMs": 4550,
+    "endMs": 4950
   }
 ]

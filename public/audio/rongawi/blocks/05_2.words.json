@@ -1,107 +1,107 @@
 [
   {
     "text": "Hari",
-    "startMs": 50,
-    "endMs": 618
+    "startMs": 40,
+    "endMs": 2536
   },
   {
     "text": "itu,",
-    "startMs": 618,
-    "endMs": 1044
+    "startMs": 2536,
+    "endMs": 4408
   },
   {
     "text": "aku",
-    "startMs": 1204,
-    "endMs": 1514
+    "startMs": 4939,
+    "endMs": 5006
   },
   {
     "text": "sadar",
-    "startMs": 1514,
-    "endMs": 2029
+    "startMs": 5006,
+    "endMs": 5119
   },
   {
     "text": "bahwa",
-    "startMs": 2029,
-    "endMs": 2545
+    "startMs": 5119,
+    "endMs": 5231
   },
   {
     "text": "aku",
-    "startMs": 2545,
-    "endMs": 2854
+    "startMs": 5231,
+    "endMs": 5299
   },
   {
     "text": "bukan",
-    "startMs": 2854,
-    "endMs": 3369
+    "startMs": 5299,
+    "endMs": 5411
   },
   {
     "text": "satu-satunya.",
-    "startMs": 3369,
-    "endMs": 4503
+    "startMs": 5411,
+    "endMs": 5659
   },
   {
     "text": "Mungkin,",
-    "startMs": 4645,
-    "endMs": 6046
+    "startMs": 5785,
+    "endMs": 8584
   },
   {
     "text": "di",
-    "startMs": 6552,
-    "endMs": 6586
+    "startMs": 8834,
+    "endMs": 8869
   },
   {
     "text": "balik",
-    "startMs": 6586,
-    "endMs": 6672
+    "startMs": 8869,
+    "endMs": 8954
   },
   {
     "text": "jendela-jendela",
-    "startMs": 6672,
-    "endMs": 6912
+    "startMs": 8954,
+    "endMs": 9194
   },
   {
     "text": "Rongawi,",
-    "startMs": 6912,
-    "endMs": 7032
+    "startMs": 9194,
+    "endMs": 9314
   },
   {
     "text": "ada",
-    "startMs": 7403,
-    "endMs": 7630
+    "startMs": 8834,
+    "endMs": 9051
   },
   {
     "text": "rumah",
-    "startMs": 7630,
-    "endMs": 8009
+    "startMs": 9051,
+    "endMs": 9413
   },
   {
     "text": "yang",
-    "startMs": 8009,
-    "endMs": 8312
+    "startMs": 9413,
+    "endMs": 9702
   },
   {
     "text": "tidak",
-    "startMs": 8312,
-    "endMs": 8691
+    "startMs": 9702,
+    "endMs": 10064
   },
   {
     "text": "seramai",
-    "startMs": 8691,
-    "endMs": 9222
+    "startMs": 10064,
+    "endMs": 10570
   },
   {
     "text": "tawa",
-    "startMs": 9222,
-    "endMs": 9525
+    "startMs": 10570,
+    "endMs": 10859
   },
   {
     "text": "di",
-    "startMs": 9525,
-    "endMs": 9676
+    "startMs": 10859,
+    "endMs": 11004
   },
   {
     "text": "luarnya.",
-    "startMs": 9676,
-    "endMs": 10207
+    "startMs": 11004,
+    "endMs": 11510
   }
 ]

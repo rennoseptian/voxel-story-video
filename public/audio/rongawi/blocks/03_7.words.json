@@ -1,77 +1,77 @@
 [
   {
     "text": "Sampai",
-    "startMs": 50,
-    "endMs": 554
+    "startMs": 40,
+    "endMs": 633
   },
   {
     "text": "suatu",
-    "startMs": 554,
-    "endMs": 975
+    "startMs": 633,
+    "endMs": 1128
   },
   {
     "text": "sore,",
-    "startMs": 975,
-    "endMs": 1311
+    "startMs": 1128,
+    "endMs": 1523
   },
   {
     "text": "aku",
-    "startMs": 1551,
-    "endMs": 1763
+    "startMs": 1779,
+    "endMs": 1999
   },
   {
     "text": "melihat",
-    "startMs": 1763,
-    "endMs": 2258
+    "startMs": 1999,
+    "endMs": 2512
   },
   {
     "text": "Sari",
-    "startMs": 2258,
-    "endMs": 2540
+    "startMs": 2512,
+    "endMs": 2805
   },
   {
     "text": "berdiri",
-    "startMs": 2540,
-    "endMs": 3035
-  },
-  {
-    "text": "lama",
-    "startMs": 3035,
+    "startMs": 2805,
     "endMs": 3318
   },
   {
-    "text": "di",
+    "text": "lama",
     "startMs": 3318,
-    "endMs": 3459
+    "endMs": 3611
+  },
+  {
+    "text": "di",
+    "startMs": 3611,
+    "endMs": 3758
   },
   {
     "text": "depan",
-    "startMs": 3459,
-    "endMs": 3812
+    "startMs": 3758,
+    "endMs": 4124
   },
   {
     "text": "pagar",
-    "startMs": 3812,
-    "endMs": 4166
+    "startMs": 4124,
+    "endMs": 4491
   },
   {
     "text": "rumahnya",
-    "startMs": 4166,
-    "endMs": 4731
+    "startMs": 4491,
+    "endMs": 5077
   },
   {
     "text": "sambil",
-    "startMs": 4731,
-    "endMs": 5155
+    "startMs": 5077,
+    "endMs": 5517
   },
   {
     "text": "memeluk",
-    "startMs": 5155,
-    "endMs": 5650
+    "startMs": 5517,
+    "endMs": 6030
   },
   {
     "text": "tasnya.",
-    "startMs": 5650,
-    "endMs": 6074
+    "startMs": 6030,
+    "endMs": 6470
   }
 ]

@@ -1,52 +1,52 @@
 [
   {
     "text": "Ambatu,",
-    "startMs": 50,
-    "endMs": 555
+    "startMs": 40,
+    "endMs": 764
   },
   {
     "text": "kamu",
-    "startMs": 832,
-    "endMs": 1104
+    "startMs": 1044,
+    "endMs": 1316
   },
   {
     "text": "pucat.",
-    "startMs": 1104,
-    "endMs": 1444
+    "startMs": 1316,
+    "endMs": 1654
   },
   {
     "text": "Kamu",
-    "startMs": 1824,
-    "endMs": 2067
+    "startMs": 2035,
+    "endMs": 2274
   },
   {
     "text": "sakit?",
-    "startMs": 2067,
-    "endMs": 2370
+    "startMs": 2274,
+    "endMs": 2572
   },
   {
     "text": "Nggak,",
-    "startMs": 2815,
-    "endMs": 2935
+    "startMs": 3026,
+    "endMs": 3501
   },
   {
     "text": "Bu.",
-    "startMs": 2815,
-    "endMs": 2935
+    "startMs": 3782,
+    "endMs": 3902
   },
   {
     "text": "Saya",
-    "startMs": 2815,
-    "endMs": 2962
+    "startMs": 3867,
+    "endMs": 4286
   },
   {
     "text": "cuma",
-    "startMs": 2962,
-    "endMs": 3109
+    "startMs": 4286,
+    "endMs": 4706
   },
   {
     "text": "kaget.",
-    "startMs": 3109,
-    "endMs": 3292
+    "startMs": 4706,
+    "endMs": 5230
   }
 ]

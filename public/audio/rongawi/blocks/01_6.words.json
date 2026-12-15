@@ -1,72 +1,72 @@
 [
   {
     "text": "Nggak",
-    "startMs": 50,
-    "endMs": 472
+    "startMs": 40,
+    "endMs": 886
   },
   {
     "text": "usah,",
-    "startMs": 472,
-    "endMs": 810
+    "startMs": 886,
+    "endMs": 1562
   },
   {
     "text": "Tot.",
-    "startMs": 810,
-    "endMs": 2523
+    "startMs": 2094,
+    "endMs": 3058
   },
   {
     "text": "Aku",
-    "startMs": 2754,
-    "endMs": 2826
+    "startMs": 3298,
+    "endMs": 3488
   },
   {
     "text": "langsung",
-    "startMs": 2826,
-    "endMs": 3018
+    "startMs": 3488,
+    "endMs": 3992
   },
   {
     "text": "pulang",
-    "startMs": 3018,
-    "endMs": 3162
+    "startMs": 3992,
+    "endMs": 4370
   },
   {
     "text": "aja.",
-    "startMs": 3162,
-    "endMs": 3234
+    "startMs": 4370,
+    "endMs": 4559
   },
   {
     "text": "Kamu",
-    "startMs": 2754,
-    "endMs": 3031
+    "startMs": 4879,
+    "endMs": 5099
   },
   {
     "text": "selalu",
-    "startMs": 3031,
-    "endMs": 3445
+    "startMs": 5099,
+    "endMs": 5428
   },
   {
     "text": "langsung",
-    "startMs": 3445,
-    "endMs": 3998
+    "startMs": 5428,
+    "endMs": 5868
   },
   {
     "text": "pulang.",
-    "startMs": 3998,
-    "endMs": 4413
+    "startMs": 5868,
+    "endMs": 6197
   },
   {
     "text": "Besok",
-    "startMs": 4413,
-    "endMs": 4835
+    "startMs": 6197,
+    "endMs": 6793
   },
   {
     "text": "ikut,",
-    "startMs": 4835,
-    "endMs": 5173
+    "startMs": 6793,
+    "endMs": 7270
   },
   {
     "text": "ya!",
-    "startMs": 5173,
-    "endMs": 5470
+    "startMs": 7270,
+    "endMs": 7690
   }
 ]

@@ -1,32 +1,32 @@
 [
   {
     "text": "Ada",
-    "startMs": 50,
-    "endMs": 249
+    "startMs": 40,
+    "endMs": 229
   },
   {
     "text": "yang",
-    "startMs": 249,
-    "endMs": 513
+    "startMs": 229,
+    "endMs": 481
   },
   {
     "text": "langsung",
-    "startMs": 513,
-    "endMs": 1043
+    "startMs": 481,
+    "endMs": 985
   },
   {
     "text": "ditanya,",
-    "startMs": 1043,
-    "endMs": 1507
+    "startMs": 985,
+    "endMs": 1426
   },
   {
     "text": "Capek,",
-    "startMs": 1933,
-    "endMs": 2506
+    "startMs": 1865,
+    "endMs": 2438
   },
   {
     "text": "Nak?",
-    "startMs": 2506,
-    "endMs": 2929
+    "startMs": 2438,
+    "endMs": 2850
   }
 ]
