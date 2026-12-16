@@ -16,26 +16,38 @@ const { fontFamily } = loadFont("normal", {
 
 type SubtitleOverlayProps = {
   captions: Caption[];
+  /**
+   * Start time (ms) of each script block. Caption pages never merge words across these, so one
+   * caption never shows the end of one scene together with the start of the next.
+   */
+  breakAtMs?: number[];
 };
 
-export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({ captions }) => {
+export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({ captions, breakAtMs }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const nowMs = (frame / fps) * 1000;
 
-  const { pages } = useMemo(
-    () =>
-      createTikTokStyleCaptions({
-        // Each word must start with a space, otherwise tokens glue together ("jam.Alarm").
-        captions: captions.map((c) => ({
-          ...c,
-          text: c.text.startsWith(" ") ? c.text : ` ${c.text}`,
-        })),
-        combineTokensWithinMilliseconds: 900,
-        breakOnSilenceAfterMilliseconds: 420,
-      }),
-    [captions],
-  );
+  const pages = useMemo(() => {
+    const cuts = [...(breakAtMs ?? [])].sort((a, b) => a - b);
+    const groups = new Map<number, Caption[]>();
+    for (const cap of captions) {
+      const key = cuts.filter((b) => b - 5 <= cap.startMs).length;
+      groups.set(key, [...(groups.get(key) ?? []), cap]);
+    }
+    return [...groups.values()].flatMap(
+      (group) =>
+        createTikTokStyleCaptions({
+          // Each word must start with a space, otherwise tokens glue together ("jam.Alarm").
+          captions: group.map((c) => ({
+            ...c,
+            text: c.text.startsWith(" ") ? c.text : ` ${c.text}`,
+          })),
+          combineTokensWithinMilliseconds: 900,
+          breakOnSilenceAfterMilliseconds: 420,
+        }).pages,
+    );
+  }, [captions, breakAtMs]);
 
   // A page ends shortly after its last word is spoken, not when the next word starts, so subtitles
   // never linger over silent scenes (e.g. the paper-folding insert).

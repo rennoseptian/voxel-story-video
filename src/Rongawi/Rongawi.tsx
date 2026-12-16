@@ -138,7 +138,7 @@ export const Rongawi: React.FC<Props> = ({ pathtraceSamples, pathtraceScale, bou
       </AbsoluteFill>
 
       <AbsoluteFill style={{ pointerEvents: "none", background: "radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(0,0,0,0.42) 100%)" }} />
-      <SubtitleOverlay captions={timeline.captions} />
+      <SubtitleOverlay captions={timeline.captions} breakAtMs={timeline.blocks.map((b) => b.startMs)} />
       {outroFade > 0 && (
         <AbsoluteFill
           style={{
