@@ -214,7 +214,7 @@ const CHARACTER_CONFIGS: Record<CharacterId, CharacterConfig> = {
   },
   // Sari: hijab, big eyes
   student_a: {
-    skin: "#d9a67c",
+    skin: "#f3d6bd",
     hair: "#2b2320",
     shirt: "#ece8df",
     pants: "#1f2a44",
@@ -463,14 +463,18 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
   const tap = Math.max(0, Math.sin(TAU * 4.2 * T + S)) * burst * typeAmt;
 
   const restBreath = rest * 0.02 * breath;
+  // Hands move while a standing character talks (before: only the mouth moved)
+  const talkArms = talk > 0 && walk < 0.05 && armSwingMul === 1 && pose !== "sitting" ? talk : 0;
+  const talkR = -talkArms * (0.3 + 0.26 * Math.sin(TAU * 1.15 * T + S * 2));
+  const talkL = -talkArms * 0.14 * (0.5 + 0.5 * Math.sin(TAU * 0.9 * T + S * 3 + 1.5));
   const armLFinal: [number, number, number] = [
-    mix(leftArmRot[0], -1.3, rest) - swing * 0.9 * armSwingMul + (A.armL?.[0] ?? 0) +
+    mix(leftArmRot[0], -1.3, rest) - swing * 0.9 * armSwingMul + (A.armL?.[0] ?? 0) + talkL +
       (pose === "holding_phone" ? tap * 0.05 : 0) + restBreath,
     mix(leftArmRot[1], 0.2, rest) + (A.armL?.[1] ?? 0),
     mix(leftArmRot[2], 0.1, rest) + (A.armL?.[2] ?? 0),
   ];
   const armRFinal: [number, number, number] = [
-    mix(rightArmRot[0], -1.36, rest) + swing * 0.9 * armSwingMul + (A.armR?.[0] ?? 0) +
+    mix(rightArmRot[0], -1.36, rest) + swing * 0.9 * armSwingMul + (A.armR?.[0] ?? 0) + talkR +
       (pose === "holding_phone" ? -tap * 0.05 : 0) +
       (rest > 0 || pose === "writing_arm" ? wr * 0.05 : 0) - gScratch * 1.45 + restBreath,
     mix(rightArmRot[1], -0.22, rest) + (A.armR?.[1] ?? 0) + (rest > 0 ? wr2 * 0.1 : 0) - gScratch * 0.2,

@@ -123,8 +123,8 @@ const SARI_HOUSE_SPOTS: GlbInstanceSpec[] = [
   { pos: [-9.2, 0.08, 18.2], rotY: Math.PI / 2, scale: 1 },
   { pos: [9.2, 0.08, -25.6], rotY: -Math.PI / 2, scale: 1 },
   { pos: [9.2, 0.08, -16.8], rotY: -Math.PI / 2, scale: 1 },
-  { pos: [9.4, 0.08, -9.2], rotY: -Math.PI / 2, scale: 1 },
-  { pos: [9.4, 0.08, 3.6], rotY: -Math.PI / 2, scale: 1 },
+  { pos: [8.4, 0.08, -9.2], rotY: -Math.PI / 2, scale: 0.85 },
+  { pos: [8.4, 0.08, 3.6], rotY: -Math.PI / 2, scale: 0.85 },
   { pos: [4.5, 0.08, 29.5], rotY: Math.PI, scale: 1 },
   { pos: [-24.0, 0.08, -22.0], rotY: Math.PI / 2, scale: 1 },
   { pos: [25.0, 0.08, -18.0], rotY: -Math.PI / 2, scale: 1 },
@@ -184,6 +184,46 @@ type GlbPart = {
   castShadow: boolean;
   receiveShadow: boolean;
 };
+
+/** Dense lawn tufts scattered (seeded, identical on every shard) over the yards, away from roads, alleys and houses. */
+const GRASS_SCATTER: GrassInstance[] = (() => {
+  const blocked: [number, number, number, number][] = [];
+  const addRect = (pos: V3, rotY: number, s: number, b: [number, number, number, number]) => {
+    const c = Math.cos(rotY);
+    const sn = Math.sin(rotY);
+    const xs: number[] = [];
+    const zs: number[] = [];
+    for (const lx of [b[0], b[1]]) {
+      for (const lz of [b[2], b[3]]) {
+        xs.push(pos[0] + lx * s * c + lz * s * sn);
+        zs.push(pos[2] - lx * s * sn + lz * s * c);
+      }
+    }
+    blocked.push([Math.min(...xs) - 1, Math.max(...xs) + 1, Math.min(...zs) - 1, Math.max(...zs) + 1]);
+  };
+  SARI_HOUSE_SPOTS.forEach((h) => addRect(h.pos, h.rotY, h.scale ?? 1, [-3.7, 3.7, -3.2, 4.2]));
+  COTTAGE_SPOTS.forEach((h) => addRect(h.pos, h.rotY, h.scale ?? 1, [-4.79, 4.79, -5.64, 5.65]));
+  addRect(CITY.ambatuHouse.pos, CITY.ambatuHouse.rotY, 1, [-3.9, 3.9, -3.6, 5.28]);
+  addRect(CITY.futureHome.pos, CITY.futureHome.rotY, 1, [-4.1, 4.1, -3.8, 5.0]);
+  let a = 20260101;
+  const rnd = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const out: GrassInstance[] = [];
+  for (let i = 0; i < 1400 && out.length < 420; i++) {
+    const x = -27 + rnd() * 54;
+    const z = -44 + rnd() * 75;
+    if (Math.abs(x) < 5.0) continue; // street, sidewalks, fences
+    if (x > 3.9 && x < 12.5 && z > -6.0 && z < -0.4) continue; // Gang Ambatu
+    if (blocked.some((r) => x > r[0] && x < r[1] && z > r[2] && z < r[3])) continue;
+    out.push({ pos: [x, -0.03, z], rotY: rnd() * Math.PI * 2, scale: 0.9 + rnd() * 0.7 });
+  }
+  return out;
+})();
 
 /** Batched instanced renderer for repeated static or wind-swayed GLB assets. */
 const InstancedGlb: React.FC<{
@@ -256,6 +296,9 @@ const InstancedGlb: React.FC<{
           args={[part.geometry, part.material, instances.length]}
           castShadow={part.castShadow}
           receiveShadow={part.receiveShadow}
+          // InstancedMesh culls with ONE bounding sphere computed before the instance matrices are set,
+          // which made whole rows of houses/trees vanish and blink as the camera moved.
+          frustumCulled={false}
         />
       ))}
     </group>
@@ -613,6 +656,30 @@ export const RongawiCity: React.FC<RongawiCityProps> = ({
     [],
   );
 
+  // Real grass: tiled procedural blade texture + bump instead of one flat green colour.
+  const grassGround = useMemo(() => {
+    const m = MATS.grass().clone();
+    const tile = (t: THREE.Texture | null) => {
+      if (!t) return null;
+      const c = t.clone();
+      c.wrapS = THREE.RepeatWrapping;
+      c.wrapT = THREE.RepeatWrapping;
+      c.repeat.set(120, 120); // ~1.5 m per tile so the tile grid is not visible from far away
+      c.needsUpdate = true;
+      return c;
+    };
+    m.map = tile(m.map);
+    m.bumpMap = tile(m.bumpMap);
+    m.bumpScale = 0.05;
+    // Sun is low (elev ~16 deg) so flat ground only gets ~27% of its light and read near-black: add self-glow from the texture itself.
+    m.color.setRGB(1.5, 1.55, 1.3);
+    m.emissiveMap = m.map;
+    m.emissive.setRGB(1, 1, 1);
+    m.emissiveIntensity = 0.3;
+    m.needsUpdate = true;
+    return m;
+  }, []);
+
   // Cars strictly inside Main Street asphalt lanes (X = +-1.45, Y = 0.02); car front faces -Z in model space
   const span = 66;
   const wrapZ = (z0: number, v: number) => {
@@ -631,7 +698,7 @@ export const RongawiCity: React.FC<RongawiCityProps> = ({
       {/* Continuous city soil/grass base (Y = -0.04 so every floor & pavement clears terrain without Z-fighting) */}
       <mesh position={[0, -0.04, -22]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[180, 180]} />
-        <meshStandardMaterial color="#4e703c" roughness={0.96} />
+        <primitive object={grassGround} attach="material" />
       </mesh>
 
       {/* Main Street Asphalt & Sidewalks (Z: -46.2 .. +26.0 joining School Gate cleanly) */}
@@ -816,11 +883,11 @@ export const RongawiCity: React.FC<RongawiCityProps> = ({
         )}
 
         {/* Sandals placed inside entryway */}
-        <mesh position={[-1.4, 0.03, 2.95]} castShadow>
+        <mesh position={[-1.4, 0.25, 2.55]} castShadow>
           <boxGeometry args={[0.14, 0.05, 0.26]} />
           <meshStandardMaterial color="#3e5c76" roughness={0.85} />
         </mesh>
-        <mesh position={[-1.22, 0.03, 2.97]} castShadow>
+        <mesh position={[-1.22, 0.25, 2.57]} castShadow>
           <boxGeometry args={[0.14, 0.05, 0.26]} />
           <meshStandardMaterial color="#3e5c76" roughness={0.85} />
         </mesh>
@@ -874,11 +941,12 @@ export const RongawiCity: React.FC<RongawiCityProps> = ({
             <pointLight
               position={[0.1, 1.35, -0.8]}
               color={ambatuStairFlicker > 0.35 ? "#ff7043" : "#ffca80"}
-              intensity={2.2 + ambatuStairFlicker * 3.8}
+              intensity={4.2 + ambatuStairFlicker * 3.2}
               distance={9}
               decay={1.6}
             />
-            <pointLight position={[-1.7, 2.2, 0.4]} color="#88a8dc" intensity={1.8} distance={7} decay={1.5} />
+            <pointLight position={[-1.7, 2.2, 0.4]} color="#88a8dc" intensity={3.4} distance={8} decay={1.5} />
+            <pointLight position={[-1.0, 1.5, 1.4]} color="#a9c0ea" intensity={3.0} distance={8} decay={1.4} />
           </>
         )}
         <DustMotes tSec={tSec} center={[0, 1.4, 0.5]} spread={[4.5, 2.0, 4.5]} count={16} opacity={ambatuNightMode ? 0.22 : 0.28} />
@@ -918,7 +986,7 @@ export const RongawiCity: React.FC<RongawiCityProps> = ({
       <InstancedGlb path="models/city/tree3.glb" instances={TREE_CHUNKS.north} tSec={tSec} swayAmp={0.02} forceNoCast />
       <InstancedGlb path="models/city/tree3.glb" instances={TREE_CHUNKS.mid} tSec={tSec} swayAmp={0.02} forceNoCast />
       <InstancedGlb path="models/city/tree3.glb" instances={TREE_CHUNKS.south} tSec={tSec} swayAmp={0.02} forceNoCast />
-      <InstancedGlb path="models/city/grass_patch.glb" instances={GRASS_SPOTS} forceNoCast />
+      <InstancedGlb path="models/city/grass_patch.glb" instances={[...GRASS_SPOTS, ...GRASS_SCATTER]} forceNoCast />
 
       {/* Upright Textured Traffic on Main Street Lanes Only */}
       {traffic &&

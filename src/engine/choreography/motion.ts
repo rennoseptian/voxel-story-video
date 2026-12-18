@@ -48,6 +48,37 @@ export const smooth = (x: number) => {
 /** 0 before `a`, eases to 1 at `b`. */
 export const ramp = (sec: number, a: number, b: number) => smooth((sec - a) / Math.max(0.001, b - a));
 
+/** Hip height of a BlockyCharacter (m): the leg pivots here, so it is the leg length that swings. */
+export const LEG_LEN = 0.56;
+
+/**
+ * Walk-cycle parameters whose foot travel matches the real ground speed (m/s), so feet do not
+ * slide. BlockyCharacter swings its legs by 0.62 * walk rad at `walkSpeed` Hz, which covers
+ * 4 * LEG_LEN * sin(0.62 * walk) metres per Hz. Slow movers get a shorter stride (smaller `walk`)
+ * instead of an impossibly slow cadence (`fMin`).
+ */
+export const gait = (speed: number, wMax = 0.75, fMin = 0.7): { walk: number; walkSpeed: number } => {
+  const perHz = (w: number) => 4 * LEG_LEN * Math.sin(0.62 * w);
+  let walk = wMax;
+  let walkSpeed = speed / perHz(walk);
+  if (walkSpeed < fMin) {
+    walkSpeed = fMin;
+    walk = Math.asin(Math.min(1, speed / (4 * LEG_LEN * fMin))) / 0.62;
+  }
+  return { walk, walkSpeed };
+};
+
+/**
+ * Metres covered `sec` seconds into a move of `dist` metres that starts at `start` and lasts
+ * `dur` seconds: eases in over `accel` seconds, then cruises at constant speed (so a walk cycle
+ * built with `gait(dist / (dur - accel / 2))` stays in step with the ground).
+ */
+export const cruiseDistance = (sec: number, start: number, dur: number, dist: number, accel = 0.3) => {
+  const v = dist / Math.max(0.001, dur - accel / 2);
+  const tau = Math.max(0, Math.min(dur, sec - start));
+  return Math.min(dist, tau < accel ? (v * tau * tau) / (2 * accel) : v * (tau - accel / 2));
+};
+
 /** Rises quickly at `at`, falls back to 0 over `down` seconds. */
 export const pulse = (sec: number, at: number, up = 0.08, down = 0.5) => {
   if (sec < at) return 0;
