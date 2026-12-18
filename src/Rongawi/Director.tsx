@@ -18,6 +18,8 @@ import {
   V3,
   Word,
   yawTo,
+  gait,
+  cruiseDistance,
 } from "../engine/choreography/motion";
 import { CITY, RongawiCity, RongawiCityProps } from "../world/RongawiCity";
 import { DustMotes } from "./RongawiProps";
@@ -51,6 +53,8 @@ export type Ctx = {
   t: number;
   tSec: number;
   speechSec: number;
+  /** Length of the whole block slot in seconds (speech + pause); c.t runs 0..1 across it. */
+  slotSec: number;
   fps: number;
   speaker: string;
   cue: (key: string, fallbackFrac?: number, nth?: number) => number;
@@ -62,19 +66,22 @@ export type Ctx = {
   seat: (i: number) => V3;
 };
 
+/** Both house models have a 0.22 m raised interior floor behind the door; returns Ambatu's foot height for local z. */
+const plinthY = (z: number, edge: number) => 0.22 * Math.max(0, Math.min(1, (edge - z) / 0.25));
+
 type SceneFn = (c: Ctx) => void;
 
 const SCENES: Record<string, SceneFn> = {
   adegan_01_pulang_lari: (c) => {
     c.city({ traffic: true });
     // Schoolmates running cheerfully out of School Gate down Main Street North -> South
-    c.add("kid1", { character: "fuad", position: [3.12, 0.12, -39.6 + c.t * 4.5], rotationY: 0, expression: "smiling" }, { walk: 1, walkSpeed: 2.3 });
-    c.add("kid2", { character: "extra_g1", position: [3.68, 0.12, -38.5 + c.t * 4.2], rotationY: 0, expression: "smiling" }, { walk: 1, walkSpeed: 2.2 });
-    c.add("kid3", { character: "student_b", position: [-3.2, 0.12, -38.8 + c.t * 4.0], rotationY: 0, expression: "smiling" }, { walk: 1, walkSpeed: 2.1 });
-    c.add("ambatu", { character: "ambatu", position: [3.18, 0.12, -42.5 + c.t * 1.6], rotationY: 0, expression: "neutral" }, { walk: 0.7, walkSpeed: 1.1, lean: 0.06, gesture: 0 });
+    c.add("kid1", { character: "fuad", position: [3.12, 0.12, -41.8 + c.t * 8.2], rotationY: 0, expression: "smiling" }, { ...gait(8.2 / c.slotSec, 1) });
+    c.add("kid2", { character: "extra_g1", position: [3.68, 0.12, -40.6 + c.t * 7.6], rotationY: 0, expression: "smiling" }, { ...gait(7.6 / c.slotSec, 1) });
+    c.add("kid3", { character: "student_b", position: [-3.2, 0.12, -41.0 + c.t * 7.2], rotationY: 0, expression: "smiling" }, { ...gait(7.2 / c.slotSec, 1) });
+    c.add("ambatu", { character: "ambatu", position: [3.18, 0.12, -45.0 + c.t * 4.4], rotationY: 0, expression: "neutral" }, { ...gait(4.4 / c.slotSec, 0.75), lean: 0.06, gesture: 0 });
     c.extra(<DustMotes tSec={c.tSec} center={[2.0, 1.5, -37.0]} spread={[5, 2, 6]} count={18} />);
     c.shots([
-      S(0, [1.0, 1.85, -30.5], [1.55, 1.52, -32.8], [2.2, 1.15, -39.0], [2.85, 1.1, -37.0]),
+      S(0, [1.0, 1.85, -27.0], [1.55, 1.55, -29.2], [2.2, 1.15, -38.0], [2.85, 1.1, -35.0]),
     ]);
   },
 
@@ -86,13 +93,13 @@ const SCENES: Record<string, SceneFn> = {
 
     // Father & daughter walking with physically hand-held pink ice cream cone on East sidewalk
     const walkEs = c.t;
-    c.add("ayah_es", { character: "paksuki", position: [3.78, 0.12, -22.2 + walkEs * 1.1], rotationY: 0.05, expression: "smiling" }, { walk: 0.65, walkSpeed: 1.0, gesture: 0 });
-    c.add("anak_es", { character: "extra_g1", position: [3.16, 0.12, -22.5 + walkEs * 1.1], rotationY: -0.15, pose: "holding_icecream", showIceCream: "pink", expression: "smiling" }, { walk: 0.65, walkSpeed: 1.0, gesture: 0 });
+    c.add("ayah_es", { character: "paksuki", position: [3.78, 0.12, -24.4 + walkEs * 2.2], rotationY: 0.05, expression: "smiling" }, { ...gait(2.2 / c.slotSec, 0.7), gesture: 0 });
+    c.add("anak_es", { character: "extra_g1", position: [3.16, 0.12, -24.7 + walkEs * 2.2], rotationY: -0.15, pose: "holding_icecream", showIceCream: "pink", expression: "smiling" }, { ...gait(2.2 / c.slotSec, 0.7), gesture: 0 });
 
     const cut2 = c.cue("ayahnya", 0.5);
     c.shots([
       S(0, [-1.75, 1.22, -21.5], [-1.85, 1.2, -21.4], [-3.35, 1.08, -21.98]),
-      S(cut2, [1.65, 1.26, -20.0], [1.75, 1.24, -20.2], [3.45, 1.06, -22.2]),
+      S(cut2, [1.65, 1.26, -20.0], [1.75, 1.24, -20.2], [3.45, 1.06, -23.6], [3.45, 1.06, -22.0]),
     ]);
   },
 
@@ -107,22 +114,22 @@ const SCENES: Record<string, SceneFn> = {
     });
     c.add("anak", { character: "student_b", position: [-3.5, 0.12, -17.2], rotationY: Math.PI * 0.78, expression: "smiling", headPitch: -0.08 }, { gesture: 0 });
     // Ambatu walks south past Sari's Gate on opposite East sidewalk looking across
-    c.add("ambatu", { character: "ambatu", position: [3.15, 0.12, -15.8 - c.t * 1.8], rotationY: Math.PI, expression: "neutral", headYaw: 0.45 }, { walk: 0.72, walkSpeed: 1.15, gesture: 0 });
+    c.add("ambatu", { character: "ambatu", position: [3.15, 0.12, -19.0 + c.t * 3.6], rotationY: 0, expression: "neutral", headYaw: -0.45 }, { ...gait(3.6 / c.slotSec, 0.8), gesture: 0 });
 
     const cut2 = c.cue("Capek", 0.55);
     c.shots([
       S(0, [-1.55, 1.24, -16.85], [-1.65, 1.22, -16.95], [-3.36, 1.12, -17.52]),
-      S(cut2, [1.75, 1.32, -17.8], [1.85, 1.3, -18.2], [3.15, 1.15, -16.5]),
+      S(cut2, [1.8, 1.3, -13.8], [1.9, 1.3, -14.2], [3.15, 1.15, -17.4], [3.15, 1.15, -15.4]),
     ]);
   },
 
   adegan_04_kecuali_aku: (c) => {
     c.city({ traffic: true });
-    c.add("kid_bg1", { character: "fuad", position: [3.2, 0.12, -14.8 - c.t * 4.5], rotationY: Math.PI, expression: "smiling" }, { walk: 1, walkSpeed: 2.2 });
-    c.add("kid_bg2", { character: "student_b", position: [3.8, 0.12, -15.5 - c.t * 4.0], rotationY: Math.PI, expression: "smiling" }, { walk: 1, walkSpeed: 2.0 });
+    c.add("kid_bg1", { character: "fuad", position: [3.2, 0.12, -27.0 + c.t * 9.0], rotationY: 0, expression: "smiling" }, { ...gait(9.0 / c.slotSec, 1) });
+    c.add("kid_bg2", { character: "student_b", position: [3.8, 0.12, -26.0 + c.t * 8.4], rotationY: 0, expression: "smiling" }, { ...gait(8.4 / c.slotSec, 1) });
     const sadAt = c.cue("Ambatu", 0.62);
     const isSad = c.sec >= sadAt - 0.5;
-    c.add("ambatu", { character: "ambatu", position: [3.2, 0.12, -11.5], rotationY: Math.PI * 0.38, expression: isSad ? "sad" : "neutral", headPitch: ramp(c.sec, sadAt - 0.4, sadAt + 0.5) * 0.25 }, { lean: ramp(c.sec, sadAt - 0.4, sadAt + 0.5) * 0.12, gesture: 0 });
+    c.add("ambatu", { character: "ambatu", position: [3.2, 0.12, -11.5], rotationY: -0.3, expression: isSad ? "sad" : "neutral", headPitch: ramp(c.sec, sadAt - 0.4, sadAt + 0.5) * 0.25 }, { lean: ramp(c.sec, sadAt - 0.4, sadAt + 0.5) * 0.12, gesture: 0 });
     c.shots([
       S(0, [1.75, 1.32, -9.5], [1.9, 1.28, -9.85], [3.2, 1.15, -12.0]),
       S(sadAt - 0.3, [2.1, 1.24, -10.5], [2.2, 1.22, -10.6], [3.2, 1.18, -11.5]),
@@ -132,10 +139,10 @@ const SCENES: Record<string, SceneFn> = {
   adegan_05_gatot_ajak: (c) => {
     c.city({ traffic: true });
     const wave = pulse(c.sec, c.cue("pulang", 0.25), 0.2, 1.2);
-    c.add("ambatu", { character: "ambatu", position: [3.2, 0.12, -9.2], rotationY: Math.PI * 0.28, expression: "neutral", headYaw: -0.15 }, { gesture: 0 });
+    c.add("ambatu", { character: "ambatu", position: [3.2, 0.12, -9.2], rotationY: -Math.PI * 0.6, expression: "neutral", headYaw: 0.1 }, { gesture: 0 });
     c.add("gatot", { character: "fuad", position: [3.65, 0.12, -10.0], rotationY: -Math.PI * 0.35, expression: "smiling" }, { talk: 0.75, armR: [0.1, 0.85 * wave, 0.2], bob: wave * 0.04, gesture: 0 });
     c.shots([
-      S(0, [1.75, 1.22, -9.8], [1.85, 1.2, -9.7], [3.42, 1.12, -9.6]),
+      S(0, [0.85, 1.3, -10.0], [0.95, 1.28, -9.9], [3.45, 1.12, -9.6]),
     ]);
   },
 
@@ -143,27 +150,32 @@ const SCENES: Record<string, SceneFn> = {
     c.city({ traffic: true });
     const tGatot = c.cue("Kamu", 0.38);
     const tWalk = c.cue("ikut", 0.72);
+    // Ambatu starts leaving at "Besok", while Gatot is still calling after him, and keeps walking
+    // into the next scene. (Before: he glided 2.2 m in 0.6 s in the last half second, legs in place.)
+    const tLeave = c.cue("Besok", 0.8);
+    const leaveDur = Math.max(0.8, c.speechSec - tLeave);
+    const leave = gait(2.2 / (leaveDur - 0.15), 0.75);
+    const turn = ramp(c.sec, tLeave, tLeave + 0.4);
     const ambatuTalk = c.sec < tGatot ? 0.65 : 0;
     const gatotTalk = c.sec >= tGatot && c.sec < tWalk + 0.35 ? 0.7 : 0;
-    const walkAway = ramp(c.sec, tWalk, tWalk + 0.6);
 
     // Ambatu declines and walks south toward Gang Ambatu mouth (z: -9.2 -> -7.0)
-    c.add("ambatu", { character: "ambatu", position: [3.2, 0.12, -9.2 + walkAway * 2.2], rotationY: Math.PI * (0.3 * (1 - walkAway)), expression: "neutral" }, { talk: ambatuTalk, walk: walkAway * 0.75, walkSpeed: 1.2, gesture: 0 });
+    c.add("ambatu", { character: "ambatu", position: [3.2, 0.12, -9.2 + cruiseDistance(c.sec, tLeave, leaveDur, 2.2)], rotationY: -Math.PI * 0.6 * (1 - turn), expression: "neutral" }, { talk: ambatuTalk, walk: leave.walk * ramp(c.sec, tLeave, tLeave + 0.25), walkSpeed: leave.walkSpeed, gesture: 0 });
     c.add("gatot", { character: "fuad", position: [3.65, 0.12, -10.0], rotationY: -Math.PI * 0.28, expression: gatotTalk > 0 ? "smiling" : "neutral" }, { talk: gatotTalk, armR: [0, 0.7 * ramp(c.sec, tWalk - 0.2, tWalk + 0.3), 0.2], gesture: 0 });
 
     c.shots([
       S(0, [1.85, 1.22, -10.2], [1.9, 1.2, -10.1], [3.2, 1.16, -9.2]),
       S(tGatot - 0.1, [2.05, 1.22, -10.9], [2.15, 1.2, -10.75], [3.65, 1.16, -10.0]),
-      S(tWalk - 0.1, [1.75, 1.35, -11.4], [1.85, 1.38, -9.8], [3.2, 1.1, -8.5], [3.2, 1.1, -7.2]),
+      S(tLeave - 0.1, [1.75, 1.35, -11.4], [1.85, 1.38, -9.8], [3.2, 1.1, -9.0], [3.2, 1.1, -7.2]),
     ]);
   },
 
   adegan_07_gang_rumah: (c) => {
     c.city({ traffic: false });
     // Ambatu enters Gang Ambatu from Main Street East Sidewalk (X: 3.4 -> 10.6, Z: -4.2) toward his 2-story Loteng house
-    const walkX = 3.4 + c.t * 6.8;
+    const walkX = 3.0 + c.t * 8.4;
     const rotTurn = Math.PI * 0.5;
-    c.add("ambatu", { character: "ambatu", position: [walkX, 0.08, -4.1], rotationY: rotTurn, expression: "sad", headPitch: 0.2 }, { walk: 0.7, walkSpeed: 1.1, lean: 0.12, gesture: 0 });
+    c.add("ambatu", { character: "ambatu", position: [walkX, 0.08, -4.1], rotationY: rotTurn, expression: "sad", headPitch: 0.2 }, { ...gait(8.4 / c.slotSec, 0.75), lean: 0.12, gesture: 0 });
 
     const cut2 = c.cue("rumahku", 0.55);
     c.shots([
@@ -223,7 +235,8 @@ const SCENES: Record<string, SceneFn> = {
     const sneak = ramp(c.sec, 0, 2.4);
     c.add("ambatu", {
       character: "ambatu",
-      position: CITY.ambatuHouse.toWorld([-1.8, 0, 3.25 - sneak * 1.25]),
+      // The house model has a 0.22 m raised floor inside (z < ~2.8); stay on top of it while stepping in.
+      position: CITY.ambatuHouse.toWorld([-1.8, plinthY(3.25 - sneak * 1.25, 2.9), 3.25 - sneak * 1.25]),
       rotationY: Math.PI + CITY.ambatuHouse.rotY,
       expression: "sad",
       headPitch: 0.18,
@@ -232,7 +245,8 @@ const SCENES: Record<string, SceneFn> = {
     const cut2 = c.cue("pelan", 0.45);
     c.shots([
       S(0, CITY.ambatuHouse.toWorld([-0.25, 1.4, 1.05]), CITY.ambatuHouse.toWorld([-0.55, 1.36, 1.35]), CITY.ambatuHouse.toWorld([-1.78, 1.08, 2.75])),
-      S(cut2, CITY.ambatuHouse.toWorld([-0.55, 0.52, 2.1]), CITY.ambatuHouse.toWorld([-0.7, 0.48, 2.25]), CITY.ambatuHouse.toWorld([-1.4, 0.22, 2.85])),
+      // Low shot from in front of him (he walks toward local -Z and stops at z=2.0); the old camera ended up behind him, so the frame was empty.
+      S(cut2, CITY.ambatuHouse.toWorld([-0.2, 0.7, 0.2]), CITY.ambatuHouse.toWorld([-0.3, 0.65, 0.3]), CITY.ambatuHouse.toWorld([-1.8, 0.7, 2.5]), CITY.ambatuHouse.toWorld([-1.8, 0.7, 2.0])),
     ]);
   },
 
@@ -356,7 +370,8 @@ const SCENES: Record<string, SceneFn> = {
     c.city({ whiteboardMode: "normal", clockMinute: 14 + Math.floor(c.t * 10) });
     c.inClassroom();
     const ids = ["fuad", "rusdi", "student_b", "student_a", "ambatu", "extra_g1", "extra_b1", "narrator", "extra_g2"] as const;
-    const lookFriend = c.cue("tidak", 0.66);
+    // 2nd "tidak" ("tidak mau orang lain..."): the 1st is "tidak adil"
+    const lookFriend = c.cue("tidak", 0.66, 1);
     const turn = ramp(c.sec, lookFriend, lookFriend + 0.6);
     ids.forEach((id, i) => {
       const isAmbatu = id === "ambatu";
@@ -402,18 +417,19 @@ const SCENES: Record<string, SceneFn> = {
   adegan_17_sapa_sari: (c) => {
     c.city({ traffic: false, sariGlow: 0.35 });
     const sariReply = c.cue("Nunggu", 0.42);
-    const sepiReply = c.cue("Sepi", 0.78);
+    // 2nd "Sepi" is Ambatu's "Sepi?"; the 1st sits inside Sari's "Nunggu sepi dulu"
+    const sepiReply = c.cue("Sepi", 0.78, 1);
 
     c.add("sari", { character: "student_a", position: [-3.45, 0.12, -17.65], rotationY: Math.PI * 0.35, pose: "hug_bag", showBackpack: "#c95b6b", expression: "sad", headPitch: 0.18 }, {
       talk: c.sec >= sariReply && c.sec < sepiReply ? 0.65 : 0,
       gesture: 0,
     });
-    c.add("ambatu", { character: "ambatu", position: [-3.05, 0.12, -16.55], rotationY: Math.PI * 0.75, expression: "neutral" }, {
+    c.add("ambatu", { character: "ambatu", position: [-3.05, 0.12, -16.55], rotationY: Math.PI * 0.55, expression: "neutral" }, {
       talk: c.sec < sariReply || c.sec >= sepiReply ? 0.6 : 0,
       gesture: 0,
     });
     c.shots([
-      S(0, [-1.65, 1.22, -16.0], [-1.75, 1.2, -16.15], [-3.28, 1.12, -17.15]),
+      S(0, [-1.0, 1.25, -15.4], [-1.1, 1.23, -15.55], [-3.28, 1.1, -17.1]),
     ]);
   },
 
@@ -447,25 +463,25 @@ const SCENES: Record<string, SceneFn> = {
       talk: c.sec >= sariReply ? 0.65 : 0,
       gesture: 0,
     });
-    c.add("ambatu", { character: "ambatu", position: [-3.2, 0.12, -16.85], rotationY: Math.PI * 0.78, expression: smile > 0.5 ? "smiling" : "neutral" }, {
+    c.add("ambatu", { character: "ambatu", position: [-3.2, 0.12, -16.85], rotationY: Math.PI * 0.58, expression: smile > 0.5 ? "smiling" : "neutral" }, {
       talk: c.sec < sariReply ? 0.6 : 0,
       gesture: 0,
     });
 
     c.shots([
-      S(0, [-1.45, 1.22, -16.1], [-1.55, 1.2, -16.25], [-3.3, 1.14, -17.35]),
+      S(0, [-0.85, 1.25, -15.5], [-0.95, 1.23, -15.65], [-3.3, 1.12, -17.3]),
     ]);
   },
 
   adegan_20_jendela_rongawi: (c) => {
     c.city({ traffic: false, windowSilhouettes: true });
-    c.add("ambatu", { character: "ambatu", position: [-3.15, 0.12, -17.0 - c.t * 5.2], rotationY: Math.PI, expression: "neutral" }, { walk: 0.8, walkSpeed: 1.2, gesture: 0 });
-    c.add("sari", { character: "student_a", position: [-3.8, 0.12, -17.2 - c.t * 5.2], rotationY: Math.PI, expression: "neutral" }, { walk: 0.8, walkSpeed: 1.2, gesture: 0 });
+    c.add("ambatu", { character: "ambatu", position: [-3.15, 0.12, -17.0 - c.t * 9.0], rotationY: Math.PI, expression: "neutral" }, { ...gait(9.0 / c.slotSec, 0.8), gesture: 0 });
+    c.add("sari", { character: "student_a", position: [-3.8, 0.12, -17.2 - c.t * 9.0], rotationY: Math.PI, expression: "neutral" }, { ...gait(9.0 / c.slotSec, 0.8), gesture: 0 });
 
     const cut2 = c.cue("jendela", 0.42);
     const cut3 = c.cue("luarnya", 0.75);
     c.shots([
-      S(0, [-1.65, 1.32, -20.5], [-1.75, 1.35, -23.2], [-3.45, 1.12, -17.5], [-3.45, 1.12, -20.0]),
+      S(0, [-1.65, 1.32, -21.0], [-1.75, 1.35, -25.0], [-3.45, 1.12, -18.0], [-3.45, 1.12, -23.0]),
       S(cut2, [-1.4, 1.65, -23.0], [-1.2, 2.35, -25.0], [-5.8, 1.7, -26.5], [-5.8, 1.7, -28.0]),
       S(cut3, [0.5, 2.6, -20.0], [0.8, 2.75, -22.5], [-3.5, 1.4, -27.0]),
     ]);
@@ -479,12 +495,11 @@ const SCENES: Record<string, SceneFn> = {
     // Ambatu steps clearly through the wide-open doorway (local X=-1.68 avoids hinged door at X=-2.29)
     c.add("ambatu", {
       character: "ambatu",
-      position: CITY.futureHome.toWorld([-1.68, 0, 4.4 - walkIn * 2.4]),
+      position: CITY.futureHome.toWorld([-1.68, plinthY(4.4 - walkIn * 2.4, 3.3), 4.4 - walkIn * 2.4]),
       rotationY: Math.PI + CITY.futureHome.rotY,
       expression: "smiling",
     }, {
-      walk: walkIn > 0.02 && walkIn < 0.96 ? 0.75 : 0,
-      walkSpeed: 1.15,
+      ...(walkIn > 0.02 && walkIn < 0.96 ? gait(2.4 / 3.3, 0.75) : { walk: 0, walkSpeed: 1 }),
       armR: [-0.15 * (1 - walkIn), 0.45 * (1 - walkIn), 0.35 * (1 - walkIn)],
       gesture: 0,
     });
@@ -500,12 +515,12 @@ const SCENES: Record<string, SceneFn> = {
     c.city({ traffic: false });
     c.extra(<DustMotes tSec={c.tSec} center={[-3.2, 1.5, -24.0]} spread={[4, 2, 6]} count={26} color="#ffe8c2" opacity={0.5} />);
 
-    c.add("ambatu", { character: "ambatu", position: [-3.15, 0.12, -21.5 - c.t * 3.8], rotationY: Math.PI, expression: "smiling" }, { walk: 0.78, walkSpeed: 1.15, gesture: 0 });
-    c.add("sari", { character: "student_a", position: [-3.75, 0.12, -21.7 - c.t * 3.8], rotationY: Math.PI, expression: "smiling" }, { walk: 0.78, walkSpeed: 1.15, gesture: 0 });
+    c.add("ambatu", { character: "ambatu", position: [-3.15, 0.12, -21.5 - c.t * 6.5], rotationY: Math.PI, expression: "smiling" }, { ...gait(6.5 / c.slotSec, 0.8), gesture: 0 });
+    c.add("sari", { character: "student_a", position: [-3.75, 0.12, -21.7 - c.t * 6.5], rotationY: Math.PI, expression: "smiling" }, { ...gait(6.5 / c.slotSec, 0.8), gesture: 0 });
 
     const cut2 = c.cue("bukan", 0.42);
     c.shots([
-      S(0, [-1.5, 1.32, -24.5], [-1.6, 1.35, -26.2], [-3.45, 1.15, -22.0], [-3.45, 1.15, -23.4]),
+      S(0, [-1.5, 1.32, -24.5], [-1.6, 1.35, -27.5], [-3.45, 1.15, -22.5], [-3.45, 1.15, -25.5]),
       S(cut2, [-3.45, 1.65, -19.8], [-3.45, 2.1, -21.6], [-3.45, 1.15, -25.0], [-3.45, 1.2, -28.5]),
     ]);
   },
@@ -588,6 +603,7 @@ export const Director: React.FC<{
     t,
     tSec,
     speechSec,
+    slotSec: dur / fps,
     fps,
     speaker: block.speaker,
     cue: makeCue(words, speechSec),
@@ -595,7 +611,11 @@ export const Director: React.FC<{
       const pos = props.position ?? [0, 0, 0];
       const upright = props.pose === "standing" || props.pose === "dribbling" || props.pose === undefined;
       obstacles.push({ x: pos[0], z: pos[2], r: upright ? 0.42 : 0.5 });
-      cast.push(<BlockyCharacter key={key} {...props} anim={{ t: tSec, seed: seedOf(key), ...anim }} />);
+      // Scene code passes `gesture: 0` almost everywhere, which switched off the idle look-around/lean
+      // scheduler (characters felt frozen). Keep it off only for characters holding a prop/pose.
+      const posed = props.pose !== undefined && props.pose !== "standing";
+      const gesture = posed ? 0 : anim.gesture === 0 ? 1 : (anim.gesture ?? 1);
+      cast.push(<BlockyCharacter key={key} {...props} anim={{ t: tSec, seed: seedOf(key), ...anim, gesture }} />);
     },
     city: (p) => {
       st.cityProps = { ...st.cityProps, ...p };

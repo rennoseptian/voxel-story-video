@@ -78,10 +78,10 @@ function shadowCenterForScene(sceneId: string): [number, number, number] {
 
 function lightingForScene(sceneId: string): { elev: number; azim: number; filter?: string } {
   if (sceneId === "adegan_12_tangga_malam") {
-    return { elev: 2, azim: 265, filter: "brightness(0.64) contrast(1.18) saturate(0.76)" };
+    return { elev: 8, azim: 265, filter: "brightness(1.02) contrast(1.05) saturate(0.9)" };
   }
   if (sceneId === "adegan_10_menyelinap" || sceneId === "adegan_11_makan_sendiri") {
-    return { elev: 6, azim: 258, filter: "brightness(0.72) contrast(1.12) saturate(0.82)" };
+    return { elev: 6, azim: 258, filter: "brightness(0.92) contrast(1.06) saturate(0.9)" };
   }
   if (sceneId === "adegan_13_rusdi_ditegur" || sceneId === "adegan_14_pucat_kelas" || sceneId === "adegan_15_ingin_menangis") {
     return { elev: 34, azim: 222, filter: "saturate(0.94)" };
@@ -138,7 +138,7 @@ export const Rongawi: React.FC<Props> = ({ pathtraceSamples, pathtraceScale, bou
       </AbsoluteFill>
 
       <AbsoluteFill style={{ pointerEvents: "none", background: "radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(0,0,0,0.42) 100%)" }} />
-      <SubtitleOverlay captions={timeline.captions} />
+      <SubtitleOverlay captions={timeline.captions} breakAtMs={timeline.blocks.map((b) => b.startMs)} />
       {outroFade > 0 && (
         <AbsoluteFill
           style={{
