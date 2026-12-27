@@ -1,0 +1,231 @@
+import React, { useEffect, useMemo, useRef } from "react";
+import * as THREE from "three";
+import { sway } from "../../engine/choreography/wind";
+import {
+  barkMaterial,
+  grassTuftMaterial,
+  leafCardMaterial,
+} from "../../engine/materials/textures";
+import { seededRand, SpotSpec, V3 } from "./shared";
+
+const CAR_COLORS = ["#d64545", "#2d7ec4", "#e3a634", "#eae8e2"];
+
+/** Stylized low-poly voxel car (front faces -Z in model space). */
+export const ProceduralCar: React.FC<{
+  position: V3;
+  rotationY: number;
+  variant?: number;
+}> = ({ position, rotationY, variant = 0 }) => {
+  const color = CAR_COLORS[Math.abs(variant) % CAR_COLORS.length];
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      <mesh position={[0, 0.52, 0]} castShadow receiveShadow>
+        <boxGeometry args={[1.65, 0.62, 3.7]} />
+        <meshStandardMaterial color={color} roughness={0.4} metalness={0.18} />
+      </mesh>
+      <mesh position={[0, 1.06, 0.25]} castShadow>
+        <boxGeometry args={[1.45, 0.58, 1.95]} />
+        <meshStandardMaterial color={color} roughness={0.4} metalness={0.18} />
+      </mesh>
+      <mesh position={[0, 1.05, 0.25]}>
+        <boxGeometry args={[1.48, 0.42, 1.72]} />
+        <meshStandardMaterial color="#2c3e50" roughness={0.15} metalness={0.3} />
+      </mesh>
+      <mesh position={[0, 1.05, 0.25]}>
+        <boxGeometry args={[1.3, 0.42, 2.0]} />
+        <meshStandardMaterial color="#2c3e50" roughness={0.15} metalness={0.3} />
+      </mesh>
+      {[-0.55, 0.55].map((hx) => (
+        <mesh key={hx} position={[hx, 0.55, -1.86]}>
+          <boxGeometry args={[0.32, 0.16, 0.04]} />
+          <meshStandardMaterial color="#fff8d6" emissive="#ffefb3" emissiveIntensity={0.6} />
+        </mesh>
+      ))}
+      {[-0.55, 0.55].map((tx) => (
+        <mesh key={tx} position={[tx, 0.55, 1.86]}>
+          <boxGeometry args={[0.32, 0.16, 0.04]} />
+          <meshStandardMaterial color="#c92a2a" emissive="#ff3b3b" emissiveIntensity={0.45} />
+        </mesh>
+      ))}
+      {[
+        [-0.78, -1.12],
+        [0.78, -1.12],
+        [-0.78, 1.12],
+        [0.78, 1.12],
+      ].map(([wx, wz], i) => (
+        <mesh key={i} position={[wx, 0.28, wz]} rotation={[0, 0, Math.PI / 2]} castShadow>
+          <cylinderGeometry args={[0.28, 0.28, 0.22, 12]} />
+          <meshStandardMaterial color="#22252a" roughness={0.9} />
+        </mesh>
+      ))}
+    </group>
+  );
+};
+
+const TREE_TINTS = ["#84b86a", "#6ba154", "#98c46e", "#5d914b", "#a3c26e", "#76a85d"];
+const GRASS_TINTS = ["#8ec268", "#74a854", "#a5c96e", "#699c4d", "#b5c470"];
+
+/**
+ * Lightweight instanced procedural trees:
+ * Textured bark trunk + 2 fork branches + 10 alpha-cut foliage branch cards per tree.
+ */
+export const ProceduralTrees: React.FC<{
+  instances: SpotSpec[];
+  tSec: number;
+  swayAmp?: number;
+}> = ({ instances, tSec, swayAmp = 0.025 }) => {
+  const CARDS_PER_TREE = 10;
+  const trunkRef = useRef<THREE.InstancedMesh>(null);
+  const branchRef = useRef<THREE.InstancedMesh>(null);
+  const leafRef = useRef<THREE.InstancedMesh>(null);
+
+  const barkMat = useMemo(() => barkMaterial(), []);
+  const leafMat = useMemo(() => leafCardMaterial(), []);
+  const trunkGeo = useMemo(() => new THREE.CylinderGeometry(0.15, 0.28, 3.0, 8), []);
+  const branchGeo = useMemo(() => new THREE.CylinderGeometry(0.06, 0.12, 1.8, 6), []);
+  const cardGeo = useMemo(() => new THREE.PlaneGeometry(2.8, 2.8), []);
+
+  const cardOffsets = useMemo(
+    () => [
+      { y: 2.85, r: 0.9, ang: 0.0, tilt: 0.65, scale: 1.05 },
+      { y: 2.95, r: 0.9, ang: 1.25, tilt: 0.62, scale: 1.0 },
+      { y: 2.8, r: 0.95, ang: 2.5, tilt: 0.68, scale: 1.08 },
+      { y: 2.9, r: 0.85, ang: 3.75, tilt: 0.6, scale: 0.98 },
+      { y: 2.85, r: 0.9, ang: 5.0, tilt: 0.64, scale: 1.04 },
+      { y: 3.75, r: 0.55, ang: 0.6, tilt: 0.48, scale: 0.96 },
+      { y: 3.85, r: 0.55, ang: 2.1, tilt: 0.52, scale: 0.92 },
+      { y: 3.7, r: 0.5, ang: 3.6, tilt: 0.46, scale: 0.95 },
+      { y: 3.8, r: 0.55, ang: 5.2, tilt: 0.5, scale: 0.9 },
+      { y: 4.55, r: 0.1, ang: 0.4, tilt: 0.28, scale: 0.98 },
+    ],
+    [],
+  );
+
+  useEffect(() => {
+    const mesh = leafRef.current;
+    if (!mesh) return;
+    const r = seededRand(9001);
+    const col = new THREE.Color();
+    instances.forEach((_s, i) => {
+      const baseHex = TREE_TINTS[Math.floor(r() * TREE_TINTS.length)];
+      for (let c = 0; c < CARDS_PER_TREE; c++) {
+        col.set(baseHex);
+        const heightBoost = c >= 9 ? 1.12 : c >= 5 ? 1.03 : 0.9;
+        col.multiplyScalar(heightBoost * (0.94 + r() * 0.12));
+        mesh.setColorAt(i * CARDS_PER_TREE + c, col);
+      }
+    });
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [instances]);
+
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+    instances.forEach((s, i) => {
+      const sw = swayAmp > 0 ? sway(tSec, s.pos[0], s.pos[2], (i % 3) * 1.1, swayAmp) : 0;
+
+      if (trunkRef.current) {
+        dummy.position.set(s.pos[0], s.pos[1] + 1.5 * s.scale, s.pos[2]);
+        dummy.rotation.set(0, s.rotY, sw * 0.25);
+        dummy.scale.setScalar(s.scale);
+        dummy.updateMatrix();
+        trunkRef.current.setMatrixAt(i, dummy.matrix);
+      }
+
+      if (branchRef.current) {
+        for (let b = 0; b < 2; b++) {
+          const ba = s.rotY + b * Math.PI + 0.4;
+          dummy.position.set(
+            s.pos[0] + Math.sin(ba) * 0.45 * s.scale,
+            s.pos[1] + 2.65 * s.scale,
+            s.pos[2] + Math.cos(ba) * 0.45 * s.scale,
+          );
+          dummy.rotation.set(Math.cos(ba) * 0.55, ba, sw * 0.5 - Math.sin(ba) * 0.55);
+          dummy.scale.setScalar(s.scale);
+          dummy.updateMatrix();
+          branchRef.current.setMatrixAt(i * 2 + b, dummy.matrix);
+        }
+      }
+
+      if (leafRef.current) {
+        cardOffsets.forEach((co, c) => {
+          const a = s.rotY + co.ang;
+          dummy.position.set(
+            s.pos[0] + Math.sin(a) * co.r * s.scale,
+            s.pos[1] + co.y * s.scale,
+            s.pos[2] + Math.cos(a) * co.r * s.scale,
+          );
+          dummy.rotation.set(co.tilt + sw * 0.6, a + Math.PI * 0.15, sw * 1.2);
+          dummy.scale.setScalar(s.scale * co.scale);
+          dummy.updateMatrix();
+          leafRef.current!.setMatrixAt(i * CARDS_PER_TREE + c, dummy.matrix);
+        });
+      }
+    });
+    if (trunkRef.current) trunkRef.current.instanceMatrix.needsUpdate = true;
+    if (branchRef.current) branchRef.current.instanceMatrix.needsUpdate = true;
+    if (leafRef.current) leafRef.current.instanceMatrix.needsUpdate = true;
+  }, [instances, tSec, swayAmp, cardOffsets]);
+
+  if (instances.length === 0) return null;
+
+  return (
+    <group>
+      <instancedMesh ref={trunkRef} args={[trunkGeo, barkMat, instances.length]} frustumCulled={false} />
+      <instancedMesh ref={branchRef} args={[branchGeo, barkMat, instances.length * 2]} frustumCulled={false} />
+      <instancedMesh
+        ref={leafRef}
+        args={[cardGeo, leafMat, instances.length * CARDS_PER_TREE]}
+        frustumCulled={false}
+      />
+    </group>
+  );
+};
+
+/** Lightweight instanced alpha-cut grass tufts with per-instance color variation. */
+export const ProceduralGrass: React.FC<{
+  instances: SpotSpec[];
+}> = ({ instances }) => {
+  const refA = useRef<THREE.InstancedMesh>(null);
+  const refB = useRef<THREE.InstancedMesh>(null);
+  const geo = useMemo(() => new THREE.PlaneGeometry(0.55, 0.42), []);
+  const mat = useMemo(() => grassTuftMaterial(), []);
+
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+    const r = seededRand(4242);
+    const col = new THREE.Color();
+    instances.forEach((s, i) => {
+      const h = 0.42 * s.scale;
+      dummy.position.set(s.pos[0], s.pos[1] + h * 0.42, s.pos[2]);
+      dummy.rotation.set(0.08, s.rotY, 0);
+      dummy.scale.setScalar(s.scale);
+      dummy.updateMatrix();
+      refA.current?.setMatrixAt(i, dummy.matrix);
+
+      dummy.rotation.set(-0.08, s.rotY + Math.PI / 2, 0);
+      dummy.updateMatrix();
+      refB.current?.setMatrixAt(i, dummy.matrix);
+
+      col.set(GRASS_TINTS[Math.floor(r() * GRASS_TINTS.length)]).multiplyScalar(0.88 + r() * 0.24);
+      refA.current?.setColorAt(i, col);
+      refB.current?.setColorAt(i, col);
+    });
+    if (refA.current) {
+      refA.current.instanceMatrix.needsUpdate = true;
+      if (refA.current.instanceColor) refA.current.instanceColor.needsUpdate = true;
+    }
+    if (refB.current) {
+      refB.current.instanceMatrix.needsUpdate = true;
+      if (refB.current.instanceColor) refB.current.instanceColor.needsUpdate = true;
+    }
+  }, [instances]);
+
+  if (instances.length === 0) return null;
+
+  return (
+    <group>
+      <instancedMesh ref={refA} args={[geo, mat, instances.length]} frustumCulled={false} />
+      <instancedMesh ref={refB} args={[geo, mat, instances.length]} frustumCulled={false} />
+    </group>
+  );
+};

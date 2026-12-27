@@ -131,7 +131,12 @@ export const Rongawi: React.FC<Props> = ({ pathtraceSamples, pathtraceScale, bou
       ))}
 
       <AbsoluteFill style={{ filter }}>
-        <ThreeCanvas width={width} height={height} shadows gl={{ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true }}>
+        <ThreeCanvas
+          width={width}
+          height={height}
+          shadows
+          gl={{ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true }}
+        >
           <SkyAndPathTracer sunElevationDeg={elev} sunAzimuthDeg={azim} shadowCenter={shadowCenter} pathtraceSamples={pathtraceSamples} pathtraceScale={pathtraceScale} bounces={bounces} />
           <Director block={activeBlock} fps={fps} words={words} debugCamera={debugCamera} />
         </ThreeCanvas>

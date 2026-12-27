@@ -1,11 +1,12 @@
 import { Rongawi, STORY_DURATION_FRAMES as Rongawi_FRAMES, STORY_FPS as Rongawi_FPS } from "./Rongawi/Rongawi";
+import { RongawiExplorer } from "./Rongawi/RongawiExplorer";
 import React from "react";
 import { Composition } from "remotion";
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
-          <Composition
+      <Composition
         id="Rongawi"
         component={Rongawi}
         durationInFrames={Rongawi_FRAMES}
@@ -14,6 +15,14 @@ export const RemotionRoot: React.FC = () => {
         height={1920}
         defaultProps={{ pathtraceSamples: 0, pathtraceScale: 0.55, bounces: 3 }}
       />
-</>
+      <Composition
+        id="RongawiExplorer"
+        component={RongawiExplorer}
+        durationInFrames={300}
+        fps={30}
+        width={1280}
+        height={720}
+      />
+    </>
   );
 };

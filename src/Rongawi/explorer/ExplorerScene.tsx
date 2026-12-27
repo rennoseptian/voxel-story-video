@@ -1,0 +1,458 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import * as THREE from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { RongawiCity, V3 } from "../../world/RongawiCity";
+import { HorizonHills, ProceduralSkyDome } from "../../world/ProceduralAtmosphere";
+import { buildCityColliders, getGroundY, resolveHorizontalCollision } from "../../world/CityColliders";
+import { BlockyCharacter, CharacterId } from "../../engine/models/BlockyCharacter";
+import { gait } from "../../engine/choreography/motion";
+import {
+  CameraMode,
+  CoordsInfo,
+  LightingCfg,
+  LightingMode,
+  NAV_KEYS,
+  normalizeAngleDiff,
+  QualityMode,
+} from "./config";
+
+export type ExplorerSceneProps = {
+  cameraMode: CameraMode;
+  quality: QualityMode;
+  lightingMode: LightingMode;
+  duskSeed: number;
+  lighting: LightingCfg;
+  traffic: boolean;
+  ambatuDoorOpen: boolean;
+  futureDoorOpen: boolean;
+  playableChar: CharacterId;
+  shirtless: boolean;
+  noclip: boolean;
+  eyeHeight: number;
+  teleportTarget: { pos: V3; target: V3; groundY: number; nonce: number } | null;
+  onCoordsUpdate: (c: CoordsInfo) => void;
+};
+
+export const ExplorerScene: React.FC<ExplorerSceneProps> = ({
+  cameraMode,
+  quality,
+  lightingMode,
+  duskSeed,
+  lighting,
+  traffic,
+  ambatuDoorOpen,
+  futureDoorOpen,
+  playableChar,
+  shirtless,
+  noclip,
+  eyeHeight,
+  teleportTarget,
+  onCoordsUpdate,
+}) => {
+  const { camera, gl, scene } = useThree();
+  const controlsRef = useRef<OrbitControls | null>(null);
+  const keysRef = useRef<Set<string>>(new Set());
+
+  const playerPosRef = useRef(new THREE.Vector3(3.2, 0.12, -10));
+  const playerYawRef = useRef(Math.PI);
+  const camYawRef = useRef(Math.PI);
+  const camPitchRef = useRef(0.18);
+  const tpDistRef = useRef(4.8);
+  const isDraggingRef = useRef(false);
+  const lastMouseRef = useRef({ x: 0, y: 0 });
+  const moveSpeedRef = useRef(0);
+
+  const [tSec, setTSec] = useState(0);
+  const [playerRender, setPlayerRender] = useState<{
+    pos: V3;
+    yaw: number;
+    speed: number;
+  }>({ pos: [3.2, 0.12, -10], yaw: Math.PI, speed: 0 });
+
+  const tAccumRef = useRef(0);
+  const lastUiTickRef = useRef(0);
+  const lastCoordsTickRef = useRef(0);
+
+  const forwardVec = useMemo(() => new THREE.Vector3(), []);
+  const rightVec = useMemo(() => new THREE.Vector3(), []);
+  const moveVec = useMemo(() => new THREE.Vector3(), []);
+  const lookTargetVec = useMemo(() => new THREE.Vector3(), []);
+  const colliders = useMemo(
+    () => buildCityColliders({ ambatuDoorOpen, futureDoorOpen }),
+    [ambatuDoorOpen, futureDoorOpen],
+  );
+
+  // OrbitControls lifecycle
+  useEffect(() => {
+    if (cameraMode !== "orbit") {
+      if (controlsRef.current) {
+        controlsRef.current.dispose();
+        controlsRef.current = null;
+      }
+      return;
+    }
+
+    const controls = new OrbitControls(camera, gl.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.maxDistance = 120;
+    controls.minDistance = 0.5;
+    controls.target.set(
+      playerPosRef.current.x,
+      Math.max(1.2, playerPosRef.current.y + 1.0),
+      playerPosRef.current.z - 4,
+    );
+    controls.update();
+    controlsRef.current = controls;
+
+    return () => {
+      controls.dispose();
+      controlsRef.current = null;
+    };
+  }, [cameraMode, camera, gl]);
+
+  // Unlock pointer when leaving first-person
+  useEffect(() => {
+    if (cameraMode !== "first_person" && document.pointerLockElement === gl.domElement) {
+      document.exitPointerLock?.();
+    }
+  }, [cameraMode, gl]);
+
+  // Initial overview camera position
+  const initializedRef = useRef(false);
+  useEffect(() => {
+    if (initializedRef.current) return;
+    initializedRef.current = true;
+    camera.position.set(20, 22, 18);
+    if (controlsRef.current) {
+      controlsRef.current.target.set(0, 1.5, -18);
+      controlsRef.current.update();
+    }
+  }, [camera]);
+
+  // Teleport handler
+  useEffect(() => {
+    if (!teleportTarget) return;
+    const [tx, ty, tz] = teleportTarget.pos;
+    const [lx, ly, lz] = teleportTarget.target;
+
+    playerPosRef.current.set(tx, teleportTarget.groundY, tz);
+    const dx = lx - tx;
+    const dz = lz - tz;
+    if (dx * dx + dz * dz > 0.01) {
+      const yaw = Math.atan2(dx, dz);
+      playerYawRef.current = yaw;
+      camYawRef.current = yaw;
+    }
+
+    if (cameraMode === "orbit" && controlsRef.current) {
+      const y = teleportTarget.pos[1] < 1 ? teleportTarget.pos[1] + 2.0 : ty;
+      camera.position.set(tx, y, tz);
+      controlsRef.current.target.set(lx, ly, lz);
+      controlsRef.current.update();
+    } else if (cameraMode === "first_person") {
+      camPitchRef.current = 0;
+      camera.position.set(tx, teleportTarget.groundY + eyeHeight, tz);
+    }
+  }, [teleportTarget, camera, cameraMode, eyeHeight]);
+
+  // Keyboard navigation
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      const k = e.key.toLowerCase();
+      if (NAV_KEYS.has(k)) {
+        keysRef.current.add(k);
+        e.stopPropagation();
+      }
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (NAV_KEYS.has(k)) keysRef.current.delete(k);
+    };
+    const onBlur = () => {
+      keysRef.current.clear();
+      isDraggingRef.current = false;
+    };
+
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("keyup", onKeyUp, true);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("keyup", onKeyUp, true);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, []);
+
+  // Mouse look & wheel zoom for 1st/3rd person
+  useEffect(() => {
+    if (cameraMode === "orbit") return;
+    const dom = gl.domElement;
+
+    const onMouseDown = (e: MouseEvent) => {
+      if (e.button !== 0) return;
+      isDraggingRef.current = true;
+      lastMouseRef.current = { x: e.clientX, y: e.clientY };
+    };
+    const onMouseUp = () => {
+      isDraggingRef.current = false;
+    };
+    const onDoubleClick = () => {
+      if (cameraMode === "first_person" && document.pointerLockElement !== dom) {
+        dom.requestPointerLock?.();
+      }
+    };
+    const onMouseMove = (e: MouseEvent) => {
+      const locked = document.pointerLockElement === dom;
+      if (!locked && !isDraggingRef.current) return;
+
+      const dx = locked ? e.movementX : e.clientX - lastMouseRef.current.x;
+      const dy = locked ? e.movementY : e.clientY - lastMouseRef.current.y;
+      lastMouseRef.current = { x: e.clientX, y: e.clientY };
+
+      const sens = cameraMode === "first_person" ? 0.0028 : 0.0055;
+      camYawRef.current -= dx * sens;
+      if (cameraMode === "first_person") {
+        camPitchRef.current = THREE.MathUtils.clamp(camPitchRef.current - dy * sens, -1.25, 1.25);
+      } else {
+        camPitchRef.current = THREE.MathUtils.clamp(camPitchRef.current + dy * sens, -0.25, 1.15);
+      }
+    };
+    const onWheel = (e: WheelEvent) => {
+      if (cameraMode !== "third_person") return;
+      tpDistRef.current = THREE.MathUtils.clamp(tpDistRef.current + e.deltaY * 0.004, 2.0, 12.0);
+    };
+
+    dom.addEventListener("mousedown", onMouseDown);
+    window.addEventListener("mouseup", onMouseUp);
+    window.addEventListener("mousemove", onMouseMove);
+    dom.addEventListener("dblclick", onDoubleClick);
+    dom.addEventListener("wheel", onWheel, { passive: true });
+    return () => {
+      dom.removeEventListener("mousedown", onMouseDown);
+      window.removeEventListener("mouseup", onMouseUp);
+      window.removeEventListener("mousemove", onMouseMove);
+      dom.removeEventListener("dblclick", onDoubleClick);
+      dom.removeEventListener("wheel", onWheel);
+    };
+  }, [cameraMode, gl]);
+
+  useEffect(() => {
+    scene.background = new THREE.Color(lighting.bg);
+    scene.fog = new THREE.Fog(lighting.fog, lighting.fogNear, lighting.fogFar);
+  }, [scene, lighting.bg, lighting.fog, lighting.fogNear, lighting.fogFar]);
+
+  useFrame((_state, delta) => {
+    const dt = Math.min(delta, 0.1);
+    const keys = keysRef.current;
+
+    if (cameraMode === "orbit") {
+      const controls = controlsRef.current;
+      if (controls) {
+        const speed = (keys.has("shift") ? 22 : 9) * dt;
+        moveVec.set(0, 0, 0);
+
+        camera.getWorldDirection(forwardVec);
+        forwardVec.y = 0;
+        if (forwardVec.lengthSq() > 0.0001) forwardVec.normalize();
+        rightVec.crossVectors(forwardVec, camera.up).normalize();
+
+        if (keys.has("w") || keys.has("arrowup")) moveVec.add(forwardVec);
+        if (keys.has("s") || keys.has("arrowdown")) moveVec.sub(forwardVec);
+        if (keys.has("d") || keys.has("arrowright")) moveVec.add(rightVec);
+        if (keys.has("a") || keys.has("arrowleft")) moveVec.sub(rightVec);
+        if (keys.has("e")) moveVec.y += 1;
+        if (keys.has("q")) moveVec.y -= 1;
+
+        if (moveVec.lengthSq() > 0) {
+          moveVec.normalize().multiplyScalar(speed);
+          camera.position.add(moveVec);
+          controls.target.add(moveVec);
+        }
+        controls.update();
+      }
+      moveSpeedRef.current = 0;
+    } else {
+      const walkBase = keys.has("shift") ? 6.8 : 3.2;
+      forwardVec.set(Math.sin(camYawRef.current), 0, Math.cos(camYawRef.current));
+      rightVec.set(-Math.cos(camYawRef.current), 0, Math.sin(camYawRef.current));
+
+      moveVec.set(0, 0, 0);
+      if (keys.has("w") || keys.has("arrowup")) moveVec.add(forwardVec);
+      if (keys.has("s") || keys.has("arrowdown")) moveVec.sub(forwardVec);
+      if (keys.has("d") || keys.has("arrowright")) moveVec.add(rightVec);
+      if (keys.has("a") || keys.has("arrowleft")) moveVec.sub(rightVec);
+
+      let vert = 0;
+      if (keys.has("e")) vert += 1;
+      if (keys.has("q")) vert -= 1;
+
+      if (moveVec.lengthSq() > 0) {
+        moveVec.normalize();
+        const nextX = playerPosRef.current.x + moveVec.x * walkBase * dt;
+        const nextZ = playerPosRef.current.z + moveVec.z * walkBase * dt;
+        if (noclip) {
+          playerPosRef.current.x = nextX;
+          playerPosRef.current.z = nextZ;
+        } else {
+          const [rx, rz] = resolveHorizontalCollision(nextX, nextZ, 0.28, colliders);
+          playerPosRef.current.x = rx;
+          playerPosRef.current.z = rz;
+        }
+        moveSpeedRef.current = walkBase;
+
+        if (cameraMode === "third_person") {
+          const desiredYaw = Math.atan2(moveVec.x, moveVec.z);
+          playerYawRef.current +=
+            normalizeAngleDiff(desiredYaw, playerYawRef.current) * Math.min(1, dt * 10);
+        } else {
+          playerYawRef.current = camYawRef.current;
+        }
+      } else {
+        moveSpeedRef.current = 0;
+      }
+
+      if (vert !== 0) {
+        playerPosRef.current.y = Math.max(0.0, playerPosRef.current.y + vert * 3.0 * dt);
+      } else if (!noclip) {
+        const targetGround = getGroundY(playerPosRef.current.x, playerPosRef.current.z);
+        playerPosRef.current.y += (targetGround - playerPosRef.current.y) * Math.min(1, dt * 14);
+      }
+
+      if (cameraMode === "third_person") {
+        const dist = tpDistRef.current;
+        const pitch = camPitchRef.current;
+        const p = playerPosRef.current;
+        const targetY = p.y + 1.05;
+        camera.position.set(
+          p.x - Math.sin(camYawRef.current) * Math.cos(pitch) * dist,
+          Math.max(0.35, targetY + Math.sin(pitch) * dist),
+          p.z - Math.cos(camYawRef.current) * Math.cos(pitch) * dist,
+        );
+        lookTargetVec.set(p.x, targetY, p.z);
+        camera.lookAt(lookTargetVec);
+      } else {
+        const p = playerPosRef.current;
+        const eyeY = p.y + eyeHeight;
+        camera.position.set(p.x, eyeY, p.z);
+        const cosP = Math.cos(camPitchRef.current);
+        lookTargetVec.set(
+          p.x + Math.sin(camYawRef.current) * cosP * 5,
+          eyeY + Math.sin(camPitchRef.current) * 5,
+          p.z + Math.cos(camYawRef.current) * cosP * 5,
+        );
+        camera.lookAt(lookTargetVec);
+      }
+    }
+
+    tAccumRef.current += dt;
+    if (tAccumRef.current - lastUiTickRef.current >= 0.05) {
+      lastUiTickRef.current = tAccumRef.current;
+      setTSec(tAccumRef.current);
+      if (cameraMode === "third_person") {
+        setPlayerRender({
+          pos: [playerPosRef.current.x, playerPosRef.current.y, playerPosRef.current.z],
+          yaw: playerYawRef.current,
+          speed: moveSpeedRef.current,
+        });
+      }
+    }
+
+    if (tAccumRef.current - lastCoordsTickRef.current >= 0.2) {
+      lastCoordsTickRef.current = tAccumRef.current;
+      const src = cameraMode === "orbit" ? camera.position : playerPosRef.current;
+      const yawDeg = Math.round(((camYawRef.current * 180) / Math.PI) % 360);
+      onCoordsUpdate({
+        x: Number(src.x.toFixed(2)),
+        y: Number(src.y.toFixed(2)),
+        z: Number(src.z.toFixed(2)),
+        yawDeg,
+      });
+    }
+  });
+
+  const sunPos = useMemo<V3>(() => {
+    const elev = THREE.MathUtils.degToRad(lighting.sunElev);
+    const azim = THREE.MathUtils.degToRad(lighting.sunAzim);
+    const dist = 55;
+    return [
+      Math.cos(elev) * Math.sin(azim) * dist,
+      Math.sin(elev) * dist,
+      Math.cos(elev) * Math.cos(azim) * dist - 18,
+    ];
+  }, [lighting.sunElev, lighting.sunAzim]);
+
+  const fillPos = useMemo<V3>(() => {
+    const azim = THREE.MathUtils.degToRad(lighting.sunAzim + 180);
+    const elev = THREE.MathUtils.degToRad(28);
+    const dist = 42;
+    return [
+      Math.cos(elev) * Math.sin(azim) * dist,
+      Math.sin(elev) * dist,
+      Math.cos(elev) * Math.cos(azim) * dist - 18,
+    ];
+  }, [lighting.sunAzim]);
+
+  const walkAnim = useMemo(() => {
+    if (playerRender.speed <= 0.1) return { walk: 0, walkSpeed: 1 };
+    return gait(playerRender.speed, 0.85, 1.0);
+  }, [playerRender.speed]);
+
+  const castShadow = quality === "standard";
+
+  return (
+    <>
+      <directionalLight
+        position={sunPos}
+        intensity={lighting.sunIntensity}
+        color={lighting.sunColor}
+        castShadow={castShadow}
+        shadow-mapSize-width={castShadow ? 1024 : 512}
+        shadow-mapSize-height={castShadow ? 1024 : 512}
+        shadow-camera-near={1}
+        shadow-camera-far={140}
+        shadow-camera-left={-40}
+        shadow-camera-right={40}
+        shadow-camera-top={40}
+        shadow-camera-bottom={-40}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.03}
+      />
+      <hemisphereLight args={[lighting.hemiSky, lighting.hemiGround, lighting.hemiIntensity]} />
+      <directionalLight position={fillPos} intensity={lighting.fillIntensity} color={lighting.fillColor} />
+
+      <ProceduralSkyDome mood={lightingMode} />
+      <HorizonHills mood={lightingMode} />
+
+      <RongawiCity
+        tSec={tSec}
+        traffic={traffic}
+        ambatuDoorAngle={ambatuDoorOpen ? 1.25 : 0}
+        futureDoorAngle={futureDoorOpen ? 1.3 : 0}
+        ambatuNightMode={lighting.nightMode}
+        duskMode={lightingMode === "afternoon"}
+        duskSeed={duskSeed}
+        sariGlow={lighting.nightMode ? 0.5 : 0}
+      />
+
+      {cameraMode === "third_person" && (
+        <BlockyCharacter
+          character={playableChar}
+          position={playerRender.pos}
+          rotationY={playerRender.yaw}
+          expression="neutral"
+          shirtless={playableChar === "ambatu" && shirtless}
+          anim={{
+            t: tSec,
+            seed: 42,
+            walk: walkAnim.walk,
+            walkSpeed: walkAnim.walkSpeed,
+          }}
+        />
+      )}
+    </>
+  );
+};
