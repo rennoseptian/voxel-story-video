@@ -4,6 +4,7 @@
   "description": "3D Voxel Story Video (Remotion + Three.js)",
   "scripts": {
     "dev": "remotion studio",
+    "explore": "node explorer/server.mjs",
     "build": "remotion bundle",
     "lint": "tsc --noEmit && eslint src"
   },

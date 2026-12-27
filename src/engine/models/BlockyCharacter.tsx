@@ -2,6 +2,265 @@ import React, { useMemo } from "react";
 import * as THREE from "three";
 import { getFormulaMaterial, MATS } from "../materials/proceduralMaterials";
 
+const curlyHairCache = new Map<string, THREE.MeshStandardMaterial>();
+function getCurlyHairMaterial(baseColor: string): THREE.MeshStandardMaterial {
+  if (curlyHairCache.has(baseColor)) return curlyHairCache.get(baseColor)!;
+  const size = 256;
+  const aCanvas = document.createElement("canvas");
+  aCanvas.width = size;
+  aCanvas.height = size;
+  const ctx = aCanvas.getContext("2d")!;
+  const bCanvas = document.createElement("canvas");
+  bCanvas.width = size;
+  bCanvas.height = size;
+  const bctx = bCanvas.getContext("2d")!;
+
+  // Calibrated dark espresso tones directly in sRGB (avoid linear offsetHSL jumping to light grey!)
+  const baseHex = "#211b17";
+  const darkHex = "#120e0b";
+  const hiHex = "#332821";
+
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, size, size);
+  bctx.fillStyle = "#707070";
+  bctx.fillRect(0, 0, size, size);
+
+  let seed = 7331;
+  const r = () => {
+    seed = (seed + 0x6d2b79f5) >>> 0;
+    let t = seed;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  ctx.lineCap = "round";
+  bctx.lineCap = "round";
+
+  // Soft overlapping coiled curl arcs with subtle warm-brown highlights (zero grey/white speckles)
+  for (let i = 0; i < 180; i++) {
+    const cx = r() * size;
+    const cy = r() * size;
+    const rad = 7 + r() * 9;
+    const a0 = r() * Math.PI * 2;
+    const a1 = a0 + Math.PI * (0.85 + r() * 0.9);
+
+    ctx.strokeStyle = darkHex;
+    ctx.lineWidth = 4.2;
+    ctx.beginPath();
+    ctx.arc(cx + 1.2, cy + 1.2, rad, a0, a1);
+    ctx.stroke();
+
+    ctx.strokeStyle = hiHex;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.arc(cx, cy, rad, a0, a1);
+    ctx.stroke();
+
+    bctx.strokeStyle = "#484848";
+    bctx.lineWidth = 4;
+    bctx.beginPath();
+    bctx.arc(cx + 1, cy + 1, rad, a0, a1);
+    bctx.stroke();
+
+    bctx.strokeStyle = "#989898";
+    bctx.lineWidth = 2.6;
+    bctx.beginPath();
+    bctx.arc(cx, cy, rad, a0, a1);
+    bctx.stroke();
+  }
+
+  const map = new THREE.CanvasTexture(aCanvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(1.5, 1.5);
+
+  const bumpMap = new THREE.CanvasTexture(bCanvas);
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(1.5, 1.5);
+
+  const mat = new THREE.MeshStandardMaterial({
+    map,
+    bumpMap,
+    bumpScale: 0.016,
+    roughness: 0.94,
+    metalness: 0,
+  });
+  curlyHairCache.set(baseColor, mat);
+  return mat;
+}
+
+const bareTorsoCache = new Map<string, THREE.MeshStandardMaterial>();
+/** Cached stylized anatomical chest & abdomen texture + bump map matching the character's skin tone. */
+function getBareTorsoMaterial(skinColor: string): THREE.MeshStandardMaterial {
+  if (bareTorsoCache.has(skinColor)) return bareTorsoCache.get(skinColor)!;
+  const w = 256;
+  const h = 256;
+  const aCanvas = document.createElement("canvas");
+  aCanvas.width = w;
+  aCanvas.height = h;
+  const ctx = aCanvas.getContext("2d")!;
+  const bCanvas = document.createElement("canvas");
+  bCanvas.width = w;
+  bCanvas.height = h;
+  const bctx = bCanvas.getContext("2d")!;
+
+  // Match MATS.skin() EXACTLY (linear RGB values written into canvas with SRGBColorSpace)
+  const base = new THREE.Color(skinColor);
+  const linRgb = (c: THREE.Color, mul = 1) =>
+    `rgb(${Math.max(0, Math.min(255, Math.round(c.r * 255 * mul)))},${Math.max(0, Math.min(255, Math.round(c.g * 255 * mul)))},${Math.max(0, Math.min(255, Math.round(c.b * 255 * mul)))})`;
+  const linRgba = (c: THREE.Color, a: number, mul = 1) =>
+    `rgba(${Math.max(0, Math.min(255, Math.round(c.r * 255 * mul)))},${Math.max(0, Math.min(255, Math.round(c.g * 255 * mul)))},${Math.max(0, Math.min(255, Math.round(c.b * 255 * mul)))},${a})`;
+
+  ctx.fillStyle = linRgb(base, 0.96);
+  ctx.fillRect(0, 0, w, h);
+  bctx.fillStyle = "#888";
+  bctx.fillRect(0, 0, w, h);
+
+  // Subtle torso vertical & side shading (oblique contour)
+  const sideGrad = ctx.createLinearGradient(0, 0, w, 0);
+  sideGrad.addColorStop(0, "rgba(0,0,0,0.16)");
+  sideGrad.addColorStop(0.18, "rgba(0,0,0,0)");
+  sideGrad.addColorStop(0.82, "rgba(0,0,0,0)");
+  sideGrad.addColorStop(1, "rgba(0,0,0,0.16)");
+  ctx.fillStyle = sideGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Clavicle / collarbone line
+  ctx.strokeStyle = linRgba(base, 0.72, 0.52);
+  ctx.lineWidth = 4;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(42, 26);
+  ctx.quadraticCurveTo(86, 36, 118, 30);
+  ctx.moveTo(214, 26);
+  ctx.quadraticCurveTo(170, 36, 138, 30);
+  ctx.stroke();
+
+  // Pectoral highlights (subtle soft volume matching skin tone)
+  const drawPec = (cx: number) => {
+    const g = ctx.createRadialGradient(cx, 72, 6, cx, 78, 50);
+    g.addColorStop(0, linRgba(base, 0.55, 1.24));
+    g.addColorStop(1, linRgba(base, 0, 1.24));
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - 52, 28, 104, 92);
+
+    const bg = bctx.createRadialGradient(cx, 72, 6, cx, 78, 48);
+    bg.addColorStop(0, "#ddd");
+    bg.addColorStop(1, "rgba(136,136,136,0)");
+    bctx.fillStyle = bg;
+    bctx.fillRect(cx - 50, 28, 100, 90);
+  };
+  drawPec(74);
+  drawPec(182);
+
+  // Pectoral lower crease & sternum line
+  ctx.strokeStyle = linRgba(base, 0.78, 0.44);
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(28, 102);
+  ctx.quadraticCurveTo(78, 116, 122, 104);
+  ctx.moveTo(228, 102);
+  ctx.quadraticCurveTo(178, 116, 134, 104);
+  ctx.stroke();
+
+  bctx.strokeStyle = "#444";
+  bctx.lineWidth = 6;
+  bctx.beginPath();
+  bctx.moveTo(28, 102);
+  bctx.quadraticCurveTo(78, 116, 122, 104);
+  bctx.moveTo(228, 102);
+  bctx.quadraticCurveTo(178, 116, 134, 104);
+  bctx.stroke();
+
+  // Subtle vertical center line (linea alba)
+  ctx.strokeStyle = `rgba(0,0,0,0.22)`;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(128, 48);
+  ctx.lineTo(128, 206);
+  ctx.stroke();
+  bctx.strokeStyle = "#505050";
+  bctx.lineWidth = 5;
+  bctx.beginPath();
+  bctx.moveTo(128, 48);
+  bctx.lineTo(128, 206);
+  bctx.stroke();
+
+  // Chest detail (subtle dots matching skin tone)
+  ctx.fillStyle = linRgb(base, 0.48);
+  ctx.beginPath();
+  ctx.arc(68, 86, 5.5, 0, Math.PI * 2);
+  ctx.arc(188, 86, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Stylized abdomen contour (3 subtle pairs)
+  const abRows = [128, 162, 196];
+  abRows.forEach((y, ri) => {
+    const abW = ri === 2 ? 32 : 38;
+    [-1, 1].forEach((side) => {
+      const cx = 128 + side * (abW * 0.5 + 8);
+      const ag = ctx.createRadialGradient(cx, y + 6, 3, cx, y + 10, 26);
+      ag.addColorStop(0, "rgba(255,235,215,0.16)");
+      ag.addColorStop(1, "rgba(255,235,215,0)");
+      ctx.fillStyle = ag;
+      ctx.fillRect(cx - 26, y - 14, 52, 46);
+
+      const abBg = bctx.createRadialGradient(cx, y + 8, 2, cx, y + 10, 24);
+      abBg.addColorStop(0, "#cfcfcf");
+      abBg.addColorStop(1, "rgba(136,136,136,0)");
+      bctx.fillStyle = abBg;
+      bctx.fillRect(cx - 24, y - 12, 48, 42);
+    });
+    // Horizontal ab groove
+    ctx.strokeStyle = "rgba(0,0,0,0.18)";
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(86, y + 20);
+    ctx.lineTo(170, y + 20);
+    ctx.stroke();
+    bctx.strokeStyle = "#525252";
+    bctx.lineWidth = 4;
+    bctx.beginPath();
+    bctx.moveTo(86, y + 20);
+    bctx.lineTo(170, y + 20);
+    bctx.stroke();
+  });
+
+  // Outer oblique curves framing waist
+  ctx.strokeStyle = "rgba(0,0,0,0.16)";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(64, 122);
+  ctx.quadraticCurveTo(72, 178, 84, 232);
+  ctx.moveTo(192, 122);
+  ctx.quadraticCurveTo(184, 178, 172, 232);
+  ctx.stroke();
+
+  // Belly button (pusar)
+  ctx.fillStyle = linRgb(base, 0.35);
+  ctx.beginPath();
+  ctx.ellipse(128, 206, 4.5, 5.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  bctx.fillStyle = "#222";
+  bctx.beginPath();
+  bctx.ellipse(128, 206, 5, 6, 0, 0, Math.PI * 2);
+  bctx.fill();
+
+  const map = new THREE.CanvasTexture(aCanvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const bumpMap = new THREE.CanvasTexture(bCanvas);
+  const mat = new THREE.MeshStandardMaterial({
+    map,
+    bumpMap,
+    bumpScale: 0.045,
+    roughness: 0.56,
+    metalness: 0.02,
+  });
+  bareTorsoCache.set(skinColor, mat);
+  return mat;
+}
+
 export type CharacterId =
   | "rusdi"
   | "fuad"
@@ -98,6 +357,8 @@ export type BlockyCharacterProps = {
   showHandkerchief?: boolean;
   /** School backpack held tightly against the chest/arms (color hex). */
   showBackpack?: string;
+  /** Optional shirtless torso with stylized chest & abdomen detail. */
+  shirtless?: boolean;
   scale?: number;
 };
 
@@ -118,7 +379,8 @@ type CharacterConfig = {
     | "bob"
     | "hijab"
     | "buzz"
-    | "curly";
+    | "curly"
+    | "curly_long";
   /** Navy school skirt colour (female students). White socks are drawn instead of trousers. */
   skirt?: string;
   hijabColor?: string;
@@ -158,12 +420,12 @@ const CHARACTER_CONFIGS: Record<CharacterId, CharacterConfig> = {
     heightScale: 0.98,
   },
   ambatu: {
-    skin: "#9f643e",
-    hair: "#161413",
+    skin: "#cc9066",
+    hair: "#26201c",
     shirt: "#ece8df",
     pants: "#1d2538",
     tie: "#8f1d1d",
-    hairStyle: "quiff",
+    hairStyle: "curly_long",
     eyeStyle: "narrow",
     brow: "thick",
     nose: true,
@@ -307,14 +569,18 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
   showIceCream,
   showHandkerchief = false,
   showBackpack,
+  shirtless = false,
   scale = 1,
 }) => {
   const cfg = CHARACTER_CONFIGS[character];
+  // Strictly allow shirtless mode for Ambatu only (never Sari or other characters!)
+  const isShirtless = shirtless && character === "ambatu";
 
   const mats = useMemo(() => {
     return {
       skin: MATS.skin(cfg.skin, character),
-      hair: MATS.hair(cfg.hair, character),
+      bareTorso: getBareTorsoMaterial(cfg.skin),
+      hair: cfg.hairStyle === "curly_long" ? getCurlyHairMaterial(cfg.hair) : MATS.hair(cfg.hair, character),
       shirt: MATS.fabric(cfg.shirt, `shirt_${character}`),
       pants: MATS.fabric(cfg.pants, `pants_${character}`, 0.2),
       tie: cfg.tie ? MATS.fabric(cfg.tie, `tie_${character}`, 0.1) : null,
@@ -570,9 +836,19 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
         <group position={[0, -0.7, 0]}>
         {/* TORSO */}
         <group position={[0, 0.85 + breath * 0.004, 0]} scale={[1, 1 + breath * 0.012, 1]}>
-          <mesh material={mats.shirt} castShadow receiveShadow>
-            <boxGeometry args={[0.56, 0.58, 0.3]} />
-          </mesh>
+          {isShirtless ? (
+            <mesh
+              material={[mats.skin, mats.skin, mats.skin, mats.skin, mats.bareTorso, mats.skin]}
+              castShadow
+              receiveShadow
+            >
+              <boxGeometry args={[0.56, 0.58, 0.3]} />
+            </mesh>
+          ) : (
+            <mesh material={mats.shirt} castShadow receiveShadow>
+              <boxGeometry args={[0.56, 0.58, 0.3]} />
+            </mesh>
+          )}
 
           {showBackFormula && (
             <mesh position={[0, 0.06, -0.153]} rotation={[0, Math.PI, 0]} material={mats.formula}>
@@ -581,7 +857,7 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
           )}
 
           {/* School red tie & pocket */}
-          {mats.tie && (
+          {!isShirtless && mats.tie && (
             <>
               <mesh position={[0, 0.04, 0.155]} material={mats.tie} castShadow>
                 <boxGeometry args={[0.09, 0.36, 0.02]} />
@@ -593,7 +869,7 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
           )}
 
           {/* Teacher batik square detail matching reference */}
-          {cfg.batikPattern && (
+          {!isShirtless && cfg.batikPattern && (
             <group position={[0, 0, 0.155]}>
               {[-0.14, 0, 0.14].map((bx, xi) =>
                 [-0.12, 0.02, 0.16].map((by, yi) => (
@@ -607,7 +883,7 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
 
           {/* LEFT ARM */}
           <group position={[-0.4, 0.22, 0]} rotation={armLFinal}>
-            <mesh position={[0, -0.1, 0]} material={mats.shirt} castShadow receiveShadow>
+            <mesh position={[0, -0.1, 0]} material={isShirtless ? mats.skin : mats.shirt} castShadow receiveShadow>
               <boxGeometry args={[0.21, 0.22, 0.23]} />
             </mesh>
             <mesh position={[0, -0.34, 0]} material={mats.skin} castShadow receiveShadow>
@@ -622,7 +898,7 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
 
           {/* RIGHT ARM */}
           <group position={[0.4, 0.22, 0]} rotation={armRFinal}>
-            <mesh position={[0, -0.1, 0]} material={mats.shirt} castShadow receiveShadow>
+            <mesh position={[0, -0.1, 0]} material={isShirtless ? mats.skin : mats.shirt} castShadow receiveShadow>
               <boxGeometry args={[0.21, 0.22, 0.23]} />
             </mesh>
             <mesh position={[0, -0.34, 0]} material={mats.skin} castShadow receiveShadow>
@@ -1004,6 +1280,110 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
               </mesh>
             </group>
           )}
+
+          {cfg.hairStyle === "curly_long" && (() => {
+            const walkFreq = A.walkSpeed ?? 1.8;
+            const bounce = Math.abs(Math.sin(TAU * walkFreq * T)) * walk;
+            const swaySide = Math.sin(TAU * walkFreq * T + 0.6) * walk;
+            const idleDrift = Math.sin(TAU * 0.45 * T + S);
+            return (
+              <group position={[0, bounce * 0.012, 0]}>
+                {/* Base crown cap */}
+                <mesh position={[0, 0.215, -0.01]} material={mats.hair} castShadow>
+                  <boxGeometry args={[0.51, 0.12, 0.5]} />
+                </mesh>
+                {/* Thick layered curly crown clusters */}
+                {[
+                  [-0.18, 0.3, 0.14, 0.16],
+                  [-0.02, 0.33, 0.17, 0.17],
+                  [0.16, 0.31, 0.13, 0.16],
+                  [-0.21, 0.29, -0.02, 0.16],
+                  [0.0, 0.35, -0.01, 0.18],
+                  [0.21, 0.29, -0.03, 0.16],
+                  [-0.17, 0.3, -0.16, 0.16],
+                  [0.01, 0.32, -0.17, 0.17],
+                  [0.18, 0.29, -0.16, 0.16],
+                ].map(([x, y, z, sz], i) => (
+                  <mesh
+                    key={i}
+                    position={[x, y, z]}
+                    rotation={[0.15 * (i % 3), i * 0.55, 0.12 * (i % 2 ? 1 : -1)]}
+                    material={mats.hair}
+                    castShadow
+                  >
+                    <dodecahedronGeometry args={[sz * 0.62, 0]} />
+                  </mesh>
+                ))}
+                {/* Gently bouncing front curly bangs framing forehead */}
+                <group
+                  position={[0, 0.24, 0.23]}
+                  rotation={[0.06 + bounce * 0.09 + idleDrift * 0.018, 0, swaySide * 0.04]}
+                >
+                  {[
+                    [-0.15, -0.02, 0.02, 0.11],
+                    [-0.04, -0.03, 0.04, 0.12],
+                    [0.08, -0.02, 0.03, 0.11],
+                    [0.17, -0.04, 0.01, 0.1],
+                  ].map(([x, y, z, sz], i) => (
+                    <mesh key={i} position={[x, y, z]} rotation={[0.2, i * 0.7, 0]} material={mats.hair} castShadow>
+                      <dodecahedronGeometry args={[sz * 0.72, 0]} />
+                    </mesh>
+                  ))}
+                </group>
+                {/* Longer side curly locks (left & right) with soft walk lag */}
+                {[-1, 1].map((side) => (
+                  <group
+                    key={side}
+                    position={[side * 0.255, 0.14, -0.02]}
+                    rotation={[
+                      bounce * 0.12 + 0.02 * idleDrift,
+                      0,
+                      side * (0.04 + bounce * 0.05) + swaySide * 0.06,
+                    ]}
+                  >
+                    <mesh position={[0, -0.08, 0]} material={mats.hair} castShadow>
+                      <boxGeometry args={[0.09, 0.28, 0.34]} />
+                    </mesh>
+                    {[
+                      [side * 0.02, -0.05, 0.09, 0.095],
+                      [side * 0.03, -0.14, -0.01, 0.105],
+                      [side * 0.02, -0.22, -0.07, 0.098],
+                      [side * 0.01, -0.26, 0.06, 0.09],
+                    ].map(([x, y, z, sz], i) => (
+                      <mesh key={i} position={[x, y, z]} rotation={[i * 0.4, side * i * 0.6, 0]} material={mats.hair} castShadow>
+                        <dodecahedronGeometry args={[sz, 0]} />
+                      </mesh>
+                    ))}
+                  </group>
+                ))}
+                {/* Long textured curly back falling to neck/upper shoulders with light sway */}
+                <group
+                  position={[0, 0.16, -0.24]}
+                  rotation={[0.08 + walk * 0.16 + bounce * 0.14 + idleDrift * 0.022, 0, swaySide * 0.075]}
+                >
+                  <mesh position={[0, -0.16, -0.02]} material={mats.hair} castShadow>
+                    <boxGeometry args={[0.48, 0.38, 0.09]} />
+                  </mesh>
+                  {[
+                    [-0.17, -0.06, -0.06, 0.11],
+                    [-0.02, -0.05, -0.07, 0.115],
+                    [0.14, -0.07, -0.06, 0.11],
+                    [-0.19, -0.19, -0.07, 0.115],
+                    [-0.05, -0.2, -0.08, 0.12],
+                    [0.09, -0.19, -0.075, 0.115],
+                    [0.2, -0.18, -0.06, 0.105],
+                    [-0.14, -0.32, -0.065, 0.105],
+                    [0.0, -0.34, -0.07, 0.115],
+                    [0.14, -0.32, -0.06, 0.105],
+                  ].map(([x, y, z, sz], i) => (
+                    <mesh key={i} position={[x, y, z]} rotation={[0.3 * i, 0.5 * i, 0]} material={mats.hair} castShadow>
+                      <dodecahedronGeometry args={[sz, 0]} />
+                    </mesh>
+                  ))}
+                </group>
+              </group>
+            );
+          })()}
 
           {cfg.hairStyle === "peci" && (
             <group position={[0, 0.22, 0]}>
