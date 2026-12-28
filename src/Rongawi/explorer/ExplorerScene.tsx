@@ -16,16 +16,22 @@ import {
   normalizeAngleDiff,
   QualityMode,
 } from "./config";
+import { CinematicPostProcessing, CinematicSunDisc } from "./CinematicEffects";
 
 export type ExplorerSceneProps = {
   cameraMode: CameraMode;
   quality: QualityMode;
+  bloomStrength: number;
+  dofStrength: number;
+  autoFocus: boolean;
+  manualFocus: number;
   lightingMode: LightingMode;
   duskSeed: number;
   lighting: LightingCfg;
   traffic: boolean;
   ambatuDoorOpen: boolean;
   futureDoorOpen: boolean;
+  kopdesDoorsOpen: boolean;
   playableChar: CharacterId;
   shirtless: boolean;
   noclip: boolean;
@@ -37,12 +43,17 @@ export type ExplorerSceneProps = {
 export const ExplorerScene: React.FC<ExplorerSceneProps> = ({
   cameraMode,
   quality,
+  bloomStrength,
+  dofStrength,
+  autoFocus,
+  manualFocus,
   lightingMode,
   duskSeed,
   lighting,
   traffic,
   ambatuDoorOpen,
   futureDoorOpen,
+  kopdesDoorsOpen,
   playableChar,
   shirtless,
   noclip,
@@ -73,14 +84,15 @@ export const ExplorerScene: React.FC<ExplorerSceneProps> = ({
   const tAccumRef = useRef(0);
   const lastUiTickRef = useRef(0);
   const lastCoordsTickRef = useRef(0);
+  const focusDistRef = useRef(4.8);
 
   const forwardVec = useMemo(() => new THREE.Vector3(), []);
   const rightVec = useMemo(() => new THREE.Vector3(), []);
   const moveVec = useMemo(() => new THREE.Vector3(), []);
   const lookTargetVec = useMemo(() => new THREE.Vector3(), []);
   const colliders = useMemo(
-    () => buildCityColliders({ ambatuDoorOpen, futureDoorOpen }),
-    [ambatuDoorOpen, futureDoorOpen],
+    () => buildCityColliders({ ambatuDoorOpen, futureDoorOpen, kopdesDoorsOpen }),
+    [ambatuDoorOpen, futureDoorOpen, kopdesDoorsOpen],
   );
 
   // OrbitControls lifecycle
@@ -96,7 +108,7 @@ export const ExplorerScene: React.FC<ExplorerSceneProps> = ({
     const controls = new OrbitControls(camera, gl.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.maxDistance = 120;
+    controls.maxDistance = 220;
     controls.minDistance = 0.5;
     controls.target.set(
       playerPosRef.current.x,
@@ -273,6 +285,7 @@ export const ExplorerScene: React.FC<ExplorerSceneProps> = ({
           controls.target.add(moveVec);
         }
         controls.update();
+        focusDistRef.current = camera.position.distanceTo(controls.target);
       }
       moveSpeedRef.current = 0;
     } else {
@@ -334,6 +347,7 @@ export const ExplorerScene: React.FC<ExplorerSceneProps> = ({
         );
         lookTargetVec.set(p.x, targetY, p.z);
         camera.lookAt(lookTargetVec);
+        focusDistRef.current = camera.position.distanceTo(lookTargetVec);
       } else {
         const p = playerPosRef.current;
         const eyeY = p.y + eyeHeight;
@@ -345,6 +359,7 @@ export const ExplorerScene: React.FC<ExplorerSceneProps> = ({
           p.z + Math.cos(camYawRef.current) * cosP * 5,
         );
         camera.lookAt(lookTargetVec);
+        focusDistRef.current = manualFocus;
       }
     }
 
@@ -401,17 +416,20 @@ export const ExplorerScene: React.FC<ExplorerSceneProps> = ({
     return gait(playerRender.speed, 0.85, 1.0);
   }, [playerRender.speed]);
 
-  const castShadow = quality === "standard";
+  const castShadow = quality !== "low";
+  const shadowSize = quality === "cinematic" ? 2048 : quality === "standard" ? 1024 : 512;
+  const isCinematic = quality === "cinematic";
 
   return (
     <>
       <directionalLight
+        key={`sun-${shadowSize}`}
         position={sunPos}
-        intensity={lighting.sunIntensity}
+        intensity={lighting.sunIntensity * (isCinematic && lightingMode === "afternoon" ? 1.15 : 1)}
         color={lighting.sunColor}
         castShadow={castShadow}
-        shadow-mapSize-width={castShadow ? 1024 : 512}
-        shadow-mapSize-height={castShadow ? 1024 : 512}
+        shadow-mapSize-width={shadowSize}
+        shadow-mapSize-height={shadowSize}
         shadow-camera-near={1}
         shadow-camera-far={140}
         shadow-camera-left={-40}
@@ -420,11 +438,17 @@ export const ExplorerScene: React.FC<ExplorerSceneProps> = ({
         shadow-camera-bottom={-40}
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}
+        shadow-radius={isCinematic ? 3 : 1}
       />
       <hemisphereLight args={[lighting.hemiSky, lighting.hemiGround, lighting.hemiIntensity]} />
-      <directionalLight position={fillPos} intensity={lighting.fillIntensity} color={lighting.fillColor} />
+      <directionalLight
+        position={fillPos}
+        intensity={lighting.fillIntensity * (isCinematic ? 1.18 : 1)}
+        color={lighting.fillColor}
+      />
 
       <ProceduralSkyDome mood={lightingMode} />
+      {isCinematic && <CinematicSunDisc lighting={lighting} lightingMode={lightingMode} />}
       <HorizonHills mood={lightingMode} />
 
       <RongawiCity
@@ -432,6 +456,7 @@ export const ExplorerScene: React.FC<ExplorerSceneProps> = ({
         traffic={traffic}
         ambatuDoorAngle={ambatuDoorOpen ? 1.25 : 0}
         futureDoorAngle={futureDoorOpen ? 1.3 : 0}
+        kopdesDoorsOpen={kopdesDoorsOpen}
         ambatuNightMode={lighting.nightMode}
         duskMode={lightingMode === "afternoon"}
         duskSeed={duskSeed}
@@ -451,6 +476,16 @@ export const ExplorerScene: React.FC<ExplorerSceneProps> = ({
             walk: walkAnim.walk,
             walkSpeed: walkAnim.walkSpeed,
           }}
+        />
+      )}
+
+      {isCinematic && (
+        <CinematicPostProcessing
+          bloomStrength={bloomStrength}
+          dofStrength={dofStrength}
+          autoFocus={autoFocus}
+          manualFocus={manualFocus}
+          focusDistRef={focusDistRef}
         />
       )}
     </>

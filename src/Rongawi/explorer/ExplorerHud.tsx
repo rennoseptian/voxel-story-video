@@ -28,12 +28,22 @@ export type ExplorerHudProps = {
   onSelectLighting: (mode: LightingMode) => void;
   quality: QualityMode;
   setQuality: (q: QualityMode) => void;
+  bloomStrength: number;
+  setBloomStrength: (v: number) => void;
+  dofStrength: number;
+  setDofStrength: (v: number) => void;
+  autoFocus: boolean;
+  setAutoFocus: (v: boolean) => void;
+  manualFocus: number;
+  setManualFocus: (v: number) => void;
   traffic: boolean;
   setTraffic: (v: boolean) => void;
   ambatuDoorOpen: boolean;
   setAmbatuDoorOpen: (v: boolean) => void;
   futureDoorOpen: boolean;
   setFutureDoorOpen: (v: boolean) => void;
+  kopdesDoorsOpen: boolean;
+  setKopdesDoorsOpen: (v: boolean) => void;
   noclip: boolean;
   setNoclip: (v: boolean) => void;
   coords: CoordsInfo;
@@ -58,12 +68,22 @@ export const ExplorerHud: React.FC<ExplorerHudProps> = ({
   onSelectLighting,
   quality,
   setQuality,
+  bloomStrength,
+  setBloomStrength,
+  dofStrength,
+  setDofStrength,
+  autoFocus,
+  setAutoFocus,
+  manualFocus,
+  setManualFocus,
   traffic,
   setTraffic,
   ambatuDoorOpen,
   setAmbatuDoorOpen,
   futureDoorOpen,
   setFutureDoorOpen,
+  kopdesDoorsOpen,
+  setKopdesDoorsOpen,
   noclip,
   setNoclip,
   coords,
@@ -389,11 +409,12 @@ export const ExplorerHud: React.FC<ExplorerHudProps> = ({
             <div style={{ fontWeight: 600, marginBottom: 5, color: "#cbd5e1" }}>
               Grafis
             </div>
-            <div style={{ display: "flex", gap: 4 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
               {(
                 [
                   ["low", "Ringan (Kentang)"],
                   ["standard", "Standar (+Bayangan)"],
+                  ["cinematic", "Sinematik (+Blur/Glow)"],
                 ] as [QualityMode, string][]
               ).map(([q, label]) => {
                 const active = quality === q;
@@ -403,17 +424,22 @@ export const ExplorerHud: React.FC<ExplorerHudProps> = ({
                     type="button"
                     onClick={() => setQuality(q)}
                     style={{
-                      flex: 1,
+                      flex: q === "cinematic" ? "1 1 100%" : "1 1 45%",
                       padding: "4px 6px",
                       borderRadius: 6,
                       border: active
-                        ? "1px solid #f472b6"
+                        ? q === "cinematic"
+                          ? "1px solid #fbbf24"
+                          : "1px solid #f472b6"
                         : "1px solid rgba(255,255,255,0.16)",
                       background: active
-                        ? "rgba(244,114,182,0.25)"
+                        ? q === "cinematic"
+                          ? "rgba(251,191,36,0.28)"
+                          : "rgba(244,114,182,0.25)"
                         : "rgba(255,255,255,0.07)",
                       color: "#f8fafc",
                       fontSize: 10.5,
+                      fontWeight: active && q === "cinematic" ? 700 : 500,
                       cursor: "pointer",
                     }}
                   >
@@ -422,6 +448,78 @@ export const ExplorerHud: React.FC<ExplorerHudProps> = ({
                 );
               })}
             </div>
+
+            {quality === "cinematic" && (
+              <div
+                style={{
+                  marginTop: 8,
+                  padding: "8px 9px",
+                  borderRadius: 8,
+                  border: "1px solid rgba(251,191,36,0.28)",
+                  background: "rgba(251,191,36,0.08)",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 6,
+                  fontSize: 10.5,
+                }}
+              >
+                <label style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                  <span style={{ display: "flex", justifyContent: "space-between", color: "#fde68a" }}>
+                    <span>Blur Latar/Depan (DoF)</span>
+                    <span>{Math.round(dofStrength * 100)}%</span>
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1.5}
+                    step={0.05}
+                    value={dofStrength}
+                    onChange={(e) => setDofStrength(Number(e.target.value))}
+                  />
+                </label>
+                <label style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                  <span style={{ display: "flex", justifyContent: "space-between", color: "#fde68a" }}>
+                    <span>Glow Cahaya (Bloom)</span>
+                    <span>{Math.round(bloomStrength * 100)}%</span>
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1.2}
+                    step={0.05}
+                    value={bloomStrength}
+                    onChange={(e) => setBloomStrength(Number(e.target.value))}
+                  />
+                </label>
+                <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+                  <input
+                    type="checkbox"
+                    checked={autoFocus}
+                    onChange={(e) => setAutoFocus(e.target.checked)}
+                  />
+                  <span>Fokus otomatis ke karakter/target</span>
+                </label>
+                {!autoFocus && (
+                  <label style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                    <span style={{ display: "flex", justifyContent: "space-between", color: "#cbd5e1" }}>
+                      <span>Jarak Fokus Manual</span>
+                      <span>{manualFocus.toFixed(1)} m</span>
+                    </span>
+                    <input
+                      type="range"
+                      min={1.5}
+                      max={40}
+                      step={0.5}
+                      value={manualFocus}
+                      onChange={(e) => setManualFocus(Number(e.target.value))}
+                    />
+                  </label>
+                )}
+                <div style={{ color: "#cbd5e1", fontSize: 10, lineHeight: 1.35 }}>
+                  Tips: pilih suasana <strong>Sore</strong> lalu arahkan kamera ke matahari di balik pohon untuk efek golden-hour lembut.
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Toggles */}
@@ -444,7 +542,15 @@ export const ExplorerHud: React.FC<ExplorerHudProps> = ({
                 checked={futureDoorOpen}
                 onChange={(e) => setFutureDoorOpen(e.target.checked)}
               />
-              <span>Pintu Rumah Masa Depan terbuka</span>
+              <span>Pintu Rumah Timur terbuka</span>
+            </label>
+            <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+              <input
+                type="checkbox"
+                checked={kopdesDoorsOpen}
+                onChange={(e) => setKopdesDoorsOpen(e.target.checked)}
+              />
+              <span>Pintu Kopdes Merah Putih terbuka</span>
             </label>
             <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
               <input type="checkbox" checked={noclip} onChange={(e) => setNoclip(e.target.checked)} />

@@ -1,18 +1,17 @@
 import React, { useMemo } from "react";
 import { paverMaterial } from "../../engine/materials/textures";
 import { MATS } from "../../engine/materials/proceduralMaterials";
-import { DustMotes, VolumetricLightShaft } from "../../Rongawi/RongawiProps";
 import { ProceduralFutureHome } from "../ProceduralCityModels";
 import { CITY } from "../cityData";
 
-/** Future Home plot walkway, building, hinged door, light shaft & dust motes. */
+/** Regular neighborhood modern house (previously Future Home) with reusable interior & hinged door. */
 export const FutureHomeZone: React.FC<{
-  tSec: number;
+  tSec?: number;
   active: boolean;
   doorAngle: number;
   nightMode: boolean;
   porchLit: boolean;
-}> = ({ tSec, active, doorAngle, nightMode, porchLit }) => {
+}> = ({ active, doorAngle, nightMode, porchLit }) => {
   const mats = useMemo(
     () => ({
       alleyPave: paverMaterial([3, 2]),
@@ -42,18 +41,9 @@ export const FutureHomeZone: React.FC<{
             <meshStandardMaterial color="#f5c542" metalness={0.8} roughness={0.25} />
           </mesh>
         </group>
-        {active && (
-          <pointLight position={[-0.8, 2.3, 1.1]} color="#ffe8ba" intensity={4.0} distance={10} decay={1.8} />
+        {(active || nightMode) && (
+          <pointLight position={[-0.8, 2.3, 1.1]} color="#fff0d4" intensity={3.2} distance={10} decay={1.8} />
         )}
-        <VolumetricLightShaft
-          position={[-1.85, 1.35, 2.45]}
-          rotation={[0.22, 0.32, 0]}
-          size={[0.9, 2.4]}
-          color="#ffe1a8"
-          opacity={0.1}
-          tSec={tSec}
-        />
-        <DustMotes tSec={tSec} center={[-1.2, 1.4, 1.6]} spread={[3.2, 2.2, 3.2]} count={28} color="#fff0cc" opacity={0.5} />
       </group>
     </group>
   );

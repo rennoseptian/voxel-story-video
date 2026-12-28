@@ -3,6 +3,8 @@ import * as THREE from "three";
 import { sway } from "../../engine/choreography/wind";
 import {
   barkMaterial,
+  FlowerVariant,
+  flowerTuftMaterial,
   grassTuftMaterial,
   leafCardMaterial,
 } from "../../engine/materials/textures";
@@ -63,7 +65,52 @@ export const ProceduralCar: React.FC<{
 };
 
 const TREE_TINTS = ["#84b86a", "#6ba154", "#98c46e", "#5d914b", "#a3c26e", "#76a85d"];
-const GRASS_TINTS = ["#8ec268", "#74a854", "#a5c96e", "#699c4d", "#b5c470"];
+const GRASS_TINTS = ["#90c962", "#79b452", "#add672", "#6ea34b", "#bdd174"];
+
+/**
+ * Merges two crossed alpha-cut planes into ONE BufferGeometry with upward-facing normals.
+ * Cuts draw calls in half AND eliminates harsh dark X-cross shadows in golden-hour sunlight.
+ */
+function makeCrossCardGeo(w: number, h: number): THREE.BufferGeometry {
+  const planes: { ry: number; rx: number }[] = [
+    { ry: 0, rx: 0.07 },
+    { ry: Math.PI / 2, rx: -0.07 },
+  ];
+  const pos: number[] = [];
+  const norm: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  const tmp = new THREE.Vector3();
+  const q = new THREE.Quaternion();
+  const euler = new THREE.Euler();
+
+  planes.forEach((pl, pIdx) => {
+    const base = pIdx * 4;
+    euler.set(pl.rx, pl.ry, 0);
+    q.setFromEuler(euler);
+    const corners: [number, number, number, number][] = [
+      [-w / 2, 0, 0, 0],
+      [w / 2, 0, 1, 0],
+      [-w / 2, h, 0, 1],
+      [w / 2, h, 1, 1],
+    ];
+    for (const [cx, cy, u, v] of corners) {
+      tmp.set(cx, cy, 0).applyQuaternion(q);
+      pos.push(tmp.x, tmp.y, tmp.z);
+      // Soft upward normal catches sunlight & sky bounce uniformly from every viewing angle
+      norm.push(0, 1, 0);
+      uv.push(u, v);
+    }
+    idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+  });
+
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(norm, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return g;
+}
 
 /**
  * Lightweight instanced procedural trees:
@@ -181,51 +228,87 @@ export const ProceduralTrees: React.FC<{
   );
 };
 
-/** Lightweight instanced alpha-cut grass tufts with per-instance color variation. */
+/** Single-draw-call instanced lush alpha-cut grass tufts with upward normals & sunlit tints. */
 export const ProceduralGrass: React.FC<{
   instances: SpotSpec[];
 }> = ({ instances }) => {
-  const refA = useRef<THREE.InstancedMesh>(null);
-  const refB = useRef<THREE.InstancedMesh>(null);
-  const geo = useMemo(() => new THREE.PlaneGeometry(0.55, 0.42), []);
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const geo = useMemo(() => makeCrossCardGeo(0.72, 0.48), []);
   const mat = useMemo(() => grassTuftMaterial(), []);
 
   useEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
     const dummy = new THREE.Object3D();
     const r = seededRand(4242);
     const col = new THREE.Color();
     instances.forEach((s, i) => {
-      const h = 0.42 * s.scale;
-      dummy.position.set(s.pos[0], s.pos[1] + h * 0.42, s.pos[2]);
-      dummy.rotation.set(0.08, s.rotY, 0);
+      dummy.position.set(s.pos[0], s.pos[1], s.pos[2]);
+      dummy.rotation.set(0, s.rotY, 0);
+      dummy.scale.set(s.scale, s.scale * (0.85 + r() * 0.35), s.scale);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      col.set(GRASS_TINTS[Math.floor(r() * GRASS_TINTS.length)]).multiplyScalar(0.9 + r() * 0.22);
+      mesh.setColorAt(i, col);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [instances]);
+
+  if (instances.length === 0) return null;
+
+  return <instancedMesh ref={ref} args={[geo, mat, instances.length]} frustumCulled={false} />;
+};
+
+export type FlowerSpec = SpotSpec & { variant?: FlowerVariant };
+
+const FlowerBatch: React.FC<{ variant: FlowerVariant; instances: SpotSpec[] }> = ({
+  variant,
+  instances,
+}) => {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const geo = useMemo(() => makeCrossCardGeo(0.56, 0.44), []);
+  const mat = useMemo(() => flowerTuftMaterial(variant), [variant]);
+
+  useEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    instances.forEach((s, i) => {
+      dummy.position.set(s.pos[0], s.pos[1], s.pos[2]);
+      dummy.rotation.set(0, s.rotY, 0);
       dummy.scale.setScalar(s.scale);
       dummy.updateMatrix();
-      refA.current?.setMatrixAt(i, dummy.matrix);
-
-      dummy.rotation.set(-0.08, s.rotY + Math.PI / 2, 0);
-      dummy.updateMatrix();
-      refB.current?.setMatrixAt(i, dummy.matrix);
-
-      col.set(GRASS_TINTS[Math.floor(r() * GRASS_TINTS.length)]).multiplyScalar(0.88 + r() * 0.24);
-      refA.current?.setColorAt(i, col);
-      refB.current?.setColorAt(i, col);
+      mesh.setMatrixAt(i, dummy.matrix);
     });
-    if (refA.current) {
-      refA.current.instanceMatrix.needsUpdate = true;
-      if (refA.current.instanceColor) refA.current.instanceColor.needsUpdate = true;
-    }
-    if (refB.current) {
-      refB.current.instanceMatrix.needsUpdate = true;
-      if (refB.current.instanceColor) refB.current.instanceColor.needsUpdate = true;
-    }
+    mesh.instanceMatrix.needsUpdate = true;
+  }, [instances]);
+
+  if (instances.length === 0) return null;
+
+  return <instancedMesh ref={ref} args={[geo, mat, instances.length]} frustumCulled={false} />;
+};
+
+/** 3-draw-call instanced meadow wildflowers (white daisies, pink blossoms, butter-yellow flowers). */
+export const ProceduralFlowers: React.FC<{
+  instances: FlowerSpec[];
+}> = ({ instances }) => {
+  const grouped = useMemo(() => {
+    const out: Record<FlowerVariant, SpotSpec[]> = { white: [], pink: [], yellow: [] };
+    instances.forEach((f, i) => {
+      const v: FlowerVariant = f.variant ?? (i % 3 === 0 ? "white" : i % 3 === 1 ? "pink" : "yellow");
+      out[v].push(f);
+    });
+    return out;
   }, [instances]);
 
   if (instances.length === 0) return null;
 
   return (
     <group>
-      <instancedMesh ref={refA} args={[geo, mat, instances.length]} frustumCulled={false} />
-      <instancedMesh ref={refB} args={[geo, mat, instances.length]} frustumCulled={false} />
+      <FlowerBatch variant="white" instances={grouped.white} />
+      <FlowerBatch variant="pink" instances={grouped.pink} />
+      <FlowerBatch variant="yellow" instances={grouped.yellow} />
     </group>
   );
 };

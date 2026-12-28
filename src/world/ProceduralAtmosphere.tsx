@@ -131,23 +131,23 @@ function getSkyTexture(mood: SkyMood): THREE.CanvasTexture {
 export const ProceduralSkyDome: React.FC<{ mood: SkyMood }> = ({ mood }) => {
   const tex = useMemo(() => getSkyTexture(mood), [mood]);
   return (
-    <mesh position={[0, 0, -18]} scale={[-1, 1, 1]}>
-      <sphereGeometry args={[185, 24, 16]} />
+    <mesh position={[0, 0, 2]} scale={[-1, 1, 1]}>
+      <sphereGeometry args={[260, 24, 16]} />
       <meshBasicMaterial map={tex} side={THREE.BackSide} depthWrite={false} fog={false} />
     </mesh>
   );
 };
 
 /**
- * Low-poly displaced foothill ring around Kota Rongawi's outer edge (radius 82..126m).
- * Breaks the flat horizon with layered silhouettes & soft aerial-perspective colors.
+ * Low-poly displaced foothill ring around Kota Rongawi's outer edge (radius 128..185m).
+ * Shifted to Z=+2 so the entire 136x155m road network fits comfortably inside the valley.
  */
 export const HorizonHills: React.FC<{ mood: SkyMood }> = ({ mood }) => {
   const geo = useMemo(() => {
     const segs = 72;
     const rings = 3;
-    const innerR = 76;
-    const outerR = 132;
+    const innerR = 128;
+    const outerR = 185;
     const positions: number[] = [];
     const indices: number[] = [];
 
@@ -157,13 +157,13 @@ export const HorizonHills: React.FC<{ mood: SkyMood }> = ({ mood }) => {
       for (let i = 0; i <= segs; i++) {
         const a = (i / segs) * Math.PI * 2;
         const ridge =
-          Math.sin(a * 5 + 0.4) * 4.5 +
-          Math.cos(a * 9 - 1.1) * 3.2 +
-          Math.sin(a * 17 + 2.0) * 1.4 +
-          9.5;
+          Math.sin(a * 5 + 0.4) * 5.2 +
+          Math.cos(a * 9 - 1.1) * 3.8 +
+          Math.sin(a * 17 + 2.0) * 1.6 +
+          12.0;
         const profile = f === 0 || f === 1 ? 0 : f < 0.6 ? Math.sin((f / 0.6) * (Math.PI / 2)) : 0.72;
         const y = -0.2 + ridge * profile;
-        positions.push(Math.cos(a) * radius, y, Math.sin(a) * radius - 18);
+        positions.push(Math.cos(a) * radius, y, Math.sin(a) * radius + 2);
       }
     }
 

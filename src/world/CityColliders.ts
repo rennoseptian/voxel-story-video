@@ -1,5 +1,8 @@
 import { CITY, makeAnchor, SARI_HOUSE_SPOTS, TransformAnchor, V3 } from "./cityData";
 import { DESK_POSITIONS } from "../engine/scenes/RongawiClassroom";
+import { isOnRoadNetworkAsphalt } from "./roadNetworkData";
+import { KOPDES } from "./models/KopdesInterior";
+import { DISTRICT_HOUSES } from "./districtData";
 
 export type ColliderBox = {
   minX: number;
@@ -54,18 +57,21 @@ function spanBox(x: number, z0: number, z1: number, thickness = 0.24): ColliderB
 export function buildCityColliders(opts: {
   ambatuDoorOpen: boolean;
   futureDoorOpen: boolean;
+  kopdesDoorsOpen?: boolean;
 }): ColliderBox[] {
   const boxes: ColliderBox[] = [];
 
-  // 1. Main Street continuous masonry fences (exact YardBoundarySpan gaps preserved)
+  // 1. Main Street continuous masonry fences (exact YardBoundarySpan gaps + Z=-38 crossing preserved)
   // West side (X = -4.35)
-  boxes.push(spanBox(-4.35, -46.2, -25.2));
+  boxes.push(spanBox(-4.35, -46.2, -42.25));
+  boxes.push(spanBox(-4.35, -33.75, -25.2));
   boxes.push(spanBox(-4.35, -23.2, -19.65));
   boxes.push(spanBox(-4.35, -15.35, 0.6));
   boxes.push(spanBox(-4.35, 2.6, 18.6));
   boxes.push(spanBox(-4.35, 20.6, 26.0));
   // East side (X = +4.35)
-  boxes.push(spanBox(4.35, -46.2, -28.0));
+  boxes.push(spanBox(4.35, -46.2, -42.25));
+  boxes.push(spanBox(4.35, -33.75, -28.0));
   boxes.push(spanBox(4.35, -26.0, -19.2));
   boxes.push(spanBox(4.35, -17.2, -11.4));
   boxes.push(spanBox(4.35, -9.4, -5.62));
@@ -148,6 +154,77 @@ export function buildCityColliders(opts: {
   boxes.push(localBoxToAabb(CITY.futureHome, -3.12, 4.95, 1.36, 0.22));
   boxes.push(localBoxToAabb(CITY.futureHome, 1.28, 4.95, 4.86, 0.22));
 
+  // 8. Bundaran center island (octagonal approximation of R = 5.5m centered at CITY.bundaran)
+  boxes.push(localBoxToAabb(CITY.bundaran, 0, 0, 10.2, 4.4));
+  boxes.push(localBoxToAabb(CITY.bundaran, 0, 0, 4.4, 10.2));
+  boxes.push(localBoxToAabb(CITY.bundaran, 0, 0, 7.8, 7.8));
+
+  // 9. Masjid Al-Ikhlas Rongawi (main hall, minaret, wudhu shelter & courtyard walls; front gate open)
+  boxes.push(localBoxToAabb(CITY.masjid, 0, -1.1, 9.8, 7.6)); // prayer hall
+  boxes.push(localBoxToAabb(CITY.masjid, 5.9, 3.6, 1.65, 1.65)); // minaret base
+  boxes.push(localBoxToAabb(CITY.masjid, -6.05, -1.6, 1.7, 4.0)); // wudhu shelter
+  boxes.push(localBoxToAabb(CITY.masjid, -4.9, 6.2, 5.0, 0.25)); // front left wall
+  boxes.push(localBoxToAabb(CITY.masjid, 4.9, 6.2, 5.0, 0.25)); // front right wall
+  boxes.push(localBoxToAabb(CITY.masjid, -7.3, 0, 0.25, 12.6)); // west wall
+  boxes.push(localBoxToAabb(CITY.masjid, 7.3, 0, 0.25, 12.6)); // east wall
+  boxes.push(localBoxToAabb(CITY.masjid, 0, -6.2, 14.8, 0.25)); // back wall
+
+  // 10. Taman Rongawi gazebo corner posts (open deck walkable!) & benches
+  for (const px of [-1.45, 1.45]) {
+    for (const pz of [-1.45, 1.45]) {
+      boxes.push(localBoxToAabb(CITY.taman, px, pz, 0.24, 0.24));
+    }
+  }
+
+  // 11. Ruko Timur (4 shophouses) & Ruko Selatan (3 shophouses)
+  boxes.push(localBoxToAabb(CITY.rukoTimur, 0, 0, 19.84, 6.8));
+  boxes.push(localBoxToAabb(CITY.rukoSelatan, 0, 0, 14.88, 6.8));
+
+  // 12. Kopdes Merah Putih Rongawi (Kav. SW — full walkable interior & animated folding doors!)
+  const { G1, G2, G7, G8, G9, GE, GD, GC, GB, GA } = KOPDES;
+  const kpOpen = opts.kopdesDoorsOpen ?? true;
+  // Perimeter exterior walls (back E, left 1, right 9)
+  boxes.push(localBoxToAabb(CITY.kopdes, 0, GE, G9 - G1, 0.28)); // back wall
+  boxes.push(localBoxToAabb(CITY.kopdes, G1, 0, 0.28, GA - GE)); // west/left wall (Grid 1)
+  boxes.push(localBoxToAabb(CITY.kopdes, G9, 0, 0.28, GA - GE)); // east/right wall (Grid 9)
+  // Front wall Grid 7–8 (logo wall always solid)
+  boxes.push(localBoxToAabb(CITY.kopdes, (G7 + G8) * 0.5, GA, G8 - G7, 0.28));
+  if (!kpOpen) {
+    boxes.push(localBoxToAabb(CITY.kopdes, (G1 + G7) * 0.5, GA, G7 - G1, 0.22)); // 6 closed Fd2 shutters
+    boxes.push(localBoxToAabb(CITY.kopdes, (G8 + G9) * 0.5, GA, G9 - G8, 0.24)); // closed Fd1 warehouse door
+  }
+  // Interior partitions (matching doorway gaps left open in KopdesInterior!)
+  boxes.push(localBoxToAabb(CITY.kopdes, G2, 4.0, 0.16, 1.45)); // R. Tunggu / Gerai upper
+  boxes.push(localBoxToAabb(CITY.kopdes, G2, 5.95, 0.16, 1.1)); // R. Tunggu / Gerai lower
+  boxes.push(localBoxToAabb(CITY.kopdes, -9.15, GB, 1.18, 0.16)); // R. Tunggu / R. Praktek
+  boxes.push(localBoxToAabb(CITY.kopdes, G2, 2.38, 0.16, 1.72)); // R. Praktek east upper
+  boxes.push(localBoxToAabb(CITY.kopdes, G2, 0.3, 0.16, 0.6)); // R. Praktek east lower
+  boxes.push(localBoxToAabb(CITY.kopdes, (G1 + G2) * 0.5, GC, G2 - G1, 0.16)); // R. Praktek / Gas
+  boxes.push(localBoxToAabb(CITY.kopdes, -2.78, GB, 9.38, 0.18)); // Gerai / Warehouse main
+  boxes.push(localBoxToAabb(CITY.kopdes, 3.89, GB, 1.94, 0.18)); // Gerai / Warehouse east of P1
+  boxes.push(localBoxToAabb(CITY.kopdes, 5.68, GB, 1.64, 0.18)); // Office / Warehouse
+  boxes.push(localBoxToAabb(CITY.kopdes, G8, 3.78, 0.18, 1.06)); // Loading bay / Office upper
+  boxes.push(localBoxToAabb(CITY.kopdes, G8, 5.85, 0.18, 1.3)); // Loading bay / Office lower
+  boxes.push(localBoxToAabb(CITY.kopdes, G7, 4.9, 0.16, 3.2)); // Gerai / Gudang depan
+  boxes.push(localBoxToAabb(CITY.kopdes, G2, -1.625, 0.14, GC - GD)); // Gas wiremesh east
+  boxes.push(localBoxToAabb(CITY.kopdes, (G1 + G2) * 0.5, GD, G2 - G1, 0.14)); // Gas wiremesh north
+  boxes.push(localBoxToAabb(CITY.kopdes, G2, (GE + GD) * 0.5, 0.16, GD - GE)); // Toilet east wall
+  // Display racks, Kasir & Apotek counters
+  boxes.push(localBoxToAabb(CITY.kopdes, -1.8, 3.92, 5.6, 0.44));
+  boxes.push(localBoxToAabb(CITY.kopdes, -1.8, 5.18, 5.6, 0.44));
+  boxes.push(localBoxToAabb(CITY.kopdes, 2.8, 5.7, 1.65, 0.56));
+  boxes.push(localBoxToAabb(CITY.kopdes, 3.35, 4.35, 0.62, 1.65));
+
+  // 13. Dense residential district houses (58 instanced solid AABBs)
+  for (const h of DISTRICT_HOUSES) {
+    boxes.push({
+      minX: h.pos[0] - h.halfX,
+      maxX: h.pos[0] + h.halfX,
+      minZ: h.pos[2] - h.halfZ,
+      maxZ: h.pos[2] + h.halfZ,
+    });
+  }
+
   return boxes;
 }
 
@@ -192,8 +269,8 @@ export function resolveHorizontalCollision(
   radius: number,
   colliders: ColliderBox[],
 ): [number, number] {
-  let x = Math.max(-52, Math.min(52, desiredX));
-  let z = Math.max(-72, Math.min(40, desiredZ));
+  let x = Math.max(-76, Math.min(76, desiredX));
+  let z = Math.max(-84, Math.min(88, desiredZ));
 
   // Two passes cleanly handle tight wall corners without jitter
   for (let pass = 0; pass < 2; pass++) {
@@ -224,9 +301,35 @@ export function getGroundY(wx: number, wz: number): number {
   if (Math.abs(flx) < 3.6 && flz > -3.1 && flz < 3.5) {
     return 0.3;
   }
-  // Main Street asphalt lanes
-  if (Math.abs(wx) < 2.75 && wz > -46.2 && wz < 26.0) {
+  // Main Street + South connector asphalt lanes
+  if (Math.abs(wx) < 2.75 && wz > -46.2 && wz < 36.0) {
     return 0.02;
+  }
+  // Bundaran Rongawi ring asphalt, center island & 3 branch roads
+  const [blx, blz] = toLocalXZ(CITY.bundaran, wx, wz);
+  const bDistSq = blx * blx + blz * blz;
+  if (bDistSq < 5.32 * 5.32) {
+    return 0.16;
+  }
+  if (bDistSq >= 5.32 * 5.32 && bDistSq <= 11.5 * 11.5) {
+    return 0.02;
+  }
+  if (isOnRoadNetworkAsphalt(wx, wz)) {
+    return 0.02;
+  }
+  // Kopdes Merah Putih floors (warehouse 0.28, toilet 0.31, toko/gerai/clinic/office 0.34)
+  const [klx, klz] = toLocalXZ(CITY.kopdes, wx, wz);
+  if (klx > KOPDES.G1 && klx < KOPDES.G9 && klz > KOPDES.GE && klz < KOPDES.GA) {
+    if (klx < KOPDES.G2 && klz < KOPDES.GD) return KOPDES.Y_TOILET;
+    if (klx > KOPDES.G8 || (klx > KOPDES.G2 && klz < KOPDES.GB) || (klx < KOPDES.G2 && klz > KOPDES.GD && klz < KOPDES.GC)) {
+      return KOPDES.Y_WH;
+    }
+    return KOPDES.Y_TOKO;
+  }
+  // Taman Rongawi gazebo raised wood deck
+  const [tlx, tlz] = toLocalXZ(CITY.taman, wx, wz);
+  if (Math.abs(tlx) < 1.7 && Math.abs(tlz) < 1.7) {
+    return 0.18;
   }
   // Sidewalks & general city level
   return 0.12;

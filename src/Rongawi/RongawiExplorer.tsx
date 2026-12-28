@@ -17,11 +17,16 @@ import { ExplorerHud } from "./explorer/ExplorerHud";
 export const RongawiExplorer: React.FC = () => {
   const [cameraMode, setCameraMode] = useState<CameraMode>("third_person");
   const [quality, setQuality] = useState<QualityMode>("low");
+  const [bloomStrength, setBloomStrength] = useState(0.42);
+  const [dofStrength, setDofStrength] = useState(0.72);
+  const [autoFocus, setAutoFocus] = useState(true);
+  const [manualFocus, setManualFocus] = useState(6.0);
   const [lightingMode, setLightingMode] = useState<LightingMode>("morning");
   const [duskSeed, setDuskSeed] = useState(2);
   const [traffic, setTraffic] = useState(false);
   const [ambatuDoorOpen, setAmbatuDoorOpen] = useState(true);
   const [futureDoorOpen, setFutureDoorOpen] = useState(true);
+  const [kopdesDoorsOpen, setKopdesDoorsOpen] = useState(true);
   const [playableChar, setPlayableChar] = useState<CharacterId>("ambatu");
   const [shirtless, setShirtless] = useState(false);
   const [noclip, setNoclip] = useState(false);
@@ -96,9 +101,9 @@ export const RongawiExplorer: React.FC = () => {
       }}
     >
       <Canvas
-        shadows={quality === "standard"}
-        dpr={quality === "low" ? 0.85 : [1, 1.5]}
-        camera={{ fov: cameraMode === "first_person" ? 65 : 52, near: 0.1, far: 260, position: [3.2, 2.5, -5] }}
+        shadows={quality !== "low"}
+        dpr={quality === "low" ? 0.85 : quality === "cinematic" ? 1 : [1, 1.5]}
+        camera={{ fov: cameraMode === "first_person" ? 65 : 52, near: 0.1, far: 420, position: [3.2, 2.5, -5] }}
         gl={{
           antialias: quality === "standard",
           powerPreference: quality === "low" ? "low-power" : "high-performance",
@@ -110,12 +115,17 @@ export const RongawiExplorer: React.FC = () => {
         <ExplorerScene
           cameraMode={cameraMode}
           quality={quality}
+          bloomStrength={bloomStrength}
+          dofStrength={dofStrength}
+          autoFocus={autoFocus}
+          manualFocus={manualFocus}
           lightingMode={lightingMode}
           duskSeed={duskSeed}
           lighting={lighting}
           traffic={traffic}
           ambatuDoorOpen={ambatuDoorOpen}
           futureDoorOpen={futureDoorOpen}
+          kopdesDoorsOpen={kopdesDoorsOpen}
           playableChar={playableChar}
           shirtless={playableChar === "ambatu" && shirtless}
           noclip={noclip}
@@ -124,6 +134,23 @@ export const RongawiExplorer: React.FC = () => {
           onCoordsUpdate={setCoords}
         />
       </Canvas>
+
+      {quality === "cinematic" && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            pointerEvents: "none",
+            zIndex: 5,
+            background:
+              lightingMode === "afternoon"
+                ? "radial-gradient(ellipse at center, rgba(255,215,170,0.03) 50%, rgba(28,18,16,0.34) 100%)"
+                : lightingMode === "night"
+                  ? "radial-gradient(ellipse at center, rgba(0,0,0,0) 52%, rgba(4,8,18,0.44) 100%)"
+                  : "radial-gradient(ellipse at center, rgba(255,248,230,0.02) 55%, rgba(16,24,36,0.28) 100%)",
+          }}
+        />
+      )}
 
       <ExplorerHud
         showHud={showHud}
@@ -142,12 +169,22 @@ export const RongawiExplorer: React.FC = () => {
         onSelectLighting={handleSelectLighting}
         quality={quality}
         setQuality={setQuality}
+        bloomStrength={bloomStrength}
+        setBloomStrength={setBloomStrength}
+        dofStrength={dofStrength}
+        setDofStrength={setDofStrength}
+        autoFocus={autoFocus}
+        setAutoFocus={setAutoFocus}
+        manualFocus={manualFocus}
+        setManualFocus={setManualFocus}
         traffic={traffic}
         setTraffic={setTraffic}
         ambatuDoorOpen={ambatuDoorOpen}
         setAmbatuDoorOpen={setAmbatuDoorOpen}
         futureDoorOpen={futureDoorOpen}
         setFutureDoorOpen={setFutureDoorOpen}
+        kopdesDoorsOpen={kopdesDoorsOpen}
+        setKopdesDoorsOpen={setKopdesDoorsOpen}
         noclip={noclip}
         setNoclip={setNoclip}
         coords={coords}

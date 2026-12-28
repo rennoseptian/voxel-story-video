@@ -1,4 +1,6 @@
 import { DESK_POSITIONS } from "../engine/scenes/RongawiClassroom";
+import { isNearRoadNetwork } from "./roadNetworkData";
+import { BLOK_EE_TREES, isInsideDistrictHouse } from "./districtData";
 
 export type V3 = [number, number, number];
 export type InstanceSpec = { pos: V3; rotY: number; scale: number };
@@ -30,6 +32,12 @@ export const CITY = {
   sariGatePos: [-4.35, 0.12, -17.5] as V3,
   ambatuHouse: makeAnchor([16.5, 0.12, -3.2], -Math.PI / 2),
   futureHome: makeAnchor([11.5, 0.08, 13.0], -Math.PI / 2),
+  bundaran: makeAnchor([0, 0, 45], 0),
+  masjid: makeAnchor([-21.5, 0.08, 33.5], 0),
+  taman: makeAnchor([-21.5, 0.0, 57.0], 0),
+  rukoTimur: makeAnchor([25.5, 0.08, 35.8], 0),
+  rukoSelatan: makeAnchor([-9.15, 0.08, 67.0], Math.PI / 2),
+  kopdes: makeAnchor([-53.0, 0.0, 61.6], Math.PI), // Kav. SW facing North onto Jl. Rongawi Barat
   streetY: 0.12,
   roadY: 0.02,
   seatWorld: (i: number): V3 => [DESK_POSITIONS[i][0], 0, DESK_POSITIONS[i][2] - 58 + 0.52],
@@ -59,22 +67,24 @@ export const TREE_SPOTS: InstanceSpec[] = [
   { pos: [16.5, 0, -48.0], rotY: 2.7, scale: 0.82 },
   { pos: [-8.0, 0, -69.2], rotY: 0.6, scale: 0.92 },
   { pos: [8.0, 0, -69.2], rotY: 1.8, scale: 0.94 },
-  // School front lawns
-  { pos: [-11.5, 0, -42.5], rotY: 0.7, scale: 0.76 },
-  { pos: [9.5, 0, -42.5], rotY: 1.9, scale: 0.74 },
-  // Ambatu's yard accent & behind-house skyline trees
+  // School front lawns (clear of Z=-38 Perempatan Sekolah sidewalk)
+  { pos: [-11.5, 0, -43.8], rotY: 0.7, scale: 0.76 },
+  { pos: [9.5, 0, -43.8], rotY: 1.9, scale: 0.74 },
+  // Ambatu's yard accent & clear outer skyline trees (6 old behind-house trees removed to clear MSW/MSE houses)
   { pos: [12.8, 0, -9.2], rotY: 1.2, scale: 0.64 },
-  { pos: [-14.5, 0, -21.5], rotY: 0.8, scale: 0.78 },
-  { pos: [14.5, 0, -21.5], rotY: 1.9, scale: 0.78 },
-  { pos: [-17.5, 0, -29.0], rotY: 0.5, scale: 0.85 },
-  { pos: [-17.5, 0, -13.0], rotY: 2.1, scale: 0.88 },
-  { pos: [-17.5, 0, 4.5], rotY: 1.1, scale: 0.86 },
   { pos: [-17.5, 0, 21.0], rotY: 2.8, scale: 0.84 },
-  { pos: [17.5, 0, -29.0], rotY: 1.5, scale: 0.85 },
   { pos: [17.5, 0, 22.0], rotY: 0.3, scale: 0.84 },
-  // Future Home sunny front yard accent & horizon treeline
+  // Future Home sunny front yard accent & horizon treeline (moved off Z=34 connector road!)
   { pos: [5.8, 0, 18.2], rotY: 0.6, scale: 0.62 },
-  { pos: [0.0, 0, 34.0], rotY: 1.1, scale: 0.92 },
+  { pos: [-2.6, 0.16, 43.2], rotY: 1.1, scale: 0.72 },
+  { pos: [2.6, 0.16, 46.8], rotY: 2.7, scale: 0.68 },
+  // Taman Rongawi framing shade trees (backlit canopy over flower meadow)
+  { pos: [-27.5, 0, 51.8], rotY: 0.5, scale: 0.88 },
+  { pos: [-15.5, 0, 51.8], rotY: 2.1, scale: 0.84 },
+  { pos: [-27.5, 0, 62.5], rotY: 1.4, scale: 0.9 },
+  { pos: [-15.5, 0, 62.5], rotY: 3.0, scale: 0.86 },
+  // Narrow Blok EE green belt trees between Jl. Blok EE & Jl. Dalam Barat
+  ...BLOK_EE_TREES,
   { pos: [0.0, 0, -69.5], rotY: 2.0, scale: 0.95 },
 ];
 
@@ -95,8 +105,8 @@ export const GRASS_SPOTS: InstanceSpec[] = [
     rotY: i * 0.9,
     scale: 0.85 + (i % 3) * 0.12,
   })),
-  // Main Street West & East yard tufts behind fences (|x| = 4.6..5.4)
-  ...[-36, -31, -27, -23, -20.5, -14.2, -10.5, -6.5, -2.5, 2.5, 7.0, 11.5, 16.0, 21.0].flatMap((z, i) => {
+  // Main Street West & East yard tufts behind fences (|x| = 4.6..5.4, clear of Z=-38 road)
+  ...[-31, -27, -23, -20.5, -14.2, -10.5, -6.5, -2.5, 2.5, 7.0, 11.5, 16.0, 21.0].flatMap((z, i) => {
     const out: InstanceSpec[] = [
       { pos: [-4.75, -0.03, z] as V3, rotY: i * 1.1, scale: 0.9 + (i % 3) * 0.1 },
     ];
@@ -115,8 +125,29 @@ export const GRASS_SPOTS: InstanceSpec[] = [
   { pos: [7.2, -0.03, 16.5], rotY: 2.6, scale: 1.15 },
 ];
 
-/** Dense lawn tufts scattered (seeded) over the yards, away from roads, alleys and houses. */
-export const GRASS_SCATTER: InstanceSpec[] = (() => {
+/** Dense lawn tufts scattered (seeded) over the yards, away from roads, alleys, Bundaran and houses. */
+function isBlockedForMeadow(
+  x: number,
+  z: number,
+  blocked: [number, number, number, number][],
+): boolean {
+  if (Math.abs(x) < 4.9 && z > -46.5 && z < 77.5) return true; // Main Street + South branch
+  if (x > 3.9 && x < 12.5 && z > -6.0 && z < -0.4) return true; // Gang Ambatu
+  if (Math.hypot(x, z - 45) < 13.6) return true; // Bundaran ring + sidewalks (has its own island tufts)
+  if (isNearRoadNetwork(x, z, 0.5)) return true; // Full Kota Rongawi road skeleton + sidewalks
+  if (x > -29.5 && x < -13.5 && z > 26.8 && z < 41.0) return true; // Masjid Al-Ikhlas courtyard
+  if (Math.hypot(x + 21.5, z - 57.0) < 4.2) return true; // Taman circular plaza & gazebo
+  if (Math.abs(x + 21.5) < 1.35 && z > 49.0 && z < 54.0) return true; // Taman north walkway
+  if (Math.abs(z - 57.0) < 1.2 && x > -18.0 && x < -13.5) return true; // Taman east walkway
+  if (x > 15.0 && x < 36.2 && z > 32.0 && z < 41.0) return true; // Ruko Timur
+  if (x > -13.0 && x < -4.0 && z > 59.0 && z < 75.0) return true; // Ruko Selatan
+  if (x > -63.4 && x < -42.6 && z > 49.0 && z < 68.6) return true; // Kopdes Merah Putih + parking lot
+  if (isInsideDistrictHouse(x, z, 0.6)) return true; // 58 residential district houses
+  if (blocked.some((r) => x > r[0] && x < r[1] && z > r[2] && z < r[3])) return true;
+  return false;
+}
+
+function buildHouseBlocks(): [number, number, number, number][] {
   const blocked: [number, number, number, number][] = [];
   const addRect = (pos: V3, rotY: number, s: number, b: [number, number, number, number]) => {
     const c = Math.cos(rotY);
@@ -129,27 +160,89 @@ export const GRASS_SCATTER: InstanceSpec[] = (() => {
         zs.push(pos[2] - lx * s * sn + lz * s * c);
       }
     }
-    blocked.push([Math.min(...xs) - 1, Math.max(...xs) + 1, Math.min(...zs) - 1, Math.max(...zs) + 1]);
+    blocked.push([Math.min(...xs) - 0.85, Math.max(...xs) + 0.85, Math.min(...zs) - 0.85, Math.max(...zs) + 0.85]);
   };
-  SARI_HOUSE_SPOTS.forEach((h) => addRect(h.pos, h.rotY, h.scale ?? 1, [-3.7, 3.7, -3.2, 4.2]));
+  SARI_HOUSE_SPOTS.forEach((h) => addRect(h.pos, h.rotY, h.scale ?? 1, [-3.6, 3.6, -3.1, 4.1]));
   addRect(CITY.ambatuHouse.pos, CITY.ambatuHouse.rotY, 1, [-3.9, 3.9, -3.6, 5.28]);
   addRect(CITY.futureHome.pos, CITY.futureHome.rotY, 1, [-4.1, 4.1, -3.8, 5.0]);
-  let a = 20260101;
-  const rnd = () => {
+  return blocked;
+}
+
+function makeSeeded(seed: number) {
+  let a = seed >>> 0;
+  return () => {
     a = (a + 0x6d2b79f5) >>> 0;
     let t = a;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+export const GRASS_SCATTER: InstanceSpec[] = (() => {
+  const blocked = buildHouseBlocks();
+  const rnd = makeSeeded(20260101);
   const out: InstanceSpec[] = [];
-  for (let i = 0; i < 1400 && out.length < 420; i++) {
-    const x = -27 + rnd() * 54;
-    const z = -44 + rnd() * 75;
-    if (Math.abs(x) < 5.0) continue; // street, sidewalks, fences
-    if (x > 3.9 && x < 12.5 && z > -6.0 && z < -0.4) continue; // Gang Ambatu
-    if (blocked.some((r) => x > r[0] && x < r[1] && z > r[2] && z < r[3])) continue;
-    out.push({ pos: [x, -0.03, z], rotY: rnd() * Math.PI * 2, scale: 0.9 + rnd() * 0.7 });
+
+  // 1) Dense lush meadow patch at future Taman / Alun-alun Barat Daya (X: -29..-14, Z: 50.5..64)
+  for (let i = 0; i < 360 && out.length < 180; i++) {
+    const x = -29 + rnd() * 15;
+    const z = 50.5 + rnd() * 13.5;
+    if (isBlockedForMeadow(x, z, blocked)) continue;
+    out.push({ pos: [x, -0.04, z], rotY: rnd() * Math.PI * 2, scale: 0.95 + rnd() * 0.65 });
+  }
+
+  // 2) Wide lush city yards across Main Street, school front lawns & Bundaran corners
+  for (let i = 0; i < 2400 && out.length < 960; i++) {
+    const x = -36 + rnd() * 72;
+    const z = -46 + rnd() * 114;
+    if (isBlockedForMeadow(x, z, blocked)) continue;
+    out.push({ pos: [x, -0.04, z], rotY: rnd() * Math.PI * 2, scale: 0.85 + rnd() * 0.72 });
+  }
+  return out;
+})();
+
+export type FlowerEntry = InstanceSpec & { variant: "white" | "pink" | "yellow" };
+
+/** Seeded daisy/wildflower clusters concentrated in Taman, Main Street yards, school lawns & Future Home. */
+export const FLOWER_SPOTS: FlowerEntry[] = (() => {
+  const blocked = buildHouseBlocks();
+  const rnd = makeSeeded(778899);
+  const variants: ("white" | "pink" | "yellow")[] = ["white", "pink", "yellow"];
+  const pick = () => {
+    const r = rnd();
+    return r < 0.44 ? variants[0] : r < 0.78 ? variants[1] : variants[2];
+  };
+  const out: FlowerEntry[] = [];
+
+  // 1) Dense flowering meadow in Taman Barat Daya (X: -29..-14, Z: 50.5..64)
+  for (let i = 0; i < 240 && out.length < 130; i++) {
+    const x = -28.8 + rnd() * 14.6;
+    const z = 50.6 + rnd() * 13.2;
+    if (isBlockedForMeadow(x, z, blocked)) continue;
+    out.push({ pos: [x, -0.03, z], rotY: rnd() * Math.PI * 2, scale: 0.72 + rnd() * 0.5, variant: pick() });
+  }
+
+  // 2) Future Home front garden & school front lawn accents
+  for (let i = 0; i < 80 && out.length < 170; i++) {
+    const x = 4.9 + rnd() * 4.0;
+    const z = 7.5 + rnd() * 10.5;
+    if (isBlockedForMeadow(x, z, blocked)) continue;
+    out.push({ pos: [x, -0.03, z], rotY: rnd() * Math.PI * 2, scale: 0.68 + rnd() * 0.45, variant: pick() });
+  }
+  for (let i = 0; i < 90 && out.length < 210; i++) {
+    const x = (rnd() < 0.5 ? -1 : 1) * (5.2 + rnd() * 10.5);
+    const z = -46.0 + rnd() * 4.8;
+    if (isBlockedForMeadow(x, z, blocked)) continue;
+    out.push({ pos: [x, -0.03, z], rotY: rnd() * Math.PI * 2, scale: 0.66 + rnd() * 0.44, variant: pick() });
+  }
+
+  // 3) Scattered flowers along Main Street house borders & surrounding yards
+  for (let i = 0; i < 800 && out.length < 350; i++) {
+    const x = -32 + rnd() * 64;
+    const z = -43 + rnd() * 108;
+    if (isBlockedForMeadow(x, z, blocked)) continue;
+    out.push({ pos: [x, -0.03, z], rotY: rnd() * Math.PI * 2, scale: 0.65 + rnd() * 0.48, variant: pick() });
   }
   return out;
 })();

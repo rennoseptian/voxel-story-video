@@ -4,6 +4,11 @@ import { StreetZone } from "./zones/StreetZone";
 import { SchoolZone } from "./zones/SchoolZone";
 import { AmbatuZone } from "./zones/AmbatuZone";
 import { FutureHomeZone } from "./zones/FutureHomeZone";
+import { BundaranZone } from "./zones/BundaranZone";
+import { LandmarkZone } from "./zones/LandmarkZone";
+import { RoadNetworkZone } from "./zones/RoadNetworkZone";
+import { KopdesZone } from "./zones/KopdesZone";
+import { ResidentialZone } from "./zones/ResidentialZone";
 
 export type { V3 };
 export { CITY };
@@ -30,6 +35,7 @@ export type RongawiCityProps = {
   sariSilhouettes?: boolean;
   windowSilhouettes?: boolean;
   futureDoorAngle?: number;
+  kopdesDoorsOpen?: boolean;
 };
 
 /**
@@ -56,6 +62,7 @@ export const RongawiCity: React.FC<RongawiCityProps> = ({
   sariSilhouettes = false,
   windowSilhouettes = false,
   futureDoorAngle = 0,
+  kopdesDoorsOpen = true,
 }) => {
   const ambatuPorchLit = ambatuNightMode || (duskMode && isDuskLampOn(11, duskSeed));
   const futurePorchLit = ambatuNightMode || (duskMode && isDuskLampOn(17, duskSeed));
@@ -98,6 +105,11 @@ export const RongawiCity: React.FC<RongawiCityProps> = ({
         nightMode={ambatuNightMode}
         porchLit={futurePorchLit}
       />
+      <BundaranZone nightMode={ambatuNightMode} duskMode={duskMode} />
+      <RoadNetworkZone />
+      <LandmarkZone nightMode={ambatuNightMode} duskMode={duskMode} />
+      <KopdesZone doorsOpen={kopdesDoorsOpen} nightMode={ambatuNightMode} duskMode={duskMode} />
+      <ResidentialZone nightMode={ambatuNightMode} duskMode={duskMode} />
     </group>
   );
 };

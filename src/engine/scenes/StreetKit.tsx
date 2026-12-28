@@ -168,14 +168,15 @@ function getSoftConeMaterial(): THREE.ShaderMaterial {
 export const LampPost: React.FC<{
   pos: V3;
   arm?: 1 | -1;
+  rotY?: number;
   lit?: boolean;
   castLight?: boolean;
-}> = ({ pos, arm = 1, lit = false, castLight = false }) => {
+}> = ({ pos, arm = 1, rotY = 0, lit = false, castLight = false }) => {
   const m = useMemo(() => MATS.paintedMetal("#52565c", "lamp_pole"), []);
   const poolTex = useMemo(() => (lit ? getSoftPoolTexture() : null), [lit]);
   const coneMat = useMemo(() => (lit ? getSoftConeMaterial() : null), [lit]);
   return (
-    <group position={pos}>
+    <group position={pos} rotation={[0, rotY, 0]}>
       <mesh position={[0, 2.6, 0]} material={m} castShadow>
         <boxGeometry args={[0.12, 5.2, 0.12]} />
       </mesh>

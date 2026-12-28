@@ -543,30 +543,127 @@ export const leafCardMaterial = () => {
   return mat;
 };
 
-/** Alpha-cut grass tuft card (7-9 curved tapered blades; supports per-instance color tint). */
+/** Alpha-cut lush grass tuft card (22 curved blades, sunlit golden-lime tips; supports per-instance tint). */
 export const grassTuftMaterial = () => {
-  const key = "grass_tuft_alpha";
+  const key = "grass_tuft_lush_v2";
   if (cache.has(key)) return cache.get(key)!;
   const r = rng(157);
   const [c, ctx] = canvas(256);
   ctx.clearRect(0, 0, 256, 256);
 
-  const blades = 11;
+  const blades = 22;
   for (let i = 0; i < blades; i++) {
-    const x0 = 28 + (i / (blades - 1)) * 200 + (r() - 0.5) * 14;
-    const h = 110 + r() * 120;
-    const lean = (r() - 0.5) * 90;
-    const w = 12 + r() * 10;
+    const isShort = i % 3 === 0;
+    const x0 = 14 + (i / (blades - 1)) * 228 + (r() - 0.5) * 18;
+    const h = isShort ? 78 + r() * 72 : 128 + r() * 114;
+    const lean = (r() - 0.5) * (isShort ? 56 : 96);
+    const w = isShort ? 13 + r() * 9 : 10 + r() * 9;
     const g = ctx.createLinearGradient(x0, 256, x0 + lean, 256 - h);
-    g.addColorStop(0, "rgb(95,130,68)");
-    g.addColorStop(0.65, "rgb(150,192,98)");
-    g.addColorStop(1, "rgb(198,218,120)");
+    g.addColorStop(0, "rgb(66,104,42)");
+    g.addColorStop(0.45, "rgb(112,158,64)");
+    g.addColorStop(0.82, "rgb(168,204,92)");
+    g.addColorStop(1, "rgb(218,228,124)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(x0 - w / 2, 256);
+    ctx.quadraticCurveTo(x0 + lean * 0.42 - w * 0.24, 256 - h * 0.56, x0 + lean, 256 - h);
+    ctx.quadraticCurveTo(x0 + lean * 0.42 + w * 0.24, 256 - h * 0.56, x0 + w / 2, 256);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  const mat = new THREE.MeshStandardMaterial({
+    map,
+    alphaTest: 0.34,
+    side: THREE.DoubleSide,
+    roughness: 0.88,
+    metalness: 0,
+    emissive: new THREE.Color("#426120"),
+    emissiveIntensity: 0.1,
+  });
+  cache.set(key, mat);
+  return mat;
+};
+
+export type FlowerVariant = "white" | "pink" | "yellow";
+
+/** Alpha-cut meadow wildflower cluster card (rounded 5-petal daisies with golden centers & stems). */
+export const flowerTuftMaterial = (variant: FlowerVariant) => {
+  const key = `flower_tuft_${variant}_v1`;
+  if (cache.has(key)) return cache.get(key)!;
+  const seed = variant === "white" ? 311 : variant === "pink" ? 577 : 809;
+  const r = rng(seed);
+  const [c, ctx] = canvas(256);
+  ctx.clearRect(0, 0, 256, 256);
+
+  const petalPalette =
+    variant === "white"
+      ? ["#fffef7", "#f6f2e4", "#fffaf0"]
+      : variant === "pink"
+        ? ["#f8b4c8", "#f39ab5", "#ffd1de"]
+        : ["#ffe37a", "#ffd354", "#fff0a3"];
+  const centerColor = variant === "yellow" ? "#e58d2e" : "#f5c23b";
+
+  // Small base grass leaves so flowers blend seamlessly into meadow tufts
+  for (let i = 0; i < 8; i++) {
+    const x0 = 40 + r() * 176;
+    const h = 68 + r() * 68;
+    const lean = (r() - 0.5) * 60;
+    const w = 10 + r() * 7;
+    const g = ctx.createLinearGradient(x0, 256, x0 + lean, 256 - h);
+    g.addColorStop(0, "rgb(64,102,40)");
+    g.addColorStop(1, "rgb(142,188,78)");
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.moveTo(x0 - w / 2, 256);
     ctx.quadraticCurveTo(x0 + lean * 0.45 - w * 0.2, 256 - h * 0.55, x0 + lean, 256 - h);
     ctx.quadraticCurveTo(x0 + lean * 0.45 + w * 0.2, 256 - h * 0.55, x0 + w / 2, 256);
     ctx.closePath();
+    ctx.fill();
+  }
+
+  // Draw 4 staggered daisy/cosmos blooms on curved green stems
+  const blooms = [
+    { bx: 58 + r() * 20, by: 112 + r() * 28, rad: 22 + r() * 7 },
+    { bx: 118 + r() * 24, by: 72 + r() * 26, rad: 26 + r() * 8 },
+    { bx: 184 + r() * 22, by: 118 + r() * 26, rad: 21 + r() * 7 },
+    { bx: 146 + r() * 20, by: 158 + r() * 20, rad: 18 + r() * 5 },
+  ];
+
+  for (const bl of blooms) {
+    const rootX = 128 + (bl.bx - 128) * 0.45 + (r() - 0.5) * 16;
+    ctx.strokeStyle = "#5f9342";
+    ctx.lineWidth = 7;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(rootX, 256);
+    ctx.quadraticCurveTo((rootX + bl.bx) * 0.5, (256 + bl.by) * 0.52, bl.bx, bl.by + bl.rad * 0.3);
+    ctx.stroke();
+  }
+
+  for (const bl of blooms) {
+    const petals = 5;
+    const baseRot = r() * Math.PI * 2;
+    const pc = petalPalette[Math.floor(r() * petalPalette.length)];
+    for (let p = 0; p < petals; p++) {
+      const a = baseRot + (p / petals) * Math.PI * 2;
+      const px = bl.bx + Math.cos(a) * (bl.rad * 0.62);
+      const py = bl.by + Math.sin(a) * (bl.rad * 0.52);
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(a);
+      ctx.fillStyle = pc;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, bl.rad * 0.56, bl.rad * 0.38, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = centerColor;
+    ctx.beginPath();
+    ctx.arc(bl.bx, bl.by, bl.rad * 0.34, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -577,10 +674,94 @@ export const grassTuftMaterial = () => {
     map,
     alphaTest: 0.38,
     side: THREE.DoubleSide,
-    roughness: 0.92,
+    roughness: 0.78,
     metalness: 0,
-    emissive: new THREE.Color("#3c5922"),
-    emissiveIntensity: 0.08,
+    emissive: new THREE.Color(variant === "white" ? "#3b3a30" : variant === "pink" ? "#452630" : "#443616"),
+    emissiveIntensity: 0.14,
+  });
+  cache.set(key, mat);
+  return mat;
+};
+
+/** Corrugated UPVC / galvalum sheet with vertical ribs & subtle sheen (for Kopdes roof & cladding). */
+export const corrugatedMaterial = (
+  color = "#b92424",
+  repeat: [number, number] = [6, 1],
+  roughness = 0.48,
+) => {
+  const key = `corrugated_${color}_${repeat}_${roughness}`;
+  if (cache.has(key)) return cache.get(key)!;
+  const r = rng(431);
+  const [a, ctx] = canvas(256);
+  const [b, bctx] = canvas(256);
+  const base = new THREE.Color(color);
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, 256, 256);
+  bctx.fillStyle = "#808080";
+  bctx.fillRect(0, 0, 256, 256);
+
+  const ribs = 16;
+  const rw = 256 / ribs;
+  for (let i = 0; i < ribs; i++) {
+    const x = i * rw;
+    const g = ctx.createLinearGradient(x, 0, x + rw, 0);
+    g.addColorStop(0.0, "rgba(0,0,0,0.22)");
+    g.addColorStop(0.28, "rgba(255,255,255,0.14)");
+    g.addColorStop(0.55, "rgba(255,255,255,0.03)");
+    g.addColorStop(0.82, "rgba(0,0,0,0.14)");
+    g.addColorStop(1.0, "rgba(0,0,0,0.26)");
+    ctx.fillStyle = g;
+    ctx.fillRect(x, 0, rw, 256);
+
+    const bg = bctx.createLinearGradient(x, 0, x + rw, 0);
+    bg.addColorStop(0.0, "#303030");
+    bg.addColorStop(0.35, "#e0e0e0");
+    bg.addColorStop(0.65, "#d0d0d0");
+    bg.addColorStop(1.0, "#282828");
+    bctx.fillStyle = bg;
+    bctx.fillRect(x, 0, rw, 256);
+  }
+  // Subtle weathering specks so surfaces feel grounded instead of flat plastic
+  for (let i = 0; i < 24; i++) {
+    blotch(ctx, r() * 256, r() * 256, 18 + r() * 34, "rgba(20,16,14,A)", 0.05 + r() * 0.06);
+  }
+  void base;
+  const mat = new THREE.MeshStandardMaterial({
+    map: tex(a, repeat[0], repeat[1]),
+    bumpMap: tex(b, repeat[0], repeat[1], false),
+    bumpScale: 0.08,
+    roughness,
+    metalness: 0.22,
+  });
+  cache.set(key, mat);
+  return mat;
+};
+
+/** Alpha-cut welded wiremesh partition (M6-150 steel grid for Gas & Galon room). */
+export const wiremeshMaterial = (repeat: [number, number] = [4, 4]) => {
+  const key = `wiremesh_${repeat}`;
+  if (cache.has(key)) return cache.get(key)!;
+  const [c, ctx] = canvas(128);
+  ctx.clearRect(0, 0, 128, 128);
+  ctx.strokeStyle = "#485058";
+  ctx.lineWidth = 6;
+  const step = 32;
+  for (let p = 0; p <= 128; p += step) {
+    ctx.beginPath();
+    ctx.moveTo(p, 0);
+    ctx.lineTo(p, 128);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, p);
+    ctx.lineTo(128, p);
+    ctx.stroke();
+  }
+  const mat = new THREE.MeshStandardMaterial({
+    map: tex(c, repeat[0], repeat[1]),
+    alphaTest: 0.4,
+    side: THREE.DoubleSide,
+    roughness: 0.55,
+    metalness: 0.65,
   });
   cache.set(key, mat);
   return mat;

@@ -5,6 +5,8 @@ export { ProceduralAmbatuHouse } from "./models/AmbatuHouse";
 export { ProceduralFutureHome } from "./models/FutureHome";
 export {
   ProceduralCar,
+  ProceduralFlowers,
   ProceduralGrass,
   ProceduralTrees,
 } from "./models/TrafficAndFoliage";
+export type { FlowerSpec } from "./models/TrafficAndFoliage";

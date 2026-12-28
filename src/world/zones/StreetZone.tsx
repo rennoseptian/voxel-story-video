@@ -12,6 +12,7 @@ import { FallingLeaves } from "../../engine/scenes/SceneryLife";
 import { HouseWindowSilhouettes, RongawiGate } from "../../Rongawi/RongawiProps";
 import {
   ProceduralCar,
+  ProceduralFlowers,
   ProceduralGrass,
   ProceduralSariHouse,
   ProceduralTrees,
@@ -19,6 +20,7 @@ import {
 import { SpeedBump, StreetNameSign } from "../IndonesianProps";
 import {
   CITY,
+  FLOWER_SPOTS,
   GRASS_SCATTER,
   GRASS_SPOTS,
   isDuskLampOn,
@@ -29,7 +31,7 @@ import {
 
 /** Overhead power poles & sagging catenary wires along Main Street East sidewalk. */
 const StreetUtilityPoles: React.FC = () => {
-  const poleZs = [-41, -24, -7.5, 8.5, 24.5];
+  const poleZs = [-43.0, -24, -7.5, 8.5, 24.5];
   const cableMat = useMemo(() => new THREE.MeshBasicMaterial({ color: "#1c1f24" }), []);
   const poleMat = useMemo(() => MATS.paintedMetal("#3e434a", "utility_pole"), []);
 
@@ -152,7 +154,7 @@ export const StreetZone: React.FC<{
       const c = t.clone();
       c.wrapS = THREE.RepeatWrapping;
       c.wrapT = THREE.RepeatWrapping;
-      c.repeat.set(120, 120);
+      c.repeat.set(210, 210);
       c.needsUpdate = true;
       return c;
     };
@@ -182,9 +184,9 @@ export const StreetZone: React.FC<{
 
   return (
     <group>
-      {/* Continuous city soil/grass base (Y = -0.04) */}
-      <mesh position={[0, -0.04, -22]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[180, 180]} />
+      {/* Continuous city soil/grass base (Y = -0.04, expanded for full road network) */}
+      <mesh position={[0, -0.04, 2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[320, 320]} />
         <primitive object={grassGround} attach="material" />
       </mesh>
 
@@ -192,18 +194,25 @@ export const StreetZone: React.FC<{
       <mesh position={[0, 0.0, -10.1]} material={mats.road} receiveShadow>
         <boxGeometry args={[5.5, 0.04, 72.2]} />
       </mesh>
-      <mesh position={[-3.5, 0.06, -10.1]} material={mats.pave} receiveShadow>
-        <boxGeometry args={[1.5, 0.12, 72.2]} />
-      </mesh>
-      <mesh position={[3.5, 0.06, -10.1]} material={mats.pave} receiveShadow>
-        <boxGeometry args={[1.5, 0.12, 72.2]} />
-      </mesh>
+      {/* Main Street Sidewalks split cleanly at Z=-38 Perempatan Sekolah (-40.75..-35.25 open!) */}
+      {[-3.5, 3.5].map((sx) => (
+        <React.Fragment key={sx}>
+          <mesh position={[sx, 0.06, -43.475]} material={paverMaterial([2, 2])} receiveShadow>
+            <boxGeometry args={[1.5, 0.12, 5.45]} />
+          </mesh>
+          <mesh position={[sx, 0.06, -4.625]} material={mats.pave} receiveShadow>
+            <boxGeometry args={[1.5, 0.12, 61.25]} />
+          </mesh>
+        </React.Fragment>
+      ))}
       <mesh position={[0, 0.0, -49.85]} material={mats.pave} receiveShadow>
         <boxGeometry args={[7.2, 0.04, 7.3]} />
       </mesh>
 
-      {/* Road center dashes & pedestrian zebra crossings */}
-      {Array.from({ length: 19 }, (_, i) => -43 + i * 3.6).map((z) => (
+      {/* Road center dashes & pedestrian zebra crossings (skip Z=-38 crossing) */}
+      {Array.from({ length: 19 }, (_, i) => -43 + i * 3.6)
+        .filter((z) => z < -41.5 || z > -34.5)
+        .map((z) => (
         <mesh key={z} position={[0, 0.025, z]}>
           <boxGeometry args={[0.12, 0.01, 1.65]} />
           <meshStandardMaterial color="#e0dcd1" roughness={0.8} />
@@ -220,25 +229,27 @@ export const StreetZone: React.FC<{
         </React.Fragment>
       ))}
 
-      {/* Streetlamps, Overhead Utility Poles, Gang Sign & Speed Bumps */}
-      {[-40, -26, -12, 2, 16].map((z, idx) => (
+      {/* Streetlamps, Overhead Utility Poles, Gang Sign & Speed Bumps (clear of Z=-38 crossing!) */}
+      {[-43.2, -26, -12, 2, 16].map((z, idx) => (
         <React.Fragment key={z}>
           <LampPost pos={[-4.1, 0, z]} arm={1} lit={nightMode} castLight={idx % 2 === 0} />
-          <LampPost pos={[4.1, 0, z + 3]} arm={-1} lit={nightMode} castLight={idx % 2 === 1} />
+          <LampPost pos={[4.1, 0, z === -43.2 ? -32.2 : z + 3]} arm={-1} lit={nightMode} castLight={idx % 2 === 1} />
         </React.Fragment>
       ))}
       <StreetUtilityPoles />
       <StreetNameSign position={[4.55, 0.12, -5.85]} rotY={Math.PI * 0.5} label="GANG AMBATU" />
-      <SpeedBump z={-39.2} />
+      <SpeedBump z={-44.6} />
       <SpeedBump z={-8.2} />
 
-      {/* Continuous Masonry Neighborhood Fences along |X| = 4.35 */}
-      <YardBoundarySpan x={-4.35} z0={-46.2} z1={-25.2} />
+      {/* Continuous Masonry Neighborhood Fences along |X| = 4.35 (split at Z=-38 Perempatan Sekolah) */}
+      <YardBoundarySpan x={-4.35} z0={-46.2} z1={-42.25} />
+      <YardBoundarySpan x={-4.35} z0={-33.75} z1={-25.2} />
       <YardBoundarySpan x={-4.35} z0={-23.2} z1={-19.65} />
       <YardBoundarySpan x={-4.35} z0={-15.35} z1={0.6} />
       <YardBoundarySpan x={-4.35} z0={2.6} z1={18.6} />
       <YardBoundarySpan x={-4.35} z0={20.6} z1={26.0} />
-      <YardBoundarySpan x={4.35} z0={-46.2} z1={-28.0} />
+      <YardBoundarySpan x={4.35} z0={-46.2} z1={-42.25} />
+      <YardBoundarySpan x={4.35} z0={-33.75} z1={-28.0} />
       <YardBoundarySpan x={4.35} z0={-26.0} z1={-19.2} />
       <YardBoundarySpan x={4.35} z0={-17.2} z1={-11.4} />
       <YardBoundarySpan x={4.35} z0={-9.4} z1={-5.62} />
@@ -298,9 +309,10 @@ export const StreetZone: React.FC<{
         </>
       )}
 
-      {/* Lightweight instanced procedural Trees & Grass Tufts */}
+      {/* Lightweight instanced procedural Trees, Lush Grass Tufts & Wildflowers */}
       <ProceduralTrees instances={TREE_SPOTS} tSec={tSec} swayAmp={0.025} />
       <ProceduralGrass instances={[...GRASS_SPOTS, ...GRASS_SCATTER]} />
+      <ProceduralFlowers instances={FLOWER_SPOTS} />
 
       {/* Upright Procedural Traffic on Main Street Lanes Only */}
       {traffic &&
