@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import {
   brickMaterial,
@@ -9,6 +9,60 @@ import { getCheatNoteMaterial, getWhiteboardMaterial, MATS } from "../../engine/
 import { DESK_POSITIONS } from "../../engine/scenes/RongawiClassroom";
 import { ProceduralSchool } from "../ProceduralCityModels";
 import { CITY } from "../cityData";
+
+/** Instanced 3x3 classroom desks & chairs (99 meshes -> 2 draw calls). */
+const InstancedStudentDesks: React.FC<{ oakMat: THREE.Material; metalMat: THREE.Material }> = ({
+  oakMat,
+  metalMat,
+}) => {
+  const oakRef = useRef<THREE.InstancedMesh>(null);
+  const metalRef = useRef<THREE.InstancedMesh>(null);
+  const unitBox = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
+
+  const { oakBoxes, metalBoxes } = useMemo(() => {
+    const oak: { pos: [number, number, number]; scale: [number, number, number] }[] = [];
+    const metal: { pos: [number, number, number]; scale: [number, number, number] }[] = [];
+    for (const [dx, dy, dz] of DESK_POSITIONS) {
+      // Desk top + chair seat + chair backrest
+      oak.push({ pos: [dx, dy + 0.72, dz], scale: [1.05, 0.06, 0.62] });
+      oak.push({ pos: [dx, dy + 0.42, dz + 0.56], scale: [0.52, 0.05, 0.46] });
+      oak.push({ pos: [dx, dy + 0.74, dz + 0.76], scale: [0.52, 0.52, 0.05] });
+      // 4 desk legs
+      for (const [lx, lz] of [[-0.46, -0.25], [0.46, -0.25], [-0.46, 0.25], [0.46, 0.25]]) {
+        metal.push({ pos: [dx + lx, dy + 0.35, dz + lz], scale: [0.06, 0.7, 0.06] });
+      }
+      // 4 chair legs
+      for (const [cx, cz] of [[-0.22, -0.18], [0.22, -0.18], [-0.22, 0.18], [0.22, 0.18]]) {
+        metal.push({ pos: [dx + cx, dy + 0.21, dz + 0.56 + cz], scale: [0.045, 0.42, 0.045] });
+      }
+    }
+    return { oakBoxes: oak, metalBoxes: metal };
+  }, []);
+
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+    const fill = (mesh: THREE.InstancedMesh | null, list: typeof oakBoxes) => {
+      if (!mesh) return;
+      list.forEach((it, i) => {
+        dummy.position.set(it.pos[0], it.pos[1], it.pos[2]);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(it.scale[0], it.scale[1], it.scale[2]);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    };
+    fill(oakRef.current, oakBoxes);
+    fill(metalRef.current, metalBoxes);
+  }, [oakBoxes, metalBoxes]);
+
+  return (
+    <group>
+      <instancedMesh ref={oakRef} args={[unitBox, oakMat, oakBoxes.length]} castShadow receiveShadow frustumCulled={false} />
+      <instancedMesh ref={metalRef} args={[unitBox, metalMat, metalBoxes.length]} castShadow frustumCulled={false} />
+    </group>
+  );
+};
 
 /** Classroom interior props, schoolyard court, flagpole, canteen & perimeter fences at CITY.school */
 export const SchoolZone: React.FC<{
@@ -107,42 +161,8 @@ export const SchoolZone: React.FC<{
         </mesh>
       </group>
 
-      {/* 3x3 Student Desks & Chairs */}
-      {DESK_POSITIONS.map((pos, i) => (
-        <group key={i} position={pos}>
-          <mesh position={[0, 0.72, 0]} material={mats.oak} castShadow receiveShadow>
-            <boxGeometry args={[1.05, 0.06, 0.62]} />
-          </mesh>
-          {[
-            [-0.46, -0.25],
-            [0.46, -0.25],
-            [-0.46, 0.25],
-            [0.46, 0.25],
-          ].map(([lx, lz], k) => (
-            <mesh key={k} position={[lx, 0.35, lz]} material={mats.metal} castShadow>
-              <boxGeometry args={[0.06, 0.7, 0.06]} />
-            </mesh>
-          ))}
-          <group position={[0, 0, 0.56]}>
-            <mesh position={[0, 0.42, 0]} material={mats.oak} castShadow receiveShadow>
-              <boxGeometry args={[0.52, 0.05, 0.46]} />
-            </mesh>
-            <mesh position={[0, 0.74, 0.2]} material={mats.oak} castShadow receiveShadow>
-              <boxGeometry args={[0.52, 0.52, 0.05]} />
-            </mesh>
-            {[
-              [-0.22, -0.18],
-              [0.22, -0.18],
-              [-0.22, 0.18],
-              [0.22, 0.18],
-            ].map(([cx, cz], k) => (
-              <mesh key={k} position={[cx, 0.21, cz]} material={mats.metal} castShadow>
-                <boxGeometry args={[0.045, 0.42, 0.045]} />
-              </mesh>
-            ))}
-          </group>
-        </group>
-      ))}
+      {/* 3x3 Student Desks & Chairs (instanced -> 2 draw calls) */}
+      <InstancedStudentDesks oakMat={mats.oak} metalMat={mats.metal} />
 
       {showCheatNoteOnDesk && (
         <group position={[-1.48, 0.76, -1.2]}>

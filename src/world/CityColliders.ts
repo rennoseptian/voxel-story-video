@@ -3,6 +3,7 @@ import { DESK_POSITIONS } from "../engine/scenes/RongawiClassroom";
 import { isOnRoadNetworkAsphalt } from "./roadNetworkData";
 import { KOPDES } from "./models/KopdesInterior";
 import { DISTRICT_HOUSES } from "./districtData";
+import { SKYLINE_BUILDINGS, SKYLINE_PODIUM_PAD } from "./skylineData";
 
 export type ColliderBox = {
   minX: number;
@@ -224,6 +225,24 @@ export function buildCityColliders(opts: {
       maxZ: h.pos[2] + h.halfZ,
     });
   }
+
+  // 14. Urban skyline buildings (Kav. NW & Kav. NE — podium footprints)
+  for (const b of SKYLINE_BUILDINGS) {
+    const hx = b.w * 0.5 + SKYLINE_PODIUM_PAD;
+    const hz = b.d * 0.5 + SKYLINE_PODIUM_PAD;
+    boxes.push({
+      minX: b.pos[0] - hx,
+      maxX: b.pos[0] + hx,
+      minZ: b.pos[2] - hz,
+      maxZ: b.pos[2] + hz,
+    });
+  }
+
+  // 15. Street furniture (bus stops & street-food carts)
+  boxes.push({ minX: -9.4, maxX: -6.2, minZ: -44.1, maxZ: -42.7 }); // BusStop Perempatan Sekolah
+  boxes.push({ minX: -54.6, maxX: -51.4, minZ: 38.5, maxZ: 39.9 }); // BusStop Kopdes W2
+  boxes.push({ minX: -16.0, maxX: -14.4, minZ: 54.7, maxZ: 55.7 }); // FoodCart Taman Rongawi
+  boxes.push({ minX: 13.7, maxX: 14.7, minZ: 38.0, maxZ: 39.6 }); // FoodCart Ruko Timur
 
   return boxes;
 }

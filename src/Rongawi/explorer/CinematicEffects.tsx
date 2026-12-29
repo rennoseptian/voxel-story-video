@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
@@ -36,19 +36,23 @@ function getSunHaloTexture(): THREE.CanvasTexture {
  * produces soft golden atmospheric glow peeking through foliage.
  */
 export const CinematicSunDisc: React.FC<{
-  lighting: LightingCfg;
+  lighting: Pick<LightingCfg, "sunElev" | "sunAzim">;
   lightingMode: LightingMode;
 }> = ({ lighting, lightingMode }) => {
-  const sunWorld = useMemo<[number, number, number]>(() => {
-    const elev = THREE.MathUtils.degToRad(lighting.sunElev);
-    const azim = THREE.MathUtils.degToRad(lighting.sunAzim);
-    const dist = 150;
-    return [
-      Math.cos(elev) * Math.sin(azim) * dist,
-      Math.sin(elev) * dist,
-      Math.cos(elev) * Math.cos(azim) * dist - 18,
-    ];
-  }, [lighting.sunElev, lighting.sunAzim]);
+  const groupRef = useRef<THREE.Group>(null);
+  const sunOffset = useMemo(
+    () =>
+      new THREE.Vector3().setFromSphericalCoords(
+        150,
+        THREE.MathUtils.degToRad(90 - lighting.sunElev),
+        THREE.MathUtils.degToRad(lighting.sunAzim),
+      ),
+    [lighting.sunElev, lighting.sunAzim],
+  );
+  // The sun is effectively infinitely far away, so it travels with the camera.
+  useFrame(({ camera }) => {
+    groupRef.current?.position.copy(camera.position).add(sunOffset);
+  });
 
   const haloTex = useMemo(() => getSunHaloTexture(), []);
 
@@ -98,7 +102,7 @@ export const CinematicSunDisc: React.FC<{
   }, [discMat, haloMat]);
 
   return (
-    <group position={sunWorld}>
+    <group ref={groupRef}>
       <sprite material={haloMat} scale={lightingMode === "afternoon" ? [72, 72, 1] : [54, 54, 1]} />
       <mesh material={discMat}>
         <sphereGeometry args={[lightingMode === "afternoon" ? 7.2 : 5.4, 20, 14]} />

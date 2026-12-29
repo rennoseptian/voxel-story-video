@@ -57,6 +57,8 @@ export const PRESETS: Preset[] = [
     target: [-52.0, 1.6, 63.0],
     groundY: 0.28,
   },
+  { id: "skyline_nw", label: "Skyline NW", pos: [-38.0, 0.12, -32.0], target: [-54.0, 12.0, -58.0], groundY: 0.12 },
+  { id: "skyline_ne", label: "Skyline NE", pos: [38.0, 0.12, -32.0], target: [56.0, 11.0, -58.0], groundY: 0.12 },
 ];
 
 export type LightingCfg = {
@@ -67,8 +69,12 @@ export type LightingCfg = {
   fogFar: number;
   sunColor: string;
   sunIntensity: number;
+  /** Direction toward the sun/moon, in degrees. The light, its shadow, the sky glow and the disc all use these. */
   sunElev: number;
   sunAzim: number;
+  /** Direction toward the soft fill light (no shadow). */
+  fillElev: number;
+  fillAzim: number;
   hemiSky: string;
   hemiGround: string;
   hemiIntensity: number;
@@ -86,11 +92,13 @@ export const LIGHTING: Record<LightingMode, LightingCfg> = {
     fogFar: 185,
     sunColor: "#fff0d0",
     sunIntensity: 3.3,
-    sunElev: 40,
-    sunAzim: 222,
+    sunElev: 31.9,
+    sunAzim: 209.8,
     hemiSky: "#b6d4f5",
     hemiGround: "#8a8675",
     hemiIntensity: 1.35,
+    fillElev: 36.6,
+    fillAzim: 68.9,
     fillColor: "#fff2de",
     fillIntensity: 0.62,
     nightMode: false,
@@ -103,11 +111,13 @@ export const LIGHTING: Record<LightingMode, LightingCfg> = {
     fogFar: 165,
     sunColor: "#ffb973",
     sunIntensity: 3.1,
-    sunElev: 23,
-    sunAzim: 238,
+    sunElev: 19.1,
+    sunAzim: 223.8,
     hemiSky: "#a8bcd9",
     hemiGround: "#8a6f62",
     hemiIntensity: 1.42,
+    fillElev: 32.1,
+    fillAzim: 87.0,
     fillColor: "#ffd8b2",
     fillIntensity: 0.58,
     nightMode: false,
@@ -120,11 +130,13 @@ export const LIGHTING: Record<LightingMode, LightingCfg> = {
     fogFar: 165,
     sunColor: "#9cbef5",
     sunIntensity: 1.55,
-    sunElev: 34,
-    sunAzim: 212,
+    sunElev: 26.5,
+    sunAzim: 203.1,
     hemiSky: "#4d70a8",
     hemiGround: "#2a303f",
     hemiIntensity: 0.98,
+    fillElev: 39.6,
+    fillAzim: 55.6,
     fillColor: "#8eb4f0",
     fillIntensity: 0.35,
     nightMode: true,

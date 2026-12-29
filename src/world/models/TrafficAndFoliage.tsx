@@ -312,3 +312,40 @@ export const ProceduralFlowers: React.FC<{
     </group>
   );
 };
+
+const SHRUB_TINTS = ["#3f7537", "#4f8a42", "#356330", "#619949", "#467a3b"];
+
+/** Single-draw-call instanced tropical bush/hedge clusters for empty city corners & parks. */
+export const ProceduralShrubs: React.FC<{
+  instances: SpotSpec[];
+}> = ({ instances }) => {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const geo = useMemo(() => new THREE.DodecahedronGeometry(0.5, 0), []);
+  const mat = useMemo(
+    () => new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.92, flatShading: true }),
+    [],
+  );
+
+  useEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    const r = seededRand(6161);
+    const col = new THREE.Color();
+    instances.forEach((s, i) => {
+      dummy.position.set(s.pos[0], s.pos[1] + 0.3 * s.scale, s.pos[2]);
+      dummy.rotation.set(r() * 0.25, s.rotY, r() * 0.25);
+      dummy.scale.set(s.scale * (1.05 + r() * 0.25), s.scale * 0.72, s.scale * (0.95 + r() * 0.25));
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      col.set(SHRUB_TINTS[Math.floor(r() * SHRUB_TINTS.length)]).multiplyScalar(0.92 + r() * 0.16);
+      mesh.setColorAt(i, col);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [instances]);
+
+  if (instances.length === 0) return null;
+
+  return <instancedMesh ref={ref} args={[geo, mat, instances.length]} frustumCulled={false} />;
+};

@@ -63,6 +63,10 @@ const HouseTypeBatch: React.FC<{
   const railRef = useRef<THREE.InstancedMesh>(null);
   const potRef = useRef<THREE.InstancedMesh>(null);
   const bushRef = useRef<THREE.InstancedMesh>(null);
+  const pot2Ref = useRef<THREE.InstancedMesh>(null);
+  const bush2Ref = useRef<THREE.InstancedMesh>(null);
+  const acBoxRef = useRef<THREE.InstancedMesh>(null);
+  const acFanRef = useRef<THREE.InstancedMesh>(null);
   const lampRef = useRef<THREE.InstancedMesh>(null);
   const winFrameRef = useRef<THREE.InstancedMesh>(null);
   const winMullHRef = useRef<THREE.InstancedMesh>(null);
@@ -118,6 +122,10 @@ const HouseTypeBatch: React.FC<{
   const railGeo = useMemo(() => new THREE.BoxGeometry(dims.w * 0.82, 0.36, 0.08), [dims.w]);
   const potGeo = useMemo(() => new THREE.BoxGeometry(0.42, 0.28, 0.42), []);
   const bushGeo = useMemo(() => new THREE.DodecahedronGeometry(0.24, 0), []);
+  const pot2Geo = useMemo(() => new THREE.BoxGeometry(0.32, 0.22, 0.32), []);
+  const bush2Geo = useMemo(() => new THREE.DodecahedronGeometry(0.19, 0), []);
+  const acBoxGeo = useMemo(() => new THREE.BoxGeometry(0.24, 0.42, 0.56), []);
+  const acFanGeo = useMemo(() => new THREE.CylinderGeometry(0.14, 0.14, 0.03, 8), []);
   const lampGeo = useMemo(() => new THREE.SphereGeometry(0.09, 8, 6), []);
   const winFrameGeo = useMemo(() => new THREE.BoxGeometry(0.98, 1.02, 0.08), []);
   const winGlassGeo = useMemo(() => new THREE.BoxGeometry(0.82, 0.86, 0.03), []);
@@ -139,6 +147,8 @@ const HouseTypeBatch: React.FC<{
   const balconyMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#dcd5c9", roughness: 0.86 }), []);
   const potMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#9c5a3c", roughness: 0.88 }), []);
   const bushMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#4f7d3a", roughness: 0.9 }), []);
+  const acBoxMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#dcd9d0", roughness: 0.65 }), []);
+  const acFanMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#363b40", roughness: 0.8 }), []);
   const winDarkMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#a9c3d6", roughness: 0.25, metalness: 0.12 }), []);
   const winLitMat = useMemo(
     () =>
@@ -226,9 +236,23 @@ const HouseTypeBatch: React.FC<{
       doorRef.current?.setMatrixAt(i, makeMat4(h, doorX, PLINTH_H + 1.0, frontZ + 0.055));
       knobRef.current?.setMatrixAt(i, makeMat4(h, doorX + 0.31, PLINTH_H + 0.96, frontZ + 0.09));
 
-      // Porch planter pot & shrub on right side of terrace
+      // Asymmetrical pair of porch planters & shrubs on right side of terrace
       potRef.current?.setMatrixAt(i, makeMat4(h, dims.w * 0.34, PLINTH_H + 0.14, frontZ + 0.36));
       bushRef.current?.setMatrixAt(i, makeMat4(h, dims.w * 0.34, PLINTH_H + 0.42, frontZ + 0.36));
+      pot2Ref.current?.setMatrixAt(i, makeMat4(h, dims.w * 0.34 - 0.44, PLINTH_H + 0.11, frontZ + 0.24));
+      bush2Ref.current?.setMatrixAt(i, makeMat4(h, dims.w * 0.34 - 0.44, PLINTH_H + 0.33, frontZ + 0.24));
+
+      // Wall-mounted exterior AC condenser box on +X side wall (stays inside house yard)
+      acBoxRef.current?.setMatrixAt(i, makeMat4(h, dims.w * 0.5 + 0.12, PLINTH_H + 2.05, 0.25));
+      child.position.set(
+        h.pos[0] + ((dims.w * 0.5 + 0.25) * Math.cos(h.rotY) + 0.3 * Math.sin(h.rotY)) * h.scale,
+        h.pos[1] + (PLINTH_H + 2.05) * h.scale,
+        h.pos[2] + (-(dims.w * 0.5 + 0.25) * Math.sin(h.rotY) + 0.3 * Math.cos(h.rotY)) * h.scale,
+      );
+      child.rotation.set(0, h.rotY, Math.PI / 2, "YXZ");
+      child.scale.setScalar(h.scale);
+      child.updateMatrix();
+      acFanRef.current?.setMatrixAt(i, child.matrix);
 
       // Small porch lamp glowing beside door (no real pointLight -> ultra light!)
       lampRef.current?.setMatrixAt(i, makeMat4(h, doorX + 0.72, PLINTH_H + 1.98, frontZ + 0.12));
@@ -265,6 +289,10 @@ const HouseTypeBatch: React.FC<{
     flush(knobRef);
     flush(potRef);
     flush(bushRef);
+    flush(pot2Ref);
+    flush(bush2Ref);
+    flush(acBoxRef);
+    flush(acFanRef);
     flush(lampRef);
     flush(winFrameRef);
     flush(winMullHRef);
@@ -323,6 +351,10 @@ const HouseTypeBatch: React.FC<{
       <instancedMesh ref={knobRef} args={[knobGeo, knobMat, houses.length]} frustumCulled={false} />
       <instancedMesh ref={potRef} args={[potGeo, potMat, houses.length]} frustumCulled={false} />
       <instancedMesh ref={bushRef} args={[bushGeo, bushMat, houses.length]} frustumCulled={false} />
+      <instancedMesh ref={pot2Ref} args={[pot2Geo, potMat, houses.length]} frustumCulled={false} />
+      <instancedMesh ref={bush2Ref} args={[bush2Geo, bushMat, houses.length]} frustumCulled={false} />
+      <instancedMesh ref={acBoxRef} args={[acBoxGeo, acBoxMat, houses.length]} frustumCulled={false} />
+      <instancedMesh ref={acFanRef} args={[acFanGeo, acFanMat, houses.length]} frustumCulled={false} />
       <instancedMesh ref={lampRef} args={[lampGeo, lampMat, houses.length]} frustumCulled={false} />
       <instancedMesh ref={winFrameRef} args={[winFrameGeo, frameMat, winTotal]} frustumCulled={false} />
       <instancedMesh ref={winMullHRef} args={[winMullHGeo, frameMat, winTotal]} frustumCulled={false} />

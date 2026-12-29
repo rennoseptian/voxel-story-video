@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import {
   asphaltMaterial,
@@ -11,13 +11,14 @@ import { LampPost } from "../../engine/scenes/StreetKit";
 import { FallingLeaves } from "../../engine/scenes/SceneryLife";
 import { HouseWindowSilhouettes, RongawiGate } from "../../Rongawi/RongawiProps";
 import {
+  InstancedSariHouses,
   ProceduralCar,
   ProceduralFlowers,
   ProceduralGrass,
-  ProceduralSariHouse,
+  ProceduralShrubs,
   ProceduralTrees,
 } from "../ProceduralCityModels";
-import { SpeedBump, StreetNameSign } from "../IndonesianProps";
+import { StreetNameSign } from "../IndonesianProps";
 import {
   CITY,
   FLOWER_SPOTS,
@@ -25,13 +26,20 @@ import {
   GRASS_SPOTS,
   isDuskLampOn,
   SARI_HOUSE_SPOTS,
+  SHRUB_SPOTS,
   TREE_SPOTS,
   V3,
 } from "../cityData";
 
-/** Overhead power poles & sagging catenary wires along Main Street East sidewalk. */
+/** Overhead power poles & sagging catenary wires along Main Street East sidewalk (instanced -> 3 draw calls). */
 const StreetUtilityPoles: React.FC = () => {
-  const poleZs = [-43.0, -24, -7.5, 8.5, 24.5];
+  const poleZs = useMemo(() => [-43.0, -24, -7.5, 8.5, 24.5], []);
+  const poleRef = useRef<THREE.InstancedMesh>(null);
+  const armRef = useRef<THREE.InstancedMesh>(null);
+  const cableRef = useRef<THREE.InstancedMesh>(null);
+
+  const poleGeo = useMemo(() => new THREE.CylinderGeometry(0.075, 0.095, 5.5, 8), []);
+  const unitBox = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
   const cableMat = useMemo(() => new THREE.MeshBasicMaterial({ color: "#1c1f24" }), []);
   const poleMat = useMemo(() => MATS.paintedMetal("#3e434a", "utility_pole"), []);
 
@@ -58,62 +66,186 @@ const StreetUtilityPoles: React.FC = () => {
       }
     }
     return segs;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [poleZs]);
+
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+    poleZs.forEach((z, i) => {
+      dummy.position.set(4.18, 2.75, z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      poleRef.current?.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(4.18, 5.2, z);
+      dummy.scale.set(0.75, 0.07, 0.07);
+      dummy.updateMatrix();
+      armRef.current?.setMatrixAt(i, dummy.matrix);
+    });
+    spans.forEach((s, i) => {
+      dummy.position.set(s.pos[0] - 0.24, s.pos[1], s.pos[2]);
+      dummy.rotation.set(s.rotX, 0, 0);
+      dummy.scale.set(0.018, 0.018, s.len);
+      dummy.updateMatrix();
+      cableRef.current?.setMatrixAt(i * 2, dummy.matrix);
+
+      dummy.position.set(s.pos[0] + 0.24, s.pos[1] - 0.1, s.pos[2]);
+      dummy.rotation.set(s.rotX, 0, 0);
+      dummy.scale.set(0.018, 0.018, s.len);
+      dummy.updateMatrix();
+      cableRef.current?.setMatrixAt(i * 2 + 1, dummy.matrix);
+    });
+    if (poleRef.current) poleRef.current.instanceMatrix.needsUpdate = true;
+    if (armRef.current) armRef.current.instanceMatrix.needsUpdate = true;
+    if (cableRef.current) cableRef.current.instanceMatrix.needsUpdate = true;
+  }, [poleZs, spans]);
 
   return (
     <group>
-      {poleZs.map((z) => (
-        <group key={z} position={[4.18, 0, z]}>
-          <mesh position={[0, 2.75, 0]} material={poleMat} castShadow>
-            <cylinderGeometry args={[0.075, 0.095, 5.5, 8]} />
-          </mesh>
-          <mesh position={[0, 5.2, 0]} material={poleMat}>
-            <boxGeometry args={[0.75, 0.07, 0.07]} />
-          </mesh>
-        </group>
-      ))}
-      {spans.map((s, idx) => (
-        <React.Fragment key={idx}>
-          <mesh position={[s.pos[0] - 0.24, s.pos[1], s.pos[2]]} rotation={[s.rotX, 0, 0]} material={cableMat}>
-            <boxGeometry args={[0.018, 0.018, s.len]} />
-          </mesh>
-          <mesh position={[s.pos[0] + 0.24, s.pos[1] - 0.1, s.pos[2]]} rotation={[s.rotX, 0, 0]} material={cableMat}>
-            <boxGeometry args={[0.018, 0.018, s.len]} />
-          </mesh>
-        </React.Fragment>
-      ))}
+      <instancedMesh ref={poleRef} args={[poleGeo, poleMat, poleZs.length]} castShadow frustumCulled={false} />
+      <instancedMesh ref={armRef} args={[unitBox, poleMat, poleZs.length]} frustumCulled={false} />
+      <instancedMesh ref={cableRef} args={[unitBox, cableMat, spans.length * 2]} frustumCulled={false} />
     </group>
   );
 };
 
-/** Continuous brick/plaster neighborhood boundary wall (no overlapping gate/alley spans). */
-const YardBoundarySpan: React.FC<{ x: number; z0: number; z1: number }> = ({ x, z0, z1 }) => {
+const FENCE_SPANS: { x: number; z0: number; z1: number }[] = [
+  { x: -4.35, z0: -46.2, z1: -42.25 },
+  { x: -4.35, z0: -33.75, z1: -25.2 },
+  { x: -4.35, z0: -23.2, z1: -19.65 },
+  { x: -4.35, z0: -15.35, z1: 0.6 },
+  { x: -4.35, z0: 2.6, z1: 18.6 },
+  { x: -4.35, z0: 20.6, z1: 26.0 },
+  { x: 4.35, z0: -46.2, z1: -42.25 },
+  { x: 4.35, z0: -33.75, z1: -28.0 },
+  { x: 4.35, z0: -26.0, z1: -19.2 },
+  { x: 4.35, z0: -17.2, z1: -11.4 },
+  { x: 4.35, z0: -9.4, z1: -5.62 },
+  { x: 4.35, z0: -1.0, z1: 1.4 },
+  { x: 4.35, z0: 3.4, z1: 10.1 },
+  { x: 4.35, z0: 12.3, z1: 22.1 },
+  { x: 4.35, z0: 24.1, z1: 28.0 },
+];
+
+/** Instanced masonry boundary walls & iron top rails for all 15 Main Street fence spans (3 draw calls). */
+const StreetBoundaryFences: React.FC = () => {
+  const wallRef = useRef<THREE.InstancedMesh>(null);
+  const capRef = useRef<THREE.InstancedMesh>(null);
+  const railRef = useRef<THREE.InstancedMesh>(null);
+  const unitBox = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
   const wallMat = useMemo(() => plasterMaterial("#cfc9bd", [2, 1]), []);
   const capMat = useMemo(() => brickMaterial([2, 1]), []);
-  const len = z1 - z0;
-  const zc = (z0 + z1) * 0.5;
-  const pillars = Math.max(2, Math.round(len / 2.6) + 1);
-  return (
-    <group position={[x, 0, zc]}>
-      <mesh position={[0, 0.38, 0]} material={wallMat} castShadow receiveShadow>
-        <boxGeometry args={[0.14, 0.76, len]} />
-      </mesh>
-      <mesh position={[0, 0.78, 0]} material={capMat} castShadow>
-        <boxGeometry args={[0.18, 0.06, len]} />
-      </mesh>
-      <mesh position={[0, 1.04, 0]} castShadow>
-        <boxGeometry args={[0.05, 0.05, Math.max(0.2, len - 0.2)]} />
-        <meshStandardMaterial color="#343a40" roughness={0.6} metalness={0.4} />
-      </mesh>
-      {Array.from({ length: pillars }).map((_, i) => {
+  const railMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#343a40", roughness: 0.6, metalness: 0.4 }), []);
+
+  const { wallItems, capItems, railItems } = useMemo(() => {
+    const walls: { pos: V3; scale: V3 }[] = [];
+    const caps: { pos: V3; scale: V3 }[] = [];
+    const rails: { pos: V3; scale: V3 }[] = [];
+    for (const sp of FENCE_SPANS) {
+      const len = sp.z1 - sp.z0;
+      const zc = (sp.z0 + sp.z1) * 0.5;
+      walls.push({ pos: [sp.x, 0.38, zc], scale: [0.14, 0.76, len] });
+      caps.push({ pos: [sp.x, 0.78, zc], scale: [0.18, 0.06, len] });
+      rails.push({ pos: [sp.x, 1.04, zc], scale: [0.05, 0.05, Math.max(0.2, len - 0.2)] });
+      const pillars = Math.max(2, Math.round(len / 2.6) + 1);
+      for (let i = 0; i < pillars; i++) {
         const dz = -len * 0.5 + (len * i) / (pillars - 1);
-        return (
-          <mesh key={i} position={[0, 0.56, dz]} material={wallMat} castShadow>
-            <boxGeometry args={[0.24, 1.12, 0.24]} />
-          </mesh>
-        );
-      })}
+        walls.push({ pos: [sp.x, 0.56, zc + dz], scale: [0.24, 1.12, 0.24] });
+      }
+    }
+    return { wallItems: walls, capItems: caps, railItems: rails };
+  }, []);
+
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+    const fill = (mesh: THREE.InstancedMesh | null, list: { pos: V3; scale: V3 }[]) => {
+      if (!mesh) return;
+      list.forEach((it, i) => {
+        dummy.position.set(it.pos[0], it.pos[1], it.pos[2]);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(it.scale[0], it.scale[1], it.scale[2]);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    };
+    fill(wallRef.current, wallItems);
+    fill(capRef.current, capItems);
+    fill(railRef.current, railItems);
+  }, [wallItems, capItems, railItems]);
+
+  return (
+    <group>
+      <instancedMesh ref={wallRef} args={[unitBox, wallMat, wallItems.length]} castShadow receiveShadow frustumCulled={false} />
+      <instancedMesh ref={capRef} args={[unitBox, capMat, capItems.length]} castShadow frustumCulled={false} />
+      <instancedMesh ref={railRef} args={[unitBox, railMat, railItems.length]} castShadow frustumCulled={false} />
+    </group>
+  );
+};
+
+/** Instanced Main Street dashes, zebra crossings & speed bumps (2 draw calls total). */
+const StreetMarkingsAndBumps: React.FC = () => {
+  const markRef = useRef<THREE.InstancedMesh>(null);
+  const bumpRef = useRef<THREE.InstancedMesh>(null);
+  const unitBox = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
+  const markMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#e3dfd4", roughness: 0.8 }), []);
+  const bumpMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.85 }), []);
+
+  const { marks, bumps } = useMemo(() => {
+    const m: { pos: V3; scale: V3 }[] = [];
+    for (let i = 0; i < 19; i++) {
+      const z = -43 + i * 3.6;
+      if (z >= -41.5 && z <= -34.5) continue;
+      m.push({ pos: [0, 0.025, z], scale: [0.12, 0.01, 1.65] });
+    }
+    for (const zz of [-42.5, -13.0]) {
+      for (const x of [-2.0, -1.2, -0.4, 0.4, 1.2, 2.0]) {
+        m.push({ pos: [x, 0.025, zz], scale: [0.45, 0.01, 2.2] });
+      }
+    }
+    const b: { pos: V3; scale: V3; color: string }[] = [];
+    for (const z of [-44.6, -8.2]) {
+      [-2.2, -1.46, -0.73, 0, 0.73, 1.46, 2.2].forEach((x, i) => {
+        b.push({
+          pos: [x, 0.055, z],
+          scale: [0.72, 0.06, 0.52],
+          color: i % 2 === 0 ? "#e6b822" : "#222428",
+        });
+      });
+    }
+    return { marks: m, bumps: b };
+  }, []);
+
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+    const col = new THREE.Color();
+    marks.forEach((it, i) => {
+      dummy.position.set(it.pos[0], it.pos[1], it.pos[2]);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(it.scale[0], it.scale[1], it.scale[2]);
+      dummy.updateMatrix();
+      markRef.current?.setMatrixAt(i, dummy.matrix);
+    });
+    bumps.forEach((it, i) => {
+      dummy.position.set(it.pos[0], it.pos[1], it.pos[2]);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(it.scale[0], it.scale[1], it.scale[2]);
+      dummy.updateMatrix();
+      bumpRef.current?.setMatrixAt(i, dummy.matrix);
+      col.set(it.color);
+      bumpRef.current?.setColorAt(i, col);
+    });
+    if (markRef.current) markRef.current.instanceMatrix.needsUpdate = true;
+    if (bumpRef.current) {
+      bumpRef.current.instanceMatrix.needsUpdate = true;
+      if (bumpRef.current.instanceColor) bumpRef.current.instanceColor.needsUpdate = true;
+    }
+  }, [marks, bumps]);
+
+  return (
+    <group>
+      <instancedMesh ref={markRef} args={[unitBox, markMat, marks.length]} frustumCulled={false} />
+      <instancedMesh ref={bumpRef} args={[unitBox, bumpMat, bumps.length]} receiveShadow frustumCulled={false} />
     </group>
   );
 };
@@ -209,27 +341,10 @@ export const StreetZone: React.FC<{
         <boxGeometry args={[7.2, 0.04, 7.3]} />
       </mesh>
 
-      {/* Road center dashes & pedestrian zebra crossings (skip Z=-38 crossing) */}
-      {Array.from({ length: 19 }, (_, i) => -43 + i * 3.6)
-        .filter((z) => z < -41.5 || z > -34.5)
-        .map((z) => (
-        <mesh key={z} position={[0, 0.025, z]}>
-          <boxGeometry args={[0.12, 0.01, 1.65]} />
-          <meshStandardMaterial color="#e0dcd1" roughness={0.8} />
-        </mesh>
-      ))}
-      {[-42.5, -13.0].map((zz) => (
-        <React.Fragment key={zz}>
-          {[-2.0, -1.2, -0.4, 0.4, 1.2, 2.0].map((x) => (
-            <mesh key={x} position={[x, 0.025, zz]}>
-              <boxGeometry args={[0.45, 0.01, 2.2]} />
-              <meshStandardMaterial color="#e6e2d8" roughness={0.8} />
-            </mesh>
-          ))}
-        </React.Fragment>
-      ))}
+      {/* Road center dashes, pedestrian zebra crossings & speed bumps (instanced -> 2 draw calls) */}
+      <StreetMarkingsAndBumps />
 
-      {/* Streetlamps, Overhead Utility Poles, Gang Sign & Speed Bumps (clear of Z=-38 crossing!) */}
+      {/* Streetlamps, Overhead Utility Poles & Gang Sign (clear of Z=-38 crossing!) */}
       {[-43.2, -26, -12, 2, 16].map((z, idx) => (
         <React.Fragment key={z}>
           <LampPost pos={[-4.1, 0, z]} arm={1} lit={nightMode} castLight={idx % 2 === 0} />
@@ -238,25 +353,9 @@ export const StreetZone: React.FC<{
       ))}
       <StreetUtilityPoles />
       <StreetNameSign position={[4.55, 0.12, -5.85]} rotY={Math.PI * 0.5} label="GANG AMBATU" />
-      <SpeedBump z={-44.6} />
-      <SpeedBump z={-8.2} />
 
-      {/* Continuous Masonry Neighborhood Fences along |X| = 4.35 (split at Z=-38 Perempatan Sekolah) */}
-      <YardBoundarySpan x={-4.35} z0={-46.2} z1={-42.25} />
-      <YardBoundarySpan x={-4.35} z0={-33.75} z1={-25.2} />
-      <YardBoundarySpan x={-4.35} z0={-23.2} z1={-19.65} />
-      <YardBoundarySpan x={-4.35} z0={-15.35} z1={0.6} />
-      <YardBoundarySpan x={-4.35} z0={2.6} z1={18.6} />
-      <YardBoundarySpan x={-4.35} z0={20.6} z1={26.0} />
-      <YardBoundarySpan x={4.35} z0={-46.2} z1={-42.25} />
-      <YardBoundarySpan x={4.35} z0={-33.75} z1={-28.0} />
-      <YardBoundarySpan x={4.35} z0={-26.0} z1={-19.2} />
-      <YardBoundarySpan x={4.35} z0={-17.2} z1={-11.4} />
-      <YardBoundarySpan x={4.35} z0={-9.4} z1={-5.62} />
-      <YardBoundarySpan x={4.35} z0={-1.0} z1={1.4} />
-      <YardBoundarySpan x={4.35} z0={3.4} z1={10.1} />
-      <YardBoundarySpan x={4.35} z0={12.3} z1={22.1} />
-      <YardBoundarySpan x={4.35} z0={24.1} z1={28.0} />
+      {/* Continuous Masonry Neighborhood Fences along |X| = 4.35 (instanced -> 3 draw calls) */}
+      <StreetBoundaryFences />
 
       {/* Sari's Gate at X = -4.35, Z = -17.5 + walkway */}
       <RongawiGate position={CITY.sariGatePos} rotationY={Math.PI / 2} />
@@ -264,26 +363,17 @@ export const StreetZone: React.FC<{
         <boxGeometry args={[1.4, 0.08, 1.8]} />
       </mesh>
 
-      {/* Procedural neighborhood houses with varied pastel Indonesian palettes */}
-      {SARI_HOUSE_SPOTS.map((h, i) => {
-        const porchLit = nightMode || (duskMode && isDuskLampOn(i, duskSeed));
-        const castPorchLight =
-          (nightMode && (i === 1 || i === 5 || i === 7)) ||
-          (duskMode && porchLit && (i === 1 || i === 5 || i === 6));
-        return (
-          <ProceduralSariHouse
-            key={i}
-            position={h.pos}
-            rotY={h.rotY}
-            scale={h.scale}
-            variant={i}
-            nightMode={nightMode}
-            porchLit={porchLit}
-            castLight={castPorchLight}
-            hideFrontFence
-          />
-        );
-      })}
+      {/* Procedural neighborhood houses (instanced -> ~18 draw calls for all 9 houses!) */}
+      <InstancedSariHouses
+        nightMode={nightMode}
+        houses={SARI_HOUSE_SPOTS.map((h, i) => {
+          const porchLit = nightMode || (duskMode && isDuskLampOn(i, duskSeed));
+          const castLight =
+            (nightMode && (i === 1 || i === 5 || i === 7)) ||
+            (duskMode && porchLit && (i === 1 || i === 5 || i === 6));
+          return { pos: h.pos, rotY: h.rotY, scale: h.scale, variant: i, porchLit, castLight };
+        })}
+      />
 
       {/* Sari's Front Window + Tense Parent Silhouettes */}
       <HouseWindowSilhouettes
@@ -309,8 +399,9 @@ export const StreetZone: React.FC<{
         </>
       )}
 
-      {/* Lightweight instanced procedural Trees, Lush Grass Tufts & Wildflowers */}
+      {/* Lightweight instanced procedural Trees, Shrubs, Lush Grass Tufts & Wildflowers */}
       <ProceduralTrees instances={TREE_SPOTS} tSec={tSec} swayAmp={0.025} />
+      <ProceduralShrubs instances={SHRUB_SPOTS} />
       <ProceduralGrass instances={[...GRASS_SPOTS, ...GRASS_SCATTER]} />
       <ProceduralFlowers instances={FLOWER_SPOTS} />
 

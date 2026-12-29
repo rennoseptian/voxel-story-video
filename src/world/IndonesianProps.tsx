@@ -82,7 +82,7 @@ export const DrainPipe: React.FC<{ position: [number, number, number]; height?: 
 );
 
 let porchHaloTex: THREE.CanvasTexture | null = null;
-function getPorchHaloTexture(): THREE.CanvasTexture {
+export function getPorchHaloTexture(): THREE.CanvasTexture {
   if (porchHaloTex) return porchHaloTex;
   const c = document.createElement("canvas");
   c.width = 128;

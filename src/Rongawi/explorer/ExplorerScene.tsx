@@ -40,6 +40,19 @@ export type ExplorerSceneProps = {
   onCoordsUpdate: (c: CoordsInfo) => void;
 };
 
+/** Distance from the shadow focus to the sun light, and half-width of the square shadow area (metres). */
+const SUN_DISTANCE = 55;
+const SHADOW_HALF = 40;
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** Unit vector pointing from the ground toward the given elevation / azimuth (degrees). */
+const directionFrom = (elevDeg: number, azimDeg: number) =>
+  new THREE.Vector3().setFromSphericalCoords(
+    1,
+    THREE.MathUtils.degToRad(90 - elevDeg),
+    THREE.MathUtils.degToRad(azimDeg),
+  );
+
 export const ExplorerScene: React.FC<ExplorerSceneProps> = ({
   cameraMode,
   quality,
@@ -81,10 +94,23 @@ export const ExplorerScene: React.FC<ExplorerSceneProps> = ({
     speed: number;
   }>({ pos: [3.2, 0.12, -10], yaw: Math.PI, speed: 0 });
 
+  const sunRef = useRef<THREE.DirectionalLight>(null);
   const tAccumRef = useRef(0);
   const lastUiTickRef = useRef(0);
   const lastCoordsTickRef = useRef(0);
   const focusDistRef = useRef(4.8);
+
+  const sunDir = useMemo(
+    () => directionFrom(lighting.sunElev, lighting.sunAzim),
+    [lighting.sunElev, lighting.sunAzim],
+  );
+  // Axes of the shadow map in world space, used to move the shadow area in whole texels.
+  const sunRight = useMemo(() => new THREE.Vector3().crossVectors(UP, sunDir).normalize(), [sunDir]);
+  const sunUp = useMemo(() => new THREE.Vector3().crossVectors(sunDir, sunRight), [sunDir, sunRight]);
+  const shadowFocus = useMemo(() => new THREE.Vector3(), []);
+
+  const castShadow = quality !== "low";
+  const shadowSize = quality === "cinematic" ? 2048 : quality === "standard" ? 1024 : 512;
 
   const forwardVec = useMemo(() => new THREE.Vector3(), []);
   const rightVec = useMemo(() => new THREE.Vector3(), []);
@@ -363,6 +389,24 @@ export const ExplorerScene: React.FC<ExplorerSceneProps> = ({
       }
     }
 
+    // Keep the shadow area centred on the player (or the orbit target) so every district gets shadows.
+    // Snapping to the texel grid stops shadow edges from shimmering while walking.
+    const sun = sunRef.current;
+    if (sun) {
+      const focus =
+        cameraMode === "orbit" && controlsRef.current ? controlsRef.current.target : playerPosRef.current;
+      const texel = (SHADOW_HALF * 2) / shadowSize;
+      const snap = (axis: THREE.Vector3) => Math.round(focus.dot(axis) / texel) * texel;
+      shadowFocus
+        .copy(sunDir)
+        .multiplyScalar(focus.dot(sunDir))
+        .addScaledVector(sunRight, snap(sunRight))
+        .addScaledVector(sunUp, snap(sunUp));
+      sun.target.position.copy(shadowFocus);
+      sun.target.updateMatrixWorld();
+      sun.position.copy(shadowFocus).addScaledVector(sunDir, SUN_DISTANCE);
+    }
+
     tAccumRef.current += dt;
     if (tAccumRef.current - lastUiTickRef.current >= 0.05) {
       lastUiTickRef.current = tAccumRef.current;
@@ -389,42 +433,23 @@ export const ExplorerScene: React.FC<ExplorerSceneProps> = ({
     }
   });
 
-  const sunPos = useMemo<V3>(() => {
-    const elev = THREE.MathUtils.degToRad(lighting.sunElev);
-    const azim = THREE.MathUtils.degToRad(lighting.sunAzim);
-    const dist = 55;
-    return [
-      Math.cos(elev) * Math.sin(azim) * dist,
-      Math.sin(elev) * dist,
-      Math.cos(elev) * Math.cos(azim) * dist - 18,
-    ];
-  }, [lighting.sunElev, lighting.sunAzim]);
-
-  const fillPos = useMemo<V3>(() => {
-    const azim = THREE.MathUtils.degToRad(lighting.sunAzim + 180);
-    const elev = THREE.MathUtils.degToRad(28);
-    const dist = 42;
-    return [
-      Math.cos(elev) * Math.sin(azim) * dist,
-      Math.sin(elev) * dist,
-      Math.cos(elev) * Math.cos(azim) * dist - 18,
-    ];
-  }, [lighting.sunAzim]);
+  const fillPos = useMemo(
+    () => directionFrom(lighting.fillElev, lighting.fillAzim).multiplyScalar(42),
+    [lighting.fillElev, lighting.fillAzim],
+  );
 
   const walkAnim = useMemo(() => {
     if (playerRender.speed <= 0.1) return { walk: 0, walkSpeed: 1 };
     return gait(playerRender.speed, 0.85, 1.0);
   }, [playerRender.speed]);
 
-  const castShadow = quality !== "low";
-  const shadowSize = quality === "cinematic" ? 2048 : quality === "standard" ? 1024 : 512;
   const isCinematic = quality === "cinematic";
 
   return (
     <>
       <directionalLight
+        ref={sunRef}
         key={`sun-${shadowSize}`}
-        position={sunPos}
         intensity={lighting.sunIntensity * (isCinematic && lightingMode === "afternoon" ? 1.15 : 1)}
         color={lighting.sunColor}
         castShadow={castShadow}
@@ -432,10 +457,10 @@ export const ExplorerScene: React.FC<ExplorerSceneProps> = ({
         shadow-mapSize-height={shadowSize}
         shadow-camera-near={1}
         shadow-camera-far={140}
-        shadow-camera-left={-40}
-        shadow-camera-right={40}
-        shadow-camera-top={40}
-        shadow-camera-bottom={-40}
+        shadow-camera-left={-SHADOW_HALF}
+        shadow-camera-right={SHADOW_HALF}
+        shadow-camera-top={SHADOW_HALF}
+        shadow-camera-bottom={-SHADOW_HALF}
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}
         shadow-radius={isCinematic ? 3 : 1}
@@ -447,7 +472,7 @@ export const ExplorerScene: React.FC<ExplorerSceneProps> = ({
         color={lighting.fillColor}
       />
 
-      <ProceduralSkyDome mood={lightingMode} />
+      <ProceduralSkyDome mood={lightingMode} sunElev={lighting.sunElev} sunAzim={lighting.sunAzim} />
       {isCinematic && <CinematicSunDisc lighting={lighting} lightingMode={lightingMode} />}
       <HorizonHills mood={lightingMode} />
 

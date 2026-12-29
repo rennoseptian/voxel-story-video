@@ -102,6 +102,28 @@ const TuguRongawi: React.FC<{ lit: boolean }> = ({ lit }) => {
   const stoneMat = useMemo(() => plasterMaterial("#d9d3c7", [2, 1]), []);
   const brickMat = useMemo(() => brickMaterial([2, 1]), []);
   const metalMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#343a40", roughness: 0.55, metalness: 0.5 }), []);
+  const shrubRef = useRef<THREE.InstancedMesh>(null);
+  const shrubGeo = useMemo(() => new THREE.DodecahedronGeometry(0.32, 0), []);
+  const shrubMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.92, flatShading: true }), []);
+
+  useEffect(() => {
+    const mesh = shrubRef.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    const green = new THREE.Color("#3f7039");
+    const pink = new THREE.Color("#c76c7d");
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.2;
+      dummy.position.set(Math.cos(a) * 1.48, 0.42, Math.sin(a) * 1.48);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      mesh.setColorAt(i, i % 2 === 0 ? green : pink);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, []);
 
   return (
     <group position={[0, 0.16, 0]}>
@@ -113,16 +135,8 @@ const TuguRongawi: React.FC<{ lit: boolean }> = ({ lit }) => {
         <cylinderGeometry args={[1.9, 1.9, 0.08, 12]} />
         <meshStandardMaterial color="#4f7a44" roughness={0.95} />
       </mesh>
-      {/* Accent shrubs around planter */}
-      {Array.from({ length: 8 }, (_, i) => {
-        const a = (i / 8) * Math.PI * 2 + 0.2;
-        return (
-          <mesh key={i} position={[Math.cos(a) * 1.48, 0.42, Math.sin(a) * 1.48]} castShadow>
-            <dodecahedronGeometry args={[0.32, 0]} />
-            <meshStandardMaterial color={i % 2 === 0 ? "#3f7039" : "#c76c7d"} roughness={0.92} flatShading />
-          </mesh>
-        );
-      })}
+      {/* Accent shrubs around planter (instanced -> 1 draw call) */}
+      <instancedMesh ref={shrubRef} args={[shrubGeo, shrubMat, 8]} castShadow />
       {/* Stepped pedestal */}
       <mesh position={[0, 0.42, 0]} material={stoneMat} castShadow receiveShadow>
         <boxGeometry args={[1.65, 0.44, 1.65]} />
@@ -157,40 +171,101 @@ const TuguRongawi: React.FC<{ lit: boolean }> = ({ lit }) => {
   );
 };
 
-/** Short decorative park bollard light around the island rim. */
-const IslandBollard: React.FC<{ pos: V3; lit: boolean }> = ({ pos, lit }) => (
-  <group position={pos}>
-    <mesh position={[0, 0.42, 0]} castShadow>
-      <cylinderGeometry args={[0.07, 0.085, 0.84, 8]} />
-      <meshStandardMaterial color="#343a40" roughness={0.6} metalness={0.45} />
-    </mesh>
-    <mesh position={[0, 0.9, 0]}>
-      <cylinderGeometry args={[0.085, 0.085, 0.16, 8]} />
-      <meshStandardMaterial
-        color={lit ? "#fff1c7" : "#d8d6ce"}
-        emissive={lit ? "#ffcb72" : "#000000"}
-        emissiveIntensity={lit ? 1.8 : 0}
-        roughness={0.35}
-        toneMapped={!lit}
-      />
-    </mesh>
-    <mesh position={[0, 1.01, 0]}>
-      <cylinderGeometry args={[0.11, 0.11, 0.05, 8]} />
-      <meshStandardMaterial color="#272b30" roughness={0.6} metalness={0.5} />
-    </mesh>
-  </group>
-);
+/** Instanced park bollard lights around the island rim (12 meshes -> 3 draw calls). */
+const IslandBollards: React.FC<{ lit: boolean }> = ({ lit }) => {
+  const postRef = useRef<THREE.InstancedMesh>(null);
+  const lampRef = useRef<THREE.InstancedMesh>(null);
+  const capRef = useRef<THREE.InstancedMesh>(null);
+  const angles = useMemo(() => [0.4, Math.PI / 2 + 0.4, Math.PI + 0.4, (3 * Math.PI) / 2 + 0.4], []);
 
-const ZebraStrip: React.FC<{ pos: V3; rotY?: number }> = ({ pos, rotY = 0 }) => (
-  <group position={pos} rotation={[0, rotY, 0]}>
-    {[-2.0, -1.2, -0.4, 0.4, 1.2, 2.0].map((x) => (
-      <mesh key={x} position={[x, 0.025, 0]}>
-        <boxGeometry args={[0.45, 0.01, 2.1]} />
-        <meshStandardMaterial color="#e6e2d8" roughness={0.82} />
-      </mesh>
-    ))}
-  </group>
-);
+  const postGeo = useMemo(() => new THREE.CylinderGeometry(0.07, 0.085, 0.84, 8), []);
+  const lampGeo = useMemo(() => new THREE.CylinderGeometry(0.085, 0.085, 0.16, 8), []);
+  const capGeo = useMemo(() => new THREE.CylinderGeometry(0.11, 0.11, 0.05, 8), []);
+  const postMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#343a40", roughness: 0.6, metalness: 0.45 }), []);
+  const capMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#272b30", roughness: 0.6, metalness: 0.5 }), []);
+  const lampMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: lit ? "#fff1c7" : "#d8d6ce",
+        emissive: lit ? "#ffcb72" : "#000000",
+        emissiveIntensity: lit ? 1.8 : 0,
+        roughness: 0.35,
+        toneMapped: !lit,
+      }),
+    [lit],
+  );
+
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+    angles.forEach((a, i) => {
+      const bx = Math.cos(a) * 4.75;
+      const bz = Math.sin(a) * 4.75;
+      dummy.position.set(bx, 0.16 + 0.42, bz);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      postRef.current?.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(bx, 0.16 + 0.9, bz);
+      dummy.updateMatrix();
+      lampRef.current?.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(bx, 0.16 + 1.01, bz);
+      dummy.updateMatrix();
+      capRef.current?.setMatrixAt(i, dummy.matrix);
+    });
+    if (postRef.current) postRef.current.instanceMatrix.needsUpdate = true;
+    if (lampRef.current) lampRef.current.instanceMatrix.needsUpdate = true;
+    if (capRef.current) capRef.current.instanceMatrix.needsUpdate = true;
+  }, [angles]);
+
+  return (
+    <group>
+      <instancedMesh ref={postRef} args={[postGeo, postMat, angles.length]} castShadow />
+      <instancedMesh ref={lampRef} args={[lampGeo, lampMat, angles.length]} />
+      <instancedMesh ref={capRef} args={[capGeo, capMat, angles.length]} />
+    </group>
+  );
+};
+
+/** Instanced roundabout lane dashes & 4 approach zebra crossings (41 meshes -> 1 draw call). */
+const BundaranMarkings: React.FC = () => {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const unitBox = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
+  const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#e4e0d6", roughness: 0.82 }), []);
+
+  const items = useMemo(() => {
+    const out: { pos: V3; rotY: number; scale: V3 }[] = [];
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      out.push({ pos: [Math.cos(a) * 8.5, 0.025, Math.sin(a) * 8.5], rotY: -a, scale: [0.12, 0.01, 1.45] });
+    }
+    out.push({ pos: [0, 0.025, -16.0], rotY: 0, scale: [0.12, 0.01, 1.65] });
+    const xs = [-2.0, -1.2, -0.4, 0.4, 1.2, 2.0];
+    for (const z of [-13.8, 13.8]) {
+      for (const x of xs) out.push({ pos: [x, 0.025, z], rotY: 0, scale: [0.45, 0.01, 2.1] });
+    }
+    for (const px of [-13.8, 13.8]) {
+      for (const x of xs) out.push({ pos: [px, 0.025, -x], rotY: Math.PI / 2, scale: [0.45, 0.01, 2.1] });
+    }
+    return out;
+  }, []);
+
+  useEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    items.forEach((it, i) => {
+      dummy.position.set(it.pos[0], it.pos[1], it.pos[2]);
+      dummy.rotation.set(0, it.rotY, 0);
+      dummy.scale.set(it.scale[0], it.scale[1], it.scale[2]);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  }, [items]);
+
+  return <instancedMesh ref={ref} args={[unitBox, mat, items.length]} frustumCulled={false} />;
+};
 
 export const BundaranZone: React.FC<{
   nightMode: boolean;
@@ -236,9 +311,6 @@ export const BundaranZone: React.FC<{
     }
     return { islandTufts: tufts, islandFlowers: flowers };
   }, []);
-
-  // Roundabout dashed lane divider at R = 8.5 (midway between 5.5 and 11.5)
-  const ringDashes = useMemo(() => Array.from({ length: 16 }, (_, i) => (i / 16) * Math.PI * 2), []);
 
   // Straight branch sidewalk segments starting cleanly at C_SW_IN (~12.706)
   const northSwLen = NORTH_END - C_SW_IN; // 6.294
@@ -296,25 +368,8 @@ export const BundaranZone: React.FC<{
         </React.Fragment>
       ))}
 
-      {/* Dashed road markings on ring & branches */}
-      {ringDashes.map((a, i) => (
-        <mesh key={i} position={[Math.cos(a) * 8.5, 0.025, Math.sin(a) * 8.5]} rotation={[0, -a, 0]}>
-          <boxGeometry args={[0.12, 0.01, 1.45]} />
-          <meshStandardMaterial color="#e0dcd1" roughness={0.82} />
-        </mesh>
-      ))}
-      {[-16.0].map((z) => (
-        <mesh key={`ns-${z}`} position={[0, 0.025, z]}>
-          <boxGeometry args={[0.12, 0.01, 1.65]} />
-          <meshStandardMaterial color="#e0dcd1" roughness={0.82} />
-        </mesh>
-      ))}
-
-      {/* Pedestrian zebra crossings at all 4 roundabout approaches */}
-      <ZebraStrip pos={[0, 0, -13.8]} />
-      <ZebraStrip pos={[0, 0, 13.8]} />
-      <ZebraStrip pos={[-13.8, 0, 0]} rotY={Math.PI / 2} />
-      <ZebraStrip pos={[13.8, 0, 0]} rotY={Math.PI / 2} />
+      {/* Dashed road markings & 4 approach zebra crossings (instanced -> 1 draw call) */}
+      <BundaranMarkings />
 
       {/* Center island: grass disc, alternating painted kanstin curbs, monument, bollard lights & tufts */}
       <mesh position={[0, 0.08, 0]} material={mats.islandGrass} receiveShadow>
@@ -322,9 +377,7 @@ export const BundaranZone: React.FC<{
       </mesh>
       <IslandCurbBlocks />
       <TuguRongawi lit={beaconLit} />
-      {[0.4, Math.PI / 2 + 0.4, Math.PI + 0.4, (3 * Math.PI) / 2 + 0.4].map((a, i) => (
-        <IslandBollard key={i} pos={[Math.cos(a) * 4.75, 0.16, Math.sin(a) * 4.75]} lit={beaconLit} />
-      ))}
+      <IslandBollards lit={beaconLit} />
       <ProceduralGrass instances={islandTufts} />
       <ProceduralFlowers instances={islandFlowers} />
 

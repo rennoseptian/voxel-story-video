@@ -13,7 +13,14 @@ export const RemotionRoot: React.FC = () => {
         fps={Rongawi_FPS}
         width={1080}
         height={1920}
-        defaultProps={{ pathtraceSamples: 0, pathtraceScale: 0.55, bounces: 3 }}
+        defaultProps={{
+          pathtraceSamples: 0,
+          pathtraceScale: 0.55,
+          bounces: 3,
+          cinematic: true,
+          bloomStrength: 0.34,
+          dofStrength: 0.45,
+        }}
       />
       <Composition
         id="RongawiExplorer"

@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useRef } from "react";
 import { ThreeCanvas } from "@remotion/three";
 import {
   AbsoluteFill,
@@ -13,6 +13,8 @@ import type { Caption } from "@remotion/captions";
 import { SkyAndPathTracer } from "../engine/lighting/SkyAndPathTracer";
 import { SubtitleOverlay } from "../engine/components/SubtitleOverlay";
 import { wordsForBlock } from "../engine/choreography/motion";
+import { CinematicPostProcessing, CinematicSunDisc } from "./explorer/CinematicEffects";
+import type { LightingMode } from "./explorer/config";
 import { Director, TimelineBlock } from "./Director";
 import timelineRaw from "./timelineData.generated.json";
 
@@ -21,6 +23,10 @@ type Props = {
   pathtraceSamples: number;
   pathtraceScale: number;
   bounces: number;
+  /** Enables CinematicSunDisc + Bokeh DoF + UnrealBloomPass when rasterizing (pathtraceSamples === 0). */
+  cinematic?: boolean;
+  bloomStrength?: number;
+  dofStrength?: number;
   /** dev only: force the camera (used by scripts/test-stills.mjs --cam) */
   debugCamera?: { pos: [number, number, number]; target: [number, number, number] };
 };
@@ -95,9 +101,29 @@ function lightingForScene(sceneId: string): { elev: number; azim: number; filter
   return { elev: 16, azim: 238, filter: "saturate(1.02)" };
 }
 
-export const Rongawi: React.FC<Props> = ({ pathtraceSamples, pathtraceScale, bounces, debugCamera }) => {
+function moodForScene(sceneId: string, elev: number): LightingMode {
+  if (
+    sceneId === "adegan_10_menyelinap" ||
+    sceneId === "adegan_11_makan_sendiri" ||
+    sceneId === "adegan_12_tangga_malam"
+  ) {
+    return "night";
+  }
+  return elev <= 22 ? "afternoon" : "morning";
+}
+
+export const Rongawi: React.FC<Props> = ({
+  pathtraceSamples,
+  pathtraceScale,
+  bounces,
+  cinematic = true,
+  bloomStrength = 0.34,
+  dofStrength = 0.45,
+  debugCamera,
+}) => {
   const frame = useCurrentFrame();
   const { width, height, fps } = useVideoConfig();
+  const focusDistRef = useRef(5.0);
   const blocks = timeline.blocks;
   const activeBlock =
     blocks.find((b) => frame >= b.startFrame && frame < b.slotEndFrame) ??
@@ -110,6 +136,8 @@ export const Rongawi: React.FC<Props> = ({ pathtraceSamples, pathtraceScale, bou
 
   const { elev, azim, filter } = lightingForScene(activeBlock.sceneId);
   const shadowCenter = shadowCenterForScene(activeBlock.sceneId);
+  const lightingMode = moodForScene(activeBlock.sceneId, elev);
+  const useCinematic = cinematic && pathtraceSamples <= 0;
   const outroFade = interpolate(frame, [STORY_DURATION_FRAMES - 66, STORY_DURATION_FRAMES - 30], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
@@ -138,7 +166,19 @@ export const Rongawi: React.FC<Props> = ({ pathtraceSamples, pathtraceScale, bou
           gl={{ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true }}
         >
           <SkyAndPathTracer sunElevationDeg={elev} sunAzimuthDeg={azim} shadowCenter={shadowCenter} pathtraceSamples={pathtraceSamples} pathtraceScale={pathtraceScale} bounces={bounces} />
-          <Director block={activeBlock} fps={fps} words={words} debugCamera={debugCamera} />
+          {useCinematic && (
+            <CinematicSunDisc lighting={{ sunElev: elev, sunAzim: azim }} lightingMode={lightingMode} />
+          )}
+          <Director block={activeBlock} fps={fps} words={words} debugCamera={debugCamera} focusDistRef={focusDistRef} />
+          {useCinematic && (
+            <CinematicPostProcessing
+              bloomStrength={bloomStrength}
+              dofStrength={dofStrength}
+              autoFocus
+              manualFocus={5.0}
+              focusDistRef={focusDistRef}
+            />
+          )}
         </ThreeCanvas>
       </AbsoluteFill>
 

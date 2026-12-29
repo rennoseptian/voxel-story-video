@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { ceramicTileMaterial, wiremeshMaterial } from "../../engine/materials/textures";
 import { getKopdesRoomSignTexture } from "./kopdesTextures";
@@ -47,43 +47,109 @@ const Plaque: React.FC<{
   );
 };
 
-/** Stocked supermarket gondola display rack (rak display sembako). */
-const DisplayRack: React.FC<{ pos: [number, number, number]; length: number; seed: number }> = ({
-  pos,
-  length,
-  seed,
-}) => {
-  const colors = ["#d94b3d", "#f0b429", "#2b6cb0", "#38a169", "#f8f4e8", "#ed8936"];
-  const shelves = [0.35, 0.78, 1.22, 1.62];
+type InstBox = { pos: [number, number, number]; scale: [number, number, number]; color?: string };
+type InstCyl = { pos: [number, number, number]; scale: [number, number, number] };
+
+function fillInstancedBoxes(mesh: THREE.InstancedMesh | null, items: InstBox[], withColor = false) {
+  if (!mesh || items.length === 0) return;
+  const dummy = new THREE.Object3D();
+  const col = new THREE.Color();
+  items.forEach((it, i) => {
+    dummy.position.set(it.pos[0], it.pos[1], it.pos[2]);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(it.scale[0], it.scale[1], it.scale[2]);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+    if (withColor && it.color) {
+      col.set(it.color);
+      mesh.setColorAt(i, col);
+    }
+  });
+  mesh.count = items.length;
+  mesh.instanceMatrix.needsUpdate = true;
+  if (withColor && mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+}
+
+function fillInstancedCyls(mesh: THREE.InstancedMesh | null, items: InstCyl[]) {
+  if (!mesh || items.length === 0) return;
+  const dummy = new THREE.Object3D();
+  items.forEach((it, i) => {
+    dummy.position.set(it.pos[0], it.pos[1], it.pos[2]);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(it.scale[0], it.scale[1], it.scale[2]);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+  });
+  mesh.count = items.length;
+  mesh.instanceMatrix.needsUpdate = true;
+}
+
+const RACK_SPECS = [
+  { pos: [-1.8, KOPDES.Y_TOKO, 3.92] as [number, number, number], length: 5.6, seed: 1 },
+  { pos: [-1.8, KOPDES.Y_TOKO, 5.18] as [number, number, number], length: 5.6, seed: 4 },
+];
+const RACK_COLORS = ["#d94b3d", "#f0b429", "#2b6cb0", "#38a169", "#f8f4e8", "#ed8936"];
+const RACK_SHELVES = [0.35, 0.78, 1.22, 1.62];
+
+const WH_PALLETS = [
+  { x: -3.8, z: -4.2, color: "#e8dfc8", h: 0.95 },
+  { x: -1.2, z: -4.2, color: "#d6b78c", h: 1.15 },
+  { x: 1.6, z: -4.2, color: "#f0e8d5", h: 0.85 },
+  { x: 5.2, z: -4.0, color: "#c2925b", h: 1.25 },
+  { x: 7.8, z: -3.8, color: "#e8dfc8", h: 0.9 },
+  { x: -3.6, z: -1.0, color: "#c99a63", h: 0.8 },
+  { x: 1.8, z: -0.9, color: "#dfe5d6", h: 1.05 },
+];
+
+/** Instanced supermarket gondola display racks (collapses ~148 product/frame boxes into 3 draw calls). */
+const InstancedDisplayRacks: React.FC = () => {
+  const bodyRef = useRef<THREE.InstancedMesh>(null);
+  const topRef = useRef<THREE.InstancedMesh>(null);
+  const prodRef = useRef<THREE.InstancedMesh>(null);
+  const unitBox = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
+  const bodyMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#eceae4", roughness: 0.65 }), []);
+  const topMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#c81e1e", roughness: 0.55 }), []);
+  const prodMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.72 }), []);
+
+  const { bodies, tops, prods } = useMemo(() => {
+    const b: InstBox[] = [];
+    const t: InstBox[] = [];
+    const p: InstBox[] = [];
+    for (const r of RACK_SPECS) {
+      const [rx, ry, rz] = r.pos;
+      b.push({ pos: [rx, ry + 0.9, rz], scale: [r.length, 1.8, 0.42] });
+      t.push({ pos: [rx, ry + 1.82, rz], scale: [r.length + 0.04, 0.08, 0.46] });
+      const count = Math.max(4, Math.floor(r.length / 0.62));
+      RACK_SHELVES.forEach((sy, si) => {
+        for (let i = 0; i < count; i++) {
+          const bx = rx - r.length * 0.44 + (i / (count - 1)) * (r.length * 0.88);
+          p.push({
+            pos: [bx, ry + sy, rz + 0.21],
+            scale: [0.38, 0.28, 0.14],
+            color: RACK_COLORS[(r.seed + si * 3 + i) % RACK_COLORS.length],
+          });
+          p.push({
+            pos: [bx, ry + sy, rz - 0.21],
+            scale: [0.38, 0.28, 0.14],
+            color: RACK_COLORS[(r.seed + si + i + 2) % RACK_COLORS.length],
+          });
+        }
+      });
+    }
+    return { bodies: b, tops: t, prods: p };
+  }, []);
+
+  useEffect(() => {
+    fillInstancedBoxes(bodyRef.current, bodies);
+    fillInstancedBoxes(topRef.current, tops);
+    fillInstancedBoxes(prodRef.current, prods, true);
+  }, [bodies, tops, prods]);
+
   return (
-    <group position={pos}>
-      <mesh position={[0, 0.9, 0]} castShadow receiveShadow>
-        <boxGeometry args={[length, 1.8, 0.42]} />
-        <meshStandardMaterial color="#eceae4" roughness={0.65} />
-      </mesh>
-      <mesh position={[0, 1.82, 0]}>
-        <boxGeometry args={[length + 0.04, 0.08, 0.46]} />
-        <meshStandardMaterial color="#c81e1e" roughness={0.55} />
-      </mesh>
-      {shelves.map((sy, si) => {
-        const count = Math.max(4, Math.floor(length / 0.62));
-        return Array.from({ length: count }, (_, i) => {
-          const bx = -length * 0.44 + (i / (count - 1)) * (length * 0.88);
-          const col = colors[(seed + si * 3 + i) % colors.length];
-          return (
-            <React.Fragment key={`${si}-${i}`}>
-              <mesh position={[bx, sy, 0.21]}>
-                <boxGeometry args={[0.38, 0.28, 0.14]} />
-                <meshStandardMaterial color={col} roughness={0.72} />
-              </mesh>
-              <mesh position={[bx, sy, -0.21]}>
-                <boxGeometry args={[0.38, 0.28, 0.14]} />
-                <meshStandardMaterial color={colors[(seed + si + i + 2) % colors.length]} roughness={0.72} />
-              </mesh>
-            </React.Fragment>
-          );
-        });
-      })}
+    <group>
+      <instancedMesh ref={bodyRef} args={[unitBox, bodyMat, bodies.length]} castShadow receiveShadow frustumCulled={false} />
+      <instancedMesh ref={topRef} args={[unitBox, topMat, tops.length]} frustumCulled={false} />
+      <instancedMesh ref={prodRef} args={[unitBox, prodMat, prods.length]} frustumCulled={false} />
     </group>
   );
 };
@@ -110,6 +176,71 @@ export const KopdesInterior: React.FC<{ lit: boolean }> = ({ lit }) => {
       }),
     [lit],
   );
+
+  const partRef = useRef<THREE.InstancedMesh>(null);
+  const lpgRef = useRef<THREE.InstancedMesh>(null);
+  const galRef = useRef<THREE.InstancedMesh>(null);
+  const palletRef = useRef<THREE.InstancedMesh>(null);
+  const sackRef = useRef<THREE.InstancedMesh>(null);
+  const trussRef = useRef<THREE.InstancedMesh>(null);
+
+  const unitBox = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
+  const unitCyl = useMemo(() => new THREE.CylinderGeometry(0.5, 0.5, 1, 10), []);
+  const lpgMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#3c9a42", roughness: 0.5 }), []);
+  const galMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#2b82d9", roughness: 0.25, metalness: 0.1 }), []);
+  const palletMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#8a6239", roughness: 0.9 }), []);
+  const sackMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.87 }), []);
+
+  const instData = useMemo(() => {
+    const walls: InstBox[] = [
+      { pos: [G2, Y_TOKO + ROOM_WALL_H * 0.5, 4.0], scale: [0.12, ROOM_WALL_H, 1.45] },
+      { pos: [G2, Y_TOKO + ROOM_WALL_H * 0.5, 5.95], scale: [0.12, ROOM_WALL_H, 1.1] },
+      { pos: [-9.15, Y_TOKO + ROOM_WALL_H * 0.5, GB], scale: [1.18, ROOM_WALL_H, 0.12] },
+      { pos: [G2, Y_TOKO + ROOM_WALL_H * 0.5, 2.38], scale: [0.12, ROOM_WALL_H, 1.72] },
+      { pos: [G2, Y_TOKO + ROOM_WALL_H * 0.5, 0.3], scale: [0.12, ROOM_WALL_H, 0.6] },
+      { pos: [(G1 + G2) * 0.5, Y_TOKO + ROOM_WALL_H * 0.5, GC], scale: [G2 - G1, ROOM_WALL_H, 0.12] },
+      { pos: [-2.78, Y_TOKO + ROOM_WALL_H * 0.5, GB], scale: [9.38, ROOM_WALL_H, 0.14] },
+      { pos: [5.68, Y_TOKO + ROOM_WALL_H * 0.5, GB], scale: [1.64, ROOM_WALL_H, 0.14] },
+      { pos: [3.89, Y_TOKO + ROOM_WALL_H * 0.5, GB], scale: [1.94, ROOM_WALL_H, 0.14] },
+      { pos: [G8, Y_TOKO + ROOM_WALL_H * 0.5, 3.78], scale: [0.14, ROOM_WALL_H, 1.06] },
+      { pos: [G8, Y_TOKO + ROOM_WALL_H * 0.5, 5.85], scale: [0.14, ROOM_WALL_H, 1.3] },
+      { pos: [G7, Y_TOKO + ROOM_WALL_H * 0.5, 4.9], scale: [0.12, ROOM_WALL_H, 3.2] },
+      { pos: [G2, Y_TOILET + ROOM_WALL_H * 0.5, (GE + GD) * 0.5], scale: [0.12, ROOM_WALL_H, GD - GE] },
+      { pos: [(G1 + G2) * 0.5, Y_TOILET + ROOM_WALL_H * 0.5, -4.9], scale: [G2 - G1, ROOM_WALL_H, 0.12] },
+    ];
+    const lpgs: InstCyl[] = [];
+    for (const gz of [-0.6, -1.1, -1.6]) {
+      lpgs.push({ pos: [-9.2, Y_WH + 0.24, gz], scale: [0.34, 0.44, 0.34] });
+      lpgs.push({ pos: [-8.78, Y_WH + 0.24, gz], scale: [0.34, 0.44, 0.34] });
+    }
+    const gals: InstCyl[] = [];
+    for (const gz of [-2.3, -2.75]) {
+      gals.push({ pos: [-9.2, Y_WH + 0.28, gz], scale: [0.33, 0.52, 0.33] });
+      gals.push({ pos: [-8.78, Y_WH + 0.28, gz], scale: [0.33, 0.52, 0.33] });
+    }
+    const pallets: InstBox[] = [];
+    const sacks: InstBox[] = [];
+    for (const p of WH_PALLETS) {
+      pallets.push({ pos: [p.x, Y_WH + 0.07, p.z], scale: [1.65, 0.14, 1.3] });
+      sacks.push({ pos: [p.x - 0.36, Y_WH + 0.14 + p.h * 0.5, p.z], scale: [0.72, p.h, 1.08], color: p.color });
+      sacks.push({ pos: [p.x + 0.42, Y_WH + 0.14 + p.h * 0.36, p.z], scale: [0.68, p.h * 0.72, 1.02], color: "#d8c3a0" });
+    }
+    const trusses: InstBox[] = [];
+    for (const gx of [G2, G3, G4, G5, G6, G7, G8]) {
+      trusses.push({ pos: [gx, Y_EAVES - 0.12, 0], scale: [0.14, 0.14, GA - GE - 0.3] });
+      trusses.push({ pos: [gx, Y_EAVES + 0.88, 0], scale: [0.12, 2.0, 0.12] });
+    }
+    return { walls, lpgs, gals, pallets, sacks, trusses };
+  }, [G1, G2, G3, G4, G5, G6, G7, G8, GE, GD, GC, GB, GA, Y_TOKO, Y_WH, Y_TOILET, Y_EAVES]);
+
+  useEffect(() => {
+    fillInstancedBoxes(partRef.current, instData.walls);
+    fillInstancedCyls(lpgRef.current, instData.lpgs);
+    fillInstancedCyls(galRef.current, instData.gals);
+    fillInstancedBoxes(palletRef.current, instData.pallets);
+    fillInstancedBoxes(sackRef.current, instData.sacks, true);
+    fillInstancedBoxes(trussRef.current, instData.trusses);
+  }, [instData]);
 
   return (
     <group>
@@ -148,54 +279,11 @@ export const KopdesInterior: React.FC<{ lit: boolean }> = ({ lit }) => {
         <boxGeometry args={[G2 - G1, 0.08, GD - GE]} />
       </mesh>
 
-      {/* Interior Partition Walls (exact openings left open for walking!) */}
-      {/* Between R. Tunggu (G1–G2) and Gerai (G2–G7): open doorway near center */}
-      <mesh position={[G2, Y_TOKO + ROOM_WALL_H * 0.5, 4.0]} material={partMat} castShadow receiveShadow>
-        <boxGeometry args={[0.12, ROOM_WALL_H, 1.45]} />
-      </mesh>
-      <mesh position={[G2, Y_TOKO + ROOM_WALL_H * 0.5, 5.95]} material={partMat} castShadow receiveShadow>
-        <boxGeometry args={[0.12, ROOM_WALL_H, 1.1]} />
-      </mesh>
-      {/* Between R. Tunggu and R. Praktek (Z = GB, open doorway X = -8.6..-7.8) */}
-      <mesh position={[-9.15, Y_TOKO + ROOM_WALL_H * 0.5, GB]} material={partMat} castShadow>
-        <boxGeometry args={[1.18, ROOM_WALL_H, 0.12]} />
-      </mesh>
-      {/* R. Praktek east wall (X = G2, doorway open at Z = 0.6..1.5) & north wall (Z = GC) */}
-      <mesh position={[G2, Y_TOKO + ROOM_WALL_H * 0.5, 2.38]} material={partMat} castShadow>
-        <boxGeometry args={[0.12, ROOM_WALL_H, 1.72]} />
-      </mesh>
-      <mesh position={[G2, Y_TOKO + ROOM_WALL_H * 0.5, 0.3]} material={partMat} castShadow>
-        <boxGeometry args={[0.12, ROOM_WALL_H, 0.6]} />
-      </mesh>
-      <mesh position={[(G1 + G2) * 0.5, Y_TOKO + ROOM_WALL_H * 0.5, GC]} material={partMat} castShadow>
-        <boxGeometry args={[G2 - G1, ROOM_WALL_H, 0.12]} />
-      </mesh>
-      {/* Rear Gerai / Gudang wall separating Gerai from Warehouse (Z = GB, doorway open X = 1.9..2.9) */}
-      <mesh position={[-2.78, Y_TOKO + ROOM_WALL_H * 0.5, GB]} material={partMat} castShadow receiveShadow>
-        <boxGeometry args={[9.38, ROOM_WALL_H, 0.14]} />
-      </mesh>
-      <mesh position={[5.68, Y_TOKO + ROOM_WALL_H * 0.5, GB]} material={partMat} castShadow receiveShadow>
-        <boxGeometry args={[1.64, ROOM_WALL_H, 0.14]} />
-      </mesh>
-      {/* Note: gap at X = 1.92..2.92 (P1 door to Warehouse) and X = 2.92..4.86 covered below */}
-      <mesh position={[3.89, Y_TOKO + ROOM_WALL_H * 0.5, GB]} material={partMat} castShadow>
-        <boxGeometry args={[1.94, ROOM_WALL_H, 0.14]} />
-      </mesh>
-      {/* Between Gerai/Office (G7) and Loading Bay (G8–G9) at X = G8, doorway P3 open at Z = 4.3..5.2 */}
-      <mesh position={[G8, Y_TOKO + ROOM_WALL_H * 0.5, 3.78]} material={partMat} castShadow>
-        <boxGeometry args={[0.14, ROOM_WALL_H, 1.06]} />
-      </mesh>
-      <mesh position={[G8, Y_TOKO + ROOM_WALL_H * 0.5, 5.85]} material={partMat} castShadow>
-        <boxGeometry args={[0.14, ROOM_WALL_H, 1.3]} />
-      </mesh>
-      {/* Between Office/Simpan Pinjam (G6–G7) and Gudang Depan (G7–G8) */}
-      <mesh position={[G7, Y_TOKO + ROOM_WALL_H * 0.5, 4.9]} material={partMat} castShadow>
-        <boxGeometry args={[0.12, ROOM_WALL_H, 3.2]} />
-      </mesh>
+      {/* Interior Partition Walls (instanced, exact doorway gaps left open for walking!) */}
+      <instancedMesh ref={partRef} args={[unitBox, partMat, instData.walls.length]} castShadow receiveShadow frustumCulled={false} />
 
-      {/* --- 1. GERAI / TOKO FURNISHINGS (Rak Display, Chiller, Kasir, Apotek, Simpan Pinjam) --- */}
-      <DisplayRack pos={[-1.8, Y_TOKO, 3.92]} length={5.6} seed={1} />
-      <DisplayRack pos={[-1.8, Y_TOKO, 5.18]} length={5.6} seed={4} />
+      {/* --- 1. GERAI / TOKO FURNISHINGS (Instanced Rak Display, Chiller, Kasir, Apotek, Simpan Pinjam) --- */}
+      <InstancedDisplayRacks />
       {/* Upright Drink Chiller / Kulkas along G2 */}
       <group position={[G2 + 0.36, Y_TOKO, 5.1]}>
         <mesh position={[0, 1.0, 0]} castShadow>
@@ -278,84 +366,20 @@ export const KopdesInterior: React.FC<{ lit: boolean }> = ({ lit }) => {
       <mesh position={[(G1 + G2) * 0.5, Y_WH + 1.25, GD]} material={meshMat}>
         <boxGeometry args={[G2 - G1, 2.5, 0.04]} />
       </mesh>
-      {/* Green LPG 3kg cylinders */}
-      {[-0.6, -1.1, -1.6].map((gz) => (
-        <React.Fragment key={`lpg-${gz}`}>
-          <mesh position={[-9.2, Y_WH + 0.24, gz]} castShadow>
-            <cylinderGeometry args={[0.17, 0.17, 0.44, 10]} />
-            <meshStandardMaterial color="#3c9a42" roughness={0.5} />
-          </mesh>
-          <mesh position={[-8.78, Y_WH + 0.24, gz]} castShadow>
-            <cylinderGeometry args={[0.17, 0.17, 0.44, 10]} />
-            <meshStandardMaterial color="#3c9a42" roughness={0.5} />
-          </mesh>
-        </React.Fragment>
-      ))}
-      {/* Blue 19L water gallon jugs */}
-      {[-2.3, -2.75].map((gz) => (
-        <React.Fragment key={`gal-${gz}`}>
-          <mesh position={[-9.2, Y_WH + 0.28, gz]} castShadow>
-            <cylinderGeometry args={[0.16, 0.17, 0.52, 10]} />
-            <meshStandardMaterial color="#2b82d9" roughness={0.25} metalness={0.1} />
-          </mesh>
-          <mesh position={[-8.78, Y_WH + 0.28, gz]} castShadow>
-            <cylinderGeometry args={[0.16, 0.17, 0.52, 10]} />
-            <meshStandardMaterial color="#2b82d9" roughness={0.25} metalness={0.1} />
-          </mesh>
-        </React.Fragment>
-      ))}
+      {/* Green LPG 3kg cylinders & blue 19L water gallon jugs (instanced) */}
+      <instancedMesh ref={lpgRef} args={[unitCyl, lpgMat, instData.lpgs.length]} castShadow frustumCulled={false} />
+      <instancedMesh ref={galRef} args={[unitCyl, galMat, instData.gals.length]} castShadow frustumCulled={false} />
 
       {/* --- 5. TWO TOILETS + WASTAFEL (NW corner Grid 1–2, D–E) --- */}
-      <mesh position={[G2, Y_TOILET + ROOM_WALL_H * 0.5, (GE + GD) * 0.5]} material={partMat} castShadow>
-        <boxGeometry args={[0.12, ROOM_WALL_H, GD - GE]} />
-      </mesh>
-      <mesh position={[(G1 + G2) * 0.5, Y_TOILET + ROOM_WALL_H * 0.5, -4.9]} material={partMat} castShadow>
-        <boxGeometry args={[G2 - G1, ROOM_WALL_H, 0.12]} />
-      </mesh>
       <mesh position={[(G1 + G2) * 0.5 - 0.55, Y_TOILET + 0.85, -3.9]} material={partMat}>
         <boxGeometry args={[0.6, 0.1, 0.45]} />
       </mesh>
       <Plaque label="TOILET" pos={[G2 + 0.08, Y_TOKO + 2.15, -4.9]} rotY={Math.PI / 2} bg="#475569" w={0.95} />
 
-      {/* --- 6. WAREHOUSE PALLETS, RICE SACKS & STEEL ROOF TRUSSES --- */}
-      {[
-        { x: -3.8, z: -4.2, color: "#e8dfc8", h: 0.95 },
-        { x: -1.2, z: -4.2, color: "#d6b78c", h: 1.15 },
-        { x: 1.6, z: -4.2, color: "#f0e8d5", h: 0.85 },
-        { x: 5.2, z: -4.0, color: "#c2925b", h: 1.25 },
-        { x: 7.8, z: -3.8, color: "#e8dfc8", h: 0.9 },
-        { x: -3.6, z: -1.0, color: "#c99a63", h: 0.8 },
-        { x: 1.8, z: -0.9, color: "#dfe5d6", h: 1.05 },
-      ].map((p, idx) => (
-        <group key={idx} position={[p.x, Y_WH, p.z]}>
-          {/* Wooden pallet */}
-          <mesh position={[0, 0.07, 0]}>
-            <boxGeometry args={[1.65, 0.14, 1.3]} />
-            <meshStandardMaterial color="#8a6239" roughness={0.9} />
-          </mesh>
-          {/* Stacked sacks/cartons */}
-          <mesh position={[-0.36, 0.14 + p.h * 0.5, 0]} castShadow>
-            <boxGeometry args={[0.72, p.h, 1.08]} />
-            <meshStandardMaterial color={p.color} roughness={0.86} />
-          </mesh>
-          <mesh position={[0.42, 0.14 + p.h * 0.36, 0]} castShadow>
-            <boxGeometry args={[0.68, p.h * 0.72, 1.02]} />
-            <meshStandardMaterial color="#d8c3a0" roughness={0.88} />
-          </mesh>
-        </group>
-      ))}
-
-      {/* Exposed steel roof truss chords spanning Z across warehouse */}
-      {[G2, G3, G4, G5, G6, G7, G8].map((gx) => (
-        <group key={`tr-${gx}`} position={[gx, Y_EAVES - 0.12, 0]}>
-          <mesh material={steelMat}>
-            <boxGeometry args={[0.14, 0.14, GA - GE - 0.3]} />
-          </mesh>
-          <mesh position={[0, 1.0, 0]} material={steelMat}>
-            <boxGeometry args={[0.12, 2.0, 0.12]} />
-          </mesh>
-        </group>
-      ))}
+      {/* --- 6. WAREHOUSE PALLETS, RICE SACKS & STEEL ROOF TRUSSES (instanced) --- */}
+      <instancedMesh ref={palletRef} args={[unitBox, palletMat, instData.pallets.length]} frustumCulled={false} />
+      <instancedMesh ref={sackRef} args={[unitBox, sackMat, instData.sacks.length]} castShadow frustumCulled={false} />
+      <instancedMesh ref={trussRef} args={[unitBox, steelMat, instData.trusses.length]} frustumCulled={false} />
 
       {/* Ceiling LED tube fixtures (emissive, only 2 real pointLights total for laptop performance!) */}
       {[-3.2, 1.5].map((lx) => (

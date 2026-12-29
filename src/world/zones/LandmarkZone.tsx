@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
-import * as THREE from "three";
 import { paverMaterial, roofTileMaterial, woodPlankMaterial } from "../../engine/materials/textures";
-import { LampPost } from "../../engine/scenes/StreetKit";
+import { FoodCart, LampPost } from "../../engine/scenes/StreetKit";
+import { TrashBin } from "../IndonesianProps";
 import { ProceduralMasjid } from "../models/Masjid";
 import { RukoRow, RukoSpec } from "../models/Ruko";
 import { CITY } from "../cityData";
@@ -207,6 +207,14 @@ export const LandmarkZone: React.FC<{
         nightMode={nightMode}
         duskMode={duskMode}
       />
+
+      {/* Street-food carts (gerobak kaki lima) & trash bins near activity hubs */}
+      <FoodCart pos={[-15.2, 0.08, 55.2]} rotY={-Math.PI * 0.5} />
+      <FoodCart pos={[14.2, 0.08, 38.8]} rotY={0} />
+      <TrashBin position={[35.9, 0.12, 39.8]} color="#2f6b47" />
+      <TrashBin position={[-5.3, 0.12, 60.2]} color="#2c5f8a" />
+      <TrashBin position={[-23.2, 0.12, 50.4]} color="#2f6b47" />
+      <TrashBin position={[-18.6, 0.12, 40.2]} color="#2f6b47" />
     </group>
   );
 };

@@ -9,6 +9,7 @@ import { LandmarkZone } from "./zones/LandmarkZone";
 import { RoadNetworkZone } from "./zones/RoadNetworkZone";
 import { KopdesZone } from "./zones/KopdesZone";
 import { ResidentialZone } from "./zones/ResidentialZone";
+import { SkylineZone } from "./zones/SkylineZone";
 
 export type { V3 };
 export { CITY };
@@ -99,17 +100,17 @@ export const RongawiCity: React.FC<RongawiCityProps> = ({
         porchLit={ambatuPorchLit}
       />
       <FutureHomeZone
-        tSec={tSec}
         active={activeZone === "future"}
         doorAngle={futureDoorAngle}
         nightMode={ambatuNightMode}
         porchLit={futurePorchLit}
       />
       <BundaranZone nightMode={ambatuNightMode} duskMode={duskMode} />
-      <RoadNetworkZone />
+      <RoadNetworkZone nightMode={ambatuNightMode} duskMode={duskMode} />
       <LandmarkZone nightMode={ambatuNightMode} duskMode={duskMode} />
       <KopdesZone doorsOpen={kopdesDoorsOpen} nightMode={ambatuNightMode} duskMode={duskMode} />
       <ResidentialZone nightMode={ambatuNightMode} duskMode={duskMode} />
+      <SkylineZone tSec={tSec} nightMode={ambatuNightMode} duskMode={duskMode} />
     </group>
   );
 };

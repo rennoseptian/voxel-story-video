@@ -580,7 +580,8 @@ export const Director: React.FC<{
   fps: number;
   words: Word[];
   debugCamera?: { pos: V3; target: V3 };
-}> = ({ block, fps, words, debugCamera }) => {
+  focusDistRef?: React.MutableRefObject<number>;
+}> = ({ block, fps, words, debugCamera, focusDistRef }) => {
   const frame = useCurrentFrame();
   const dur = Math.max(1, block.slotEndFrame - block.startFrame);
   const t = clamp01((frame - block.startFrame) / dur);
@@ -639,6 +640,13 @@ export const Director: React.FC<{
     camPos = clampClassroomCamera(camPos, obstacles);
   }
   camPos = [camPos[0] + 0.012 * Math.sin(tSec * 0.9), camPos[1] + 0.008 * Math.sin(tSec * 1.3 + 1), camPos[2]];
+  if (focusDistRef) {
+    focusDistRef.current = Math.hypot(
+      camPos[0] - camTarget[0],
+      camPos[1] - camTarget[1],
+      camPos[2] - camTarget[2],
+    );
+  }
 
   return (
     <>

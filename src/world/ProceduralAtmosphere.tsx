@@ -1,9 +1,10 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
 export type SkyMood = "morning" | "afternoon" | "night";
 
-const skyCache = new Map<SkyMood, THREE.CanvasTexture>();
+const skyCache = new Map<string, THREE.CanvasTexture>();
 
 function seededRand(seed: number) {
   let a = seed >>> 0;
@@ -18,10 +19,11 @@ function seededRand(seed: number) {
 
 /**
  * Cached 512x256 equirectangular sky gradient + procedural clouds / stars + sun/moon glow.
- * Generated once per mood on canvas -> near-zero GPU cost for low-end laptops.
+ * Generated once per mood and sun direction on canvas -> near-zero GPU cost for low-end laptops.
  */
-function getSkyTexture(mood: SkyMood): THREE.CanvasTexture {
-  if (skyCache.has(mood)) return skyCache.get(mood)!;
+function getSkyTexture(mood: SkyMood, sunElev: number, sunAzim: number): THREE.CanvasTexture {
+  const key = `${mood}:${sunElev}:${sunAzim}`;
+  if (skyCache.has(key)) return skyCache.get(key)!;
 
   const w = 512;
   const h = 256;
@@ -68,26 +70,29 @@ function getSkyTexture(mood: SkyMood): THREE.CanvasTexture {
     }
   }
 
-  // Sun / Moon atmospheric glow near horizon
-  const sunX = mood === "afternoon" ? w * 0.14 : mood === "morning" ? w * 0.28 : w * 0.65;
-  const sunY = mood === "afternoon" ? h * 0.44 : mood === "morning" ? h * 0.34 : h * 0.25;
+  // Sun / Moon atmospheric glow, placed to match the light direction on the mirrored dome below.
+  const sunX = ((((90 - sunAzim) / 360) % 1) + 1) % 1 * w;
+  const sunY = h * ((90 - sunElev) / 180);
   const glowR = mood === "afternoon" ? 78 : 54;
-  const sg = ctx.createRadialGradient(sunX, sunY, 3, sunX, sunY, glowR);
-  if (mood === "morning") {
-    sg.addColorStop(0, "rgba(255,250,230,0.95)");
-    sg.addColorStop(0.25, "rgba(255,242,205,0.45)");
-    sg.addColorStop(1, "rgba(255,242,205,0)");
-  } else if (mood === "afternoon") {
-    sg.addColorStop(0, "rgba(255,240,195,0.98)");
-    sg.addColorStop(0.3, "rgba(255,180,110,0.55)");
-    sg.addColorStop(1, "rgba(255,130,70,0)");
-  } else {
-    sg.addColorStop(0, "rgba(225,238,255,0.92)");
-    sg.addColorStop(0.22, "rgba(155,185,235,0.32)");
-    sg.addColorStop(1, "rgba(100,140,210,0)");
+  // Drawn three times so a glow near the left/right edge continues across the texture seam.
+  for (const x of [sunX - w, sunX, sunX + w]) {
+    const sg = ctx.createRadialGradient(x, sunY, 3, x, sunY, glowR);
+    if (mood === "morning") {
+      sg.addColorStop(0, "rgba(255,250,230,0.95)");
+      sg.addColorStop(0.25, "rgba(255,242,205,0.45)");
+      sg.addColorStop(1, "rgba(255,242,205,0)");
+    } else if (mood === "afternoon") {
+      sg.addColorStop(0, "rgba(255,240,195,0.98)");
+      sg.addColorStop(0.3, "rgba(255,180,110,0.55)");
+      sg.addColorStop(1, "rgba(255,130,70,0)");
+    } else {
+      sg.addColorStop(0, "rgba(225,238,255,0.92)");
+      sg.addColorStop(0.22, "rgba(155,185,235,0.32)");
+      sg.addColorStop(1, "rgba(100,140,210,0)");
+    }
+    ctx.fillStyle = sg;
+    ctx.fillRect(x - glowR, sunY - glowR, glowR * 2, glowR * 2);
   }
-  ctx.fillStyle = sg;
-  ctx.fillRect(sunX - glowR, sunY - glowR, glowR * 2, glowR * 2);
 
   // Soft layered clouds above horizon
   const cloudCount = mood === "night" ? 14 : 26;
@@ -123,17 +128,27 @@ function getSkyTexture(mood: SkyMood): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.mapping = THREE.EquirectangularReflectionMapping;
   tex.needsUpdate = true;
-  skyCache.set(mood, tex);
+  skyCache.set(key, tex);
   return tex;
 }
 
 /** Procedural sky dome wrapping the whole city. */
-export const ProceduralSkyDome: React.FC<{ mood: SkyMood }> = ({ mood }) => {
-  const tex = useMemo(() => getSkyTexture(mood), [mood]);
+export const ProceduralSkyDome: React.FC<{ mood: SkyMood; sunElev: number; sunAzim: number }> = ({
+  mood,
+  sunElev,
+  sunAzim,
+}) => {
+  const tex = useMemo(() => getSkyTexture(mood, sunElev, sunAzim), [mood, sunElev, sunAzim]);
+  const meshRef = useRef<THREE.Mesh>(null);
+  // The sky is infinitely far away: keep the dome centred on the camera so the glow stays on the sun.
+  useFrame(({ camera }) => {
+    meshRef.current?.position.copy(camera.position);
+  });
+  // Drawn first and without depth test, so distant hills are never hidden behind the dome.
   return (
-    <mesh position={[0, 0, 2]} scale={[-1, 1, 1]}>
+    <mesh ref={meshRef} scale={[-1, 1, 1]} renderOrder={-1000}>
       <sphereGeometry args={[260, 24, 16]} />
-      <meshBasicMaterial map={tex} side={THREE.BackSide} depthWrite={false} fog={false} />
+      <meshBasicMaterial map={tex} side={THREE.BackSide} depthWrite={false} depthTest={false} fog={false} />
     </mesh>
   );
 };

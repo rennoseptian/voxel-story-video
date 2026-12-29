@@ -1,6 +1,7 @@
 import { DESK_POSITIONS } from "../engine/scenes/RongawiClassroom";
 import { isNearRoadNetwork } from "./roadNetworkData";
 import { BLOK_EE_TREES, isInsideDistrictHouse } from "./districtData";
+import { isInSkylineLot } from "./skylineData";
 
 export type V3 = [number, number, number];
 export type InstanceSpec = { pos: V3; rotY: number; scale: number };
@@ -85,7 +86,86 @@ export const TREE_SPOTS: InstanceSpec[] = [
   { pos: [-15.5, 0, 62.5], rotY: 3.0, scale: 0.86 },
   // Narrow Blok EE green belt trees between Jl. Blok EE & Jl. Dalam Barat
   ...BLOK_EE_TREES,
+  { pos: [-32.0, 0, 27.5], rotY: 0.7, scale: 0.76 },
+  { pos: [-32.0, 0, 34.5], rotY: 2.3, scale: 0.74 },
+  { pos: [-32.0, 0, 53.0], rotY: 1.4, scale: 0.8 },
+  { pos: [-32.0, 0, 61.5], rotY: 2.8, scale: 0.76 },
+  { pos: [-32.0, 0, 70.0], rotY: 0.5, scale: 0.78 },
+  // Flanking schoolyard outer green strips (clear of fences & neighboring roads)
+  { pos: [-19.2, 0, -65.5], rotY: 0.6, scale: 0.74 },
+  { pos: [-19.2, 0, -57.5], rotY: 1.9, scale: 0.78 },
+  { pos: [-19.2, 0, -49.5], rotY: 2.6, scale: 0.74 },
+  { pos: [-19.2, 0, -44.2], rotY: 1.1, scale: 0.7 },
+  { pos: [18.8, 0, -65.0], rotY: 0.8, scale: 0.76 },
+  { pos: [18.8, 0, -52.5], rotY: 2.2, scale: 0.76 },
+  // Empty green block W2 north of Kopdes & Jl. Rongawi Barat
+  { pos: [-59.5, 0, 31.0], rotY: 0.4, scale: 0.86 },
+  { pos: [-53.0, 0, 29.8], rotY: 1.7, scale: 0.9 },
+  { pos: [-46.5, 0, 31.0], rotY: 2.9, scale: 0.84 },
+  { pos: [-59.5, 0, 37.2], rotY: 1.2, scale: 0.8 },
+  { pos: [-46.5, 0, 37.2], rotY: 2.5, scale: 0.82 },
+  // Behind Kopdes Merah Putih (south green strip)
+  { pos: [-59.5, 0, 72.4], rotY: 0.9, scale: 0.78 },
+  { pos: [-53.0, 0, 72.4], rotY: 2.1, scale: 0.82 },
+  { pos: [-46.5, 0, 72.4], rotY: 1.5, scale: 0.76 },
+  // South of Taman Rongawi & behind north of Ruko Timur
+  { pos: [-29.5, 0, 70.5], rotY: 0.3, scale: 0.84 },
+  { pos: [-23.0, 0, 71.8], rotY: 1.8, scale: 0.88 },
+  { pos: [-16.8, 0, 70.5], rotY: 2.7, scale: 0.82 },
+  { pos: [18.5, 0, 28.8], rotY: 1.0, scale: 0.76 },
+  { pos: [26.5, 0, 28.8], rotY: 2.4, scale: 0.78 },
+  { pos: [34.0, 0, 28.8], rotY: 0.6, scale: 0.74 },
   { pos: [0.0, 0, -69.5], rotY: 2.0, scale: 0.95 },
+];
+
+/** Instanced tropical shrub clusters softening empty corners around Taman, Masjid, Kopdes & W2. */
+export const SHRUB_SPOTS: InstanceSpec[] = [
+  // Taman Rongawi borders
+  { pos: [-28.2, 0.02, 54.5], rotY: 0.4, scale: 1.05 },
+  { pos: [-28.4, 0.02, 59.5], rotY: 1.9, scale: 0.95 },
+  { pos: [-25.0, 0.02, 64.2], rotY: 0.9, scale: 1.1 },
+  { pos: [-18.2, 0.02, 64.2], rotY: 2.5, scale: 1.0 },
+  { pos: [-26.2, 0.02, 50.8], rotY: 1.2, scale: 0.9 },
+  { pos: [-17.2, 0.02, 50.8], rotY: 2.8, scale: 0.92 },
+  // Masjid courtyard outer corners
+  { pos: [-29.8, 0.02, 39.2], rotY: 0.7, scale: 0.95 },
+  { pos: [-29.8, 0.02, 28.2], rotY: 2.1, scale: 1.0 },
+  { pos: [-13.2, 0.02, 28.2], rotY: 1.3, scale: 0.9 },
+  // South of Taman meadow hedges
+  { pos: [-26.5, 0.02, 69.2], rotY: 0.5, scale: 1.12 },
+  { pos: [-20.0, 0.02, 69.5], rotY: 1.8, scale: 1.05 },
+  { pos: [-15.8, 0.02, 72.2], rotY: 2.6, scale: 0.95 },
+  { pos: [-30.6, 0.02, 66.8], rotY: 0.9, scale: 1.0 },
+  // W2 green pocket north of Kopdes
+  { pos: [-61.5, 0.02, 34.0], rotY: 0.3, scale: 1.15 },
+  { pos: [-56.2, 0.02, 33.4], rotY: 1.5, scale: 1.08 },
+  { pos: [-50.0, 0.02, 33.6], rotY: 2.2, scale: 1.1 },
+  { pos: [-44.5, 0.02, 34.0], rotY: 0.8, scale: 1.0 },
+  { pos: [-56.8, 0.02, 39.2], rotY: 2.9, scale: 0.88 },
+  { pos: [-49.2, 0.02, 39.2], rotY: 1.1, scale: 0.88 },
+  // Behind Kopdes south edge
+  { pos: [-61.8, 0.02, 71.2], rotY: 0.6, scale: 0.95 },
+  { pos: [-56.2, 0.02, 71.2], rotY: 1.9, scale: 1.05 },
+  { pos: [-49.8, 0.02, 71.2], rotY: 2.7, scale: 1.0 },
+  { pos: [-44.2, 0.02, 71.2], rotY: 0.4, scale: 0.95 },
+  // Blok EE green belt accents
+  { pos: [-32.0, 0.02, -61.8], rotY: 0.8, scale: 0.95 },
+  { pos: [-32.0, 0.02, -53.2], rotY: 2.0, scale: 0.92 },
+  { pos: [-32.0, 0.02, -25.0], rotY: 1.3, scale: 0.96 },
+  { pos: [-32.0, 0.02, -16.0], rotY: 2.6, scale: 0.9 },
+  { pos: [-32.0, 0.02, -7.0], rotY: 0.4, scale: 0.98 },
+  { pos: [-32.0, 0.02, 2.0], rotY: 1.7, scale: 0.94 },
+  { pos: [-32.0, 0.02, 10.8], rotY: 2.9, scale: 0.92 },
+  { pos: [-32.0, 0.02, 31.0], rotY: 0.5, scale: 0.95 },
+  { pos: [-32.0, 0.02, 57.2], rotY: 1.6, scale: 1.0 },
+  { pos: [-32.0, 0.02, 65.8], rotY: 2.4, scale: 0.98 },
+  // Schoolyard flanking strips & behind Ruko Timur
+  { pos: [-19.2, 0.02, -61.5], rotY: 1.1, scale: 0.9 },
+  { pos: [-19.2, 0.02, -53.5], rotY: 2.3, scale: 0.92 },
+  { pos: [18.8, 0.02, -61.0], rotY: 0.7, scale: 0.92 },
+  { pos: [18.8, 0.02, -49.5], rotY: 1.9, scale: 0.9 },
+  { pos: [22.5, 0.02, 29.0], rotY: 0.4, scale: 0.92 },
+  { pos: [30.2, 0.02, 29.0], rotY: 2.1, scale: 0.94 },
 ];
 
 export const GRASS_SPOTS: InstanceSpec[] = [
@@ -143,6 +223,7 @@ function isBlockedForMeadow(
   if (x > -13.0 && x < -4.0 && z > 59.0 && z < 75.0) return true; // Ruko Selatan
   if (x > -63.4 && x < -42.6 && z > 49.0 && z < 68.6) return true; // Kopdes Merah Putih + parking lot
   if (isInsideDistrictHouse(x, z, 0.6)) return true; // 58 residential district houses
+  if (isInSkylineLot(x, z, 0.4)) return true; // Kav. NW & Kav. NE skyline plazas
   if (blocked.some((r) => x > r[0] && x < r[1] && z > r[2] && z < r[3])) return true;
   return false;
 }

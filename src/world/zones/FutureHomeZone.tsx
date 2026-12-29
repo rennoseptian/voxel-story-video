@@ -6,7 +6,6 @@ import { CITY } from "../cityData";
 
 /** Regular neighborhood modern house (previously Future Home) with reusable interior & hinged door. */
 export const FutureHomeZone: React.FC<{
-  tSec?: number;
   active: boolean;
   doorAngle: number;
   nightMode: boolean;
