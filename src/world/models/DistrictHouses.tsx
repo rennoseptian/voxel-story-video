@@ -41,6 +41,48 @@ function makeLimasRoofGeo(width: number, depth: number, height: number): THREE.B
 
 const PLINTH_H = 0.22;
 
+/** One window on a wall face: local centre on the wall plane + yaw of the outward normal. */
+type WindowSlot = { x: number; y: number; z: number; yaw: number; front: boolean };
+
+/** Front windows (NeighborhoodHouse style) plus one per side wall and two on the back, per floor. */
+function makeWindowSlots(type: HouseArchType): WindowSlot[] {
+  const { w, d } = HOUSE_TYPE_DIMS[type];
+  const hw = w * 0.5;
+  const hd = d * 0.5;
+  const front = (x: number, y: number): WindowSlot => ({ x, y, z: hd, yaw: 0, front: true });
+  const rear = (x: number, y: number, z: number, yaw: number): WindowSlot => ({ x, y, z, yaw, front: false });
+  const ground = PLINTH_H + 1.32;
+  const upper = PLINTH_H + 3.64;
+  const slots = [front(w * 0.1, ground), front(w * 0.34, ground)];
+  if (type === 2) slots.push(front(-w * 0.22, upper), front(w * 0.22, upper));
+  for (const y of type === 2 ? [ground, upper] : [ground]) {
+    slots.push(
+      rear(-hw, y, 0, -Math.PI / 2),
+      rear(hw, y, -d * 0.22, Math.PI / 2), // shifted back to clear the AC unit
+      rear(-w * 0.24, y, -hd, Math.PI),
+      rear(w * 0.24, y, -hd, Math.PI),
+    );
+  }
+  return slots;
+}
+
+/** Writes the local-space window slot (pushed `off` out of the wall) into the house's world matrix. */
+function placeOnWall(obj: THREE.Object3D, h: DistrictHouseSpec, slot: WindowSlot, off: number): THREE.Matrix4 {
+  const lx = slot.x + Math.sin(slot.yaw) * off;
+  const lz = slot.z + Math.cos(slot.yaw) * off;
+  const c = Math.cos(h.rotY);
+  const sn = Math.sin(h.rotY);
+  obj.position.set(
+    h.pos[0] + (lx * c + lz * sn) * h.scale,
+    h.pos[1] + slot.y * h.scale,
+    h.pos[2] + (-lx * sn + lz * c) * h.scale,
+  );
+  obj.rotation.set(0, h.rotY + slot.yaw, 0);
+  obj.scale.setScalar(h.scale);
+  obj.updateMatrix();
+  return obj.matrix;
+}
+
 const HouseTypeBatch: React.FC<{
   type: HouseArchType;
   houses: DistrictHouseSpec[];
@@ -80,22 +122,7 @@ const HouseTypeBatch: React.FC<{
   const frontZ = dims.d * 0.5;
   const doorX = -dims.w * 0.25;
 
-  // Front windows match NeighborhoodHouse style (2 crisp framed windows on ground floor, 2 upper on type 2)
-  const windowOffsets = useMemo<[number, number][]>(
-    () =>
-      type === 2
-        ? [
-            [dims.w * 0.1, PLINTH_H + 1.32],
-            [dims.w * 0.34, PLINTH_H + 1.32],
-            [-dims.w * 0.22, PLINTH_H + 3.64],
-            [dims.w * 0.22, PLINTH_H + 3.64],
-          ]
-        : [
-            [dims.w * 0.1, PLINTH_H + 1.32],
-            [dims.w * 0.34, PLINTH_H + 1.32],
-          ],
-    [type, dims.w],
-  );
+  const windowSlots = useMemo(() => makeWindowSlots(type), [type]);
 
   // Geometries
   const wallGeo = useMemo(() => new THREE.BoxGeometry(dims.w, dims.wallH, dims.d), [dims]);
@@ -180,17 +207,6 @@ const HouseTypeBatch: React.FC<{
     }
   }, [nightMode, duskMode, winLitMat, lampMat]);
 
-  // Split windows into lit vs unlit batches so dusk/night glows warmly without any pointLight
-  const { litHouses, darkHouses } = useMemo(() => {
-    const lit: DistrictHouseSpec[] = [];
-    const dark: DistrictHouseSpec[] = [];
-    for (const h of houses) {
-      if (nightMode || (duskMode && h.litAtDusk)) lit.push(h);
-      else dark.push(h);
-    }
-    return { litHouses: lit, darkHouses: dark };
-  }, [houses, nightMode, duskMode]);
-
   useEffect(() => {
     const child = new THREE.Object3D();
     const wallCol = new THREE.Color();
@@ -271,11 +287,11 @@ const HouseTypeBatch: React.FC<{
       }
 
       // Window frames + cross mullions on every window
-      windowOffsets.forEach(([wx, wy], wi) => {
-        const idx = i * windowOffsets.length + wi;
-        winFrameRef.current?.setMatrixAt(idx, makeMat4(h, wx, wy, frontZ + 0.025));
-        winMullHRef.current?.setMatrixAt(idx, makeMat4(h, wx, wy, frontZ + 0.07));
-        winMullVRef.current?.setMatrixAt(idx, makeMat4(h, wx, wy, frontZ + 0.07));
+      windowSlots.forEach((slot, wi) => {
+        const idx = i * windowSlots.length + wi;
+        winFrameRef.current?.setMatrixAt(idx, placeOnWall(child, h, slot, 0.025));
+        winMullHRef.current?.setMatrixAt(idx, placeOnWall(child, h, slot, 0.07));
+        winMullVRef.current?.setMatrixAt(idx, placeOnWall(child, h, slot, 0.07));
       });
     });
 
@@ -309,40 +325,35 @@ const HouseTypeBatch: React.FC<{
       flush(balconyRef);
       flush(railRef);
     }
-  }, [houses, dims, type, canopyY, doorX, frontZ, pillarH, windowOffsets]);
+  }, [houses, dims, type, canopyY, doorX, frontZ, pillarH, windowSlots]);
 
-  // Populate lit & dark window glass panes
+  // Split glass into lit vs dark so dusk/night glows without any pointLight.
+  // At night every front window is lit; side/back windows only in `litAtDusk` houses, for variety.
   useEffect(() => {
-    const placeGlass = (ref: React.RefObject<THREE.InstancedMesh>, list: DistrictHouseSpec[]) => {
-      const mesh = ref.current;
-      if (!mesh) return;
-      const obj = new THREE.Object3D();
-      let idx = 0;
-      for (const h of list) {
-        const c = Math.cos(h.rotY);
-        const sn = Math.sin(h.rotY);
-        const lz = frontZ + 0.055;
-        for (const [lx, ly] of windowOffsets) {
-          obj.position.set(
-            h.pos[0] + (lx * c + lz * sn) * h.scale,
-            h.pos[1] + ly * h.scale,
-            h.pos[2] + (-lx * sn + lz * c) * h.scale,
-          );
-          obj.rotation.set(0, h.rotY, 0, "YXZ");
-          obj.scale.setScalar(h.scale);
-          obj.updateMatrix();
-          mesh.setMatrixAt(idx++, obj.matrix);
-        }
+    const lit = winLitRef.current;
+    const dark = winDarkRef.current;
+    if (!lit || !dark) return;
+    const obj = new THREE.Object3D();
+    let litCount = 0;
+    let darkCount = 0;
+    for (const h of houses) {
+      for (const slot of windowSlots) {
+        const on = slot.front
+          ? nightMode || (duskMode && h.litAtDusk)
+          : (nightMode || duskMode) && h.litAtDusk;
+        const matrix = placeOnWall(obj, h, slot, 0.055);
+        if (on) lit.setMatrixAt(litCount++, matrix);
+        else dark.setMatrixAt(darkCount++, matrix);
       }
-      mesh.count = idx;
-      mesh.instanceMatrix.needsUpdate = true;
-    };
-    placeGlass(winLitRef, litHouses);
-    placeGlass(winDarkRef, darkHouses);
-  }, [litHouses, darkHouses, frontZ, windowOffsets]);
+    }
+    lit.count = litCount;
+    dark.count = darkCount;
+    lit.instanceMatrix.needsUpdate = true;
+    dark.instanceMatrix.needsUpdate = true;
+  }, [houses, nightMode, duskMode, windowSlots]);
 
   if (houses.length === 0) return null;
-  const winTotal = houses.length * windowOffsets.length;
+  const winTotal = houses.length * windowSlots.length;
 
   return (
     <group>
@@ -376,13 +387,11 @@ const HouseTypeBatch: React.FC<{
       <instancedMesh
         ref={winLitRef}
         args={[winGlassGeo, winLitMat, winTotal]}
-        visible={litHouses.length > 0}
         frustumCulled={false}
       />
       <instancedMesh
         ref={winDarkRef}
         args={[winGlassGeo, winDarkMat, winTotal]}
-        visible={darkHouses.length > 0}
         frustumCulled={false}
       />
     </group>
