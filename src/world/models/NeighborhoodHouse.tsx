@@ -320,13 +320,18 @@ export const InstancedSariHouses: React.FC<{
   const winGlassMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: nightMode ? "#ffdfad" : "#c8dceb",
-        emissive: nightMode ? "#ffb347" : "#ffcf8c",
-        emissiveIntensity: nightMode ? 1.15 : 0.14,
+        color: "#c8dceb",
+        emissive: "#ffcf8c",
+        emissiveIntensity: 0.14,
         roughness: 0.3,
       }),
-    [nightMode],
+    [],
   );
+  useEffect(() => {
+    winGlassMat.color.set(nightMode ? "#ffdfad" : "#c8dceb");
+    winGlassMat.emissive.set(nightMode ? "#ffb347" : "#ffcf8c");
+    winGlassMat.emissiveIntensity = nightMode ? 1.15 : 0.14;
+  }, [winGlassMat, nightMode]);
 
   // Build static matrix batches once
   const data = useMemo(() => {

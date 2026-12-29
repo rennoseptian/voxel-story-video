@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { paverMaterial } from "../../engine/materials/textures";
 import {
@@ -59,7 +60,8 @@ export const SkylineBuildings: React.FC<{
   nightMode: boolean;
   duskMode: boolean;
   tSec: number;
-}> = ({ buildings, nightMode, duskMode, tSec }) => {
+  timeRef?: React.MutableRefObject<number>;
+}> = ({ buildings, nightMode, duskMode, tSec, timeRef }) => {
   const towerRef = useRef<THREE.InstancedMesh>(null);
   const podiumRef = useRef<THREE.InstancedMesh>(null);
   const canopyRef = useRef<THREE.InstancedMesh>(null);
@@ -91,49 +93,57 @@ export const SkylineBuildings: React.FC<{
   const metalMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#76808a", roughness: 0.48, metalness: 0.6 }), []);
 
   const litAny = nightMode || duskMode;
+  // Keep material identities stable so R3F never recreates instancedMesh buffers at [0,0,0].
   const winDarkMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: nightMode ? "#1b2838" : duskMode ? "#3b495c" : "#3a546b",
-        roughness: 0.24,
-        metalness: 0.35,
-      }),
-    [nightMode, duskMode],
+    () => new THREE.MeshStandardMaterial({ color: "#3a546b", roughness: 0.24, metalness: 0.35 }),
+    [],
   );
   const winWarmMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
         color: "#ffebb8",
         emissive: "#ffb85c",
-        emissiveIntensity: nightMode ? 1.45 : duskMode ? 1.05 : 0,
+        emissiveIntensity: 0,
         roughness: 0.28,
-        toneMapped: !litAny,
       }),
-    [nightMode, duskMode, litAny],
+    [],
   );
   const winCoolMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
         color: "#dff0ff",
         emissive: "#8ec5f5",
-        emissiveIntensity: nightMode ? 1.15 : duskMode ? 0.65 : 0,
+        emissiveIntensity: 0,
         roughness: 0.28,
-        toneMapped: !litAny,
       }),
-    [nightMode, duskMode, litAny],
+    [],
   );
   const lobbyMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: litAny ? "#ffe4ad" : "#2f4352",
-        emissive: litAny ? "#ffbb66" : "#000000",
-        emissiveIntensity: nightMode ? 1.35 : duskMode ? 0.85 : 0,
+        color: "#2f4352",
+        emissive: "#000000",
+        emissiveIntensity: 0,
         roughness: 0.22,
         metalness: 0.25,
-        toneMapped: !litAny,
       }),
-    [nightMode, duskMode, litAny],
+    [],
   );
+  useEffect(() => {
+    const nextToneMapped = !litAny;
+    winDarkMat.color.set(nightMode ? "#1b2838" : duskMode ? "#3b495c" : "#3a546b");
+    winWarmMat.emissiveIntensity = nightMode ? 1.45 : duskMode ? 1.05 : 0;
+    winCoolMat.emissiveIntensity = nightMode ? 1.15 : duskMode ? 0.65 : 0;
+    lobbyMat.color.set(litAny ? "#ffe4ad" : "#2f4352");
+    lobbyMat.emissive.set(litAny ? "#ffbb66" : "#000000");
+    lobbyMat.emissiveIntensity = nightMode ? 1.35 : duskMode ? 0.85 : 0;
+    for (const mat of [winWarmMat, winCoolMat, lobbyMat]) {
+      if (mat.toneMapped !== nextToneMapped) {
+        mat.toneMapped = nextToneMapped;
+        mat.needsUpdate = true;
+      }
+    }
+  }, [nightMode, duskMode, litAny, winDarkMat, winWarmMat, winCoolMat, lobbyMat]);
 
   // Build static architectural arrays once
   const data = useMemo(() => {
@@ -345,6 +355,27 @@ export const SkylineBuildings: React.FC<{
 
   const maxWins = Math.max(1, data.windows.length);
   const beaconPulse = Math.sin(tSec * 2.2) > 0.2 ? 2.4 : 0.3;
+  const beaconMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: "#ff5555",
+        emissive: "#ff2a2a",
+        emissiveIntensity: nightMode ? beaconPulse : duskMode ? beaconPulse * 0.7 : 0.3,
+        toneMapped: !litAny,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [nightMode, duskMode, litAny],
+  );
+  useEffect(() => {
+    if (!timeRef) {
+      beaconMat.emissiveIntensity = nightMode ? beaconPulse : duskMode ? beaconPulse * 0.7 : 0.3;
+    }
+  }, [beaconMat, nightMode, duskMode, beaconPulse, timeRef]);
+  useFrame(() => {
+    if (!timeRef) return;
+    const pulse = Math.sin(timeRef.current * 2.2) > 0.2 ? 2.4 : 0.3;
+    beaconMat.emissiveIntensity = nightMode ? pulse : duskMode ? pulse * 0.7 : 0.3;
+  });
 
   return (
     <group>
@@ -377,14 +408,8 @@ export const SkylineBuildings: React.FC<{
 
       {/* Pulsing red aviation warning beacons atop the tallest NW & NE towers (zero pointLights) */}
       {data.beacons.map(([x, y, z], i) => (
-        <mesh key={i} position={[x, y, z]}>
+        <mesh key={i} position={[x, y, z]} material={beaconMat}>
           <sphereGeometry args={[0.24, 8, 6]} />
-          <meshStandardMaterial
-            color="#ff5555"
-            emissive="#ff2a2a"
-            emissiveIntensity={nightMode ? beaconPulse : duskMode ? beaconPulse * 0.7 : 0.3}
-            toneMapped={!litAny}
-          />
         </mesh>
       ))}
     </group>

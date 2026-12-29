@@ -95,18 +95,22 @@ const NetworkStreetLamps: React.FC<{ nightMode: boolean; duskMode: boolean }> = 
   const poolGeo = useMemo(() => new THREE.PlaneGeometry(6.8, 6.8), []);
 
   const poleMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#52565c", roughness: 0.62, metalness: 0.45 }), []);
-  const lit = nightMode || duskMode;
+  // Keep material identity stable so R3F never recreates headRef with identity matrices at [0,0,0].
   const headMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: lit ? "#fff2cc" : "#dcd8cc",
-        emissive: lit ? "#ffd180" : "#000000",
-        emissiveIntensity: nightMode ? 2.1 : duskMode ? 0.85 : 0,
-        roughness: 0.25,
-        toneMapped: !lit,
-      }),
-    [lit, nightMode, duskMode],
+    () => new THREE.MeshStandardMaterial({ color: "#dcd8cc", roughness: 0.25 }),
+    [],
   );
+  useEffect(() => {
+    const lit = nightMode || duskMode;
+    headMat.color.set(lit ? "#fff2cc" : "#dcd8cc");
+    headMat.emissive.set(lit ? "#ffd180" : "#000000");
+    headMat.emissiveIntensity = nightMode ? 2.1 : duskMode ? 0.85 : 0;
+    const nextToneMapped = !lit;
+    if (headMat.toneMapped !== nextToneMapped) {
+      headMat.toneMapped = nextToneMapped;
+      headMat.needsUpdate = true;
+    }
+  }, [headMat, nightMode, duskMode]);
   const poolMat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({

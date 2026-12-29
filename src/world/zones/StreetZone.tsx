@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import {
   asphaltMaterial,
@@ -250,8 +251,58 @@ const StreetMarkingsAndBumps: React.FC = () => {
   );
 };
 
+const ALL_GRASS_SPOTS = [...GRASS_SPOTS, ...GRASS_SCATTER];
+
+const TRAFFIC_SPAN = 66;
+const wrapTrafficZ = (z0: number, v: number, curT: number) => {
+  const raw = (z0 + curT * v) % TRAFFIC_SPAN;
+  return raw < -44 ? raw + TRAFFIC_SPAN : raw > 22 ? raw - TRAFFIC_SPAN : raw;
+};
+const TRAFFIC_LANES = [
+  { x: 1.45, z0: -25, v: 3.6, rotY: Math.PI, variant: 0 },
+  { x: 1.45, z0: -48, v: 3.6, rotY: Math.PI, variant: 1 },
+  { x: -1.45, z0: -12, v: -3.4, rotY: 0, variant: 2 },
+  { x: -1.45, z0: -36, v: -3.4, rotY: 0, variant: 3 },
+];
+
+/** Traffic cars updated directly via group refs in useFrame when timeRef is given (60 fps, 0 re-renders). */
+const TrafficCars: React.FC<{ tSec: number; timeRef?: React.MutableRefObject<number> }> = ({
+  tSec,
+  timeRef,
+}) => {
+  const refs = useRef<(THREE.Group | null)[]>([]);
+  useFrame(() => {
+    if (!timeRef) return;
+    const curT = timeRef.current;
+    for (let i = 0; i < TRAFFIC_LANES.length; i++) {
+      const g = refs.current[i];
+      if (!g) continue;
+      const lane = TRAFFIC_LANES[i];
+      g.position.z = wrapTrafficZ(lane.z0, lane.v, curT);
+    }
+  });
+  const initT = timeRef ? timeRef.current : tSec;
+  return (
+    <group>
+      {TRAFFIC_LANES.map((c, idx) => (
+        <group
+          key={idx}
+          ref={(el) => {
+            refs.current[idx] = el;
+          }}
+          position={[c.x, 0.02, wrapTrafficZ(c.z0, c.v, initT)]}
+          rotation={[0, c.rotY, 0]}
+        >
+          <ProceduralCar position={[0, 0, 0]} rotationY={0} variant={c.variant} />
+        </group>
+      ))}
+    </group>
+  );
+};
+
 export const StreetZone: React.FC<{
   tSec: number;
+  timeRef?: React.MutableRefObject<number>;
   traffic: boolean;
   nightMode: boolean;
   duskMode: boolean;
@@ -259,8 +310,9 @@ export const StreetZone: React.FC<{
   sariGlow: number;
   sariSilhouettes: boolean;
   windowSilhouettes: boolean;
-}> = ({
+}> = React.memo(({
   tSec,
+  timeRef,
   traffic,
   nightMode,
   duskMode,
@@ -301,18 +353,17 @@ export const StreetZone: React.FC<{
     return m;
   }, []);
 
-  // Cars strictly inside Main Street asphalt lanes (X = +-1.45, Y = 0.02)
-  const span = 66;
-  const wrapZ = (z0: number, v: number) => {
-    const raw = (z0 + tSec * v) % span;
-    return raw < -44 ? raw + span : raw > 22 ? raw - span : raw;
-  };
-  const cars = [
-    { x: 1.45, z: wrapZ(-25, 3.6), rotY: Math.PI, variant: 0 },
-    { x: 1.45, z: wrapZ(-48, 3.6), rotY: Math.PI, variant: 1 },
-    { x: -1.45, z: wrapZ(-12, -3.4), rotY: 0, variant: 2 },
-    { x: -1.45, z: wrapZ(-36, -3.4), rotY: 0, variant: 3 },
-  ];
+  const sariHouses = useMemo(
+    () =>
+      SARI_HOUSE_SPOTS.map((h, i) => {
+        const porchLit = nightMode || (duskMode && isDuskLampOn(i, duskSeed));
+        const castLight =
+          (nightMode && (i === 1 || i === 5 || i === 7)) ||
+          (duskMode && porchLit && (i === 1 || i === 5 || i === 6));
+        return { pos: h.pos, rotY: h.rotY, scale: h.scale, variant: i, porchLit, castLight };
+      }),
+    [nightMode, duskMode, duskSeed],
+  );
 
   return (
     <group>
@@ -364,16 +415,7 @@ export const StreetZone: React.FC<{
       </mesh>
 
       {/* Procedural neighborhood houses (instanced -> ~18 draw calls for all 9 houses!) */}
-      <InstancedSariHouses
-        nightMode={nightMode}
-        houses={SARI_HOUSE_SPOTS.map((h, i) => {
-          const porchLit = nightMode || (duskMode && isDuskLampOn(i, duskSeed));
-          const castLight =
-            (nightMode && (i === 1 || i === 5 || i === 7)) ||
-            (duskMode && porchLit && (i === 1 || i === 5 || i === 6));
-          return { pos: h.pos, rotY: h.rotY, scale: h.scale, variant: i, porchLit, castLight };
-        })}
-      />
+      <InstancedSariHouses nightMode={nightMode} houses={sariHouses} />
 
       {/* Sari's Front Window + Tense Parent Silhouettes */}
       <HouseWindowSilhouettes
@@ -400,18 +442,15 @@ export const StreetZone: React.FC<{
       )}
 
       {/* Lightweight instanced procedural Trees, Shrubs, Lush Grass Tufts & Wildflowers */}
-      <ProceduralTrees instances={TREE_SPOTS} tSec={tSec} swayAmp={0.025} />
+      <ProceduralTrees instances={TREE_SPOTS} tSec={tSec} timeRef={timeRef} swayAmp={0.025} />
       <ProceduralShrubs instances={SHRUB_SPOTS} />
-      <ProceduralGrass instances={[...GRASS_SPOTS, ...GRASS_SCATTER]} />
+      <ProceduralGrass instances={ALL_GRASS_SPOTS} />
       <ProceduralFlowers instances={FLOWER_SPOTS} />
 
       {/* Upright Procedural Traffic on Main Street Lanes Only */}
-      {traffic &&
-        cars.map((c, idx) => (
-          <ProceduralCar key={idx} position={[c.x, 0.02, c.z]} rotationY={c.rotY} variant={c.variant} />
-        ))}
+      {traffic && <TrafficCars tSec={tSec} timeRef={timeRef} />}
 
-      <FallingLeaves t={tSec} box={{ x: [-8, 8], y: [0.5, 4.8], z: [-36, 16] }} count={22} />
+      <FallingLeaves t={tSec} timeRef={timeRef} box={{ x: [-8, 8], y: [0.5, 4.8], z: [-36, 16] }} count={22} />
     </group>
   );
-};
+});

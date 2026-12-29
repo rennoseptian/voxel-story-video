@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import {
   brickMaterial,
@@ -67,13 +68,15 @@ const InstancedStudentDesks: React.FC<{ oakMat: THREE.Material; metalMat: THREE.
 /** Classroom interior props, schoolyard court, flagpole, canteen & perimeter fences at CITY.school */
 export const SchoolZone: React.FC<{
   tSec: number;
+  timeRef?: React.MutableRefObject<number>;
   lightsOn: boolean;
   whiteboardMode: "normal" | "avg90" | "avg41" | "exambro";
   clockMinute: number;
   showCheatNoteOnDesk: boolean;
   alarmFlash: number;
   doorAngle: number;
-}> = ({ tSec, lightsOn, whiteboardMode, clockMinute, showCheatNoteOnDesk, alarmFlash, doorAngle }) => {
+}> = React.memo(({ tSec, timeRef, lightsOn, whiteboardMode, clockMinute, showCheatNoteOnDesk, alarmFlash, doorAngle }) => {
+  const flagRef = useRef<THREE.Group>(null);
   const mats = useMemo(
     () => ({
       oak: MATS.deskOak(),
@@ -93,7 +96,12 @@ export const SchoolZone: React.FC<{
     [],
   );
   const whiteboardMat = useMemo(() => getWhiteboardMaterial(whiteboardMode), [whiteboardMode]);
-  const flagWave = Math.sin(tSec * 4.5) * 0.08;
+  const flagWave = Math.sin((timeRef ? timeRef.current : tSec) * 4.5) * 0.08;
+  useFrame(() => {
+    if (timeRef && flagRef.current) {
+      flagRef.current.rotation.y = Math.sin(timeRef.current * 4.5) * 0.08;
+    }
+  });
 
   return (
     <group position={CITY.school.pos} rotation={[0, CITY.school.rotY, 0]}>
@@ -221,7 +229,7 @@ export const SchoolZone: React.FC<{
         <mesh position={[0, 3.1, 0]} material={mats.frame} castShadow>
           <cylinderGeometry args={[0.045, 0.06, 5.8, 10]} />
         </mesh>
-        <group position={[0.58, 5.55, 0]} rotation={[0, flagWave, 0]}>
+        <group ref={flagRef} position={[0.58, 5.55, 0]} rotation={[0, flagWave, 0]}>
           <mesh position={[0, 0.18, 0]}>
             <boxGeometry args={[1.1, 0.36, 0.02]} />
             <meshStandardMaterial color="#cf2323" roughness={0.8} />
@@ -308,4 +316,4 @@ export const SchoolZone: React.FC<{
       </mesh>
     </group>
   );
-};
+});

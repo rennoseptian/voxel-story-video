@@ -16,6 +16,8 @@ export { CITY };
 
 export type RongawiCityProps = {
   tSec: number;
+  /** Optional real-time clock ref for zero-re-render 60 fps updates in Explorer. Remotion uses tSec. */
+  timeRef?: React.MutableRefObject<number>;
   activeZone?: "street" | "school" | "ambatu" | "future";
   traffic?: boolean;
   whiteboardMode?: "normal" | "avg90" | "avg41" | "exambro";
@@ -43,8 +45,9 @@ export type RongawiCityProps = {
  * Persistent unified 3D city "Kota Rongawi".
  * Orchestrates modular zones: StreetZone, SchoolZone, AmbatuZone, and FutureHomeZone.
  */
-export const RongawiCity: React.FC<RongawiCityProps> = ({
+export const RongawiCity: React.FC<RongawiCityProps> = React.memo(({
   tSec,
+  timeRef,
   activeZone = "street",
   traffic = true,
   whiteboardMode = "normal",
@@ -72,6 +75,7 @@ export const RongawiCity: React.FC<RongawiCityProps> = ({
     <group>
       <StreetZone
         tSec={tSec}
+        timeRef={timeRef}
         traffic={traffic}
         nightMode={ambatuNightMode}
         duskMode={duskMode}
@@ -82,6 +86,7 @@ export const RongawiCity: React.FC<RongawiCityProps> = ({
       />
       <SchoolZone
         tSec={tSec}
+        timeRef={timeRef}
         lightsOn={activeZone === "school"}
         whiteboardMode={whiteboardMode}
         clockMinute={clockMinute}
@@ -91,6 +96,7 @@ export const RongawiCity: React.FC<RongawiCityProps> = ({
       />
       <AmbatuZone
         tSec={tSec}
+        timeRef={timeRef}
         active={activeZone === "ambatu"}
         doorAngle={ambatuDoorAngle}
         flicker={ambatuFlicker}
@@ -110,7 +116,7 @@ export const RongawiCity: React.FC<RongawiCityProps> = ({
       <LandmarkZone nightMode={ambatuNightMode} duskMode={duskMode} />
       <KopdesZone doorsOpen={kopdesDoorsOpen} nightMode={ambatuNightMode} duskMode={duskMode} />
       <ResidentialZone nightMode={ambatuNightMode} duskMode={duskMode} />
-      <SkylineZone tSec={tSec} nightMode={ambatuNightMode} duskMode={duskMode} />
+      <SkylineZone tSec={tSec} timeRef={timeRef} nightMode={ambatuNightMode} duskMode={duskMode} />
     </group>
   );
-};
+});

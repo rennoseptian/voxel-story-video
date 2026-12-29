@@ -3,15 +3,16 @@ import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { brickMaterial, plasterMaterial } from "../engine/materials/textures";
 
-/** Deterministic floating dust motes driven purely by tSec. */
+/** Deterministic floating dust motes driven by timeRef (60 fps Explorer) or tSec (Remotion). */
 export const DustMotes: React.FC<{
   tSec: number;
+  timeRef?: React.MutableRefObject<number>;
   center?: [number, number, number];
   spread?: [number, number, number];
   count?: number;
   color?: string;
   opacity?: number;
-}> = ({ tSec, center = [0, 1.5, 0], spread = [4, 2.5, 4], count = 28, color = "#ffe8c2", opacity = 0.45 }) => {
+}> = ({ tSec, timeRef, center = [0, 1.5, 0], spread = [4, 2.5, 4], count = 28, color = "#ffe8c2", opacity = 0.45 }) => {
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const seeds = useMemo(
@@ -30,12 +31,13 @@ export const DustMotes: React.FC<{
   useFrame(() => {
     const m = meshRef.current;
     if (!m) return;
+    const curT = timeRef ? timeRef.current : tSec;
     for (let i = 0; i < seeds.length; i++) {
       const s = seeds[i];
       dummy.position.set(
-        center[0] + s.x * spread[0] + Math.sin(tSec * s.speed + s.phase) * 0.14,
-        center[1] + s.y * spread[1] + Math.cos(tSec * s.speed * 0.8 + s.phase) * 0.1,
-        center[2] + s.z * spread[2] + Math.sin(tSec * s.speed * 0.6 + s.phase) * 0.12,
+        center[0] + s.x * spread[0] + Math.sin(curT * s.speed + s.phase) * 0.14,
+        center[1] + s.y * spread[1] + Math.cos(curT * s.speed * 0.8 + s.phase) * 0.1,
+        center[2] + s.z * spread[2] + Math.sin(curT * s.speed * 0.6 + s.phase) * 0.12,
       );
       dummy.scale.setScalar(s.scale);
       dummy.updateMatrix();

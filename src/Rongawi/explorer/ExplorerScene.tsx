@@ -53,6 +53,67 @@ const directionFrom = (elevDeg: number, azimDeg: number) =>
     THREE.MathUtils.degToRad(azimDeg),
   );
 
+/** Isolated player avatar: body transform updates at full 60 fps via ref; limb swing ticks only while moving. */
+const PlayerAvatar: React.FC<{
+  playableChar: CharacterId;
+  shirtless: boolean;
+  playerPosRef: React.MutableRefObject<THREE.Vector3>;
+  playerYawRef: React.MutableRefObject<number>;
+  moveSpeedRef: React.MutableRefObject<number>;
+  timeRef: React.MutableRefObject<number>;
+}> = React.memo(({ playableChar, shirtless, playerPosRef, playerYawRef, moveSpeedRef, timeRef }) => {
+  const groupRef = useRef<THREE.Group>(null);
+  const lastLimbTickRef = useRef(0);
+  const wasMovingRef = useRef(false);
+  const [animState, setAnimState] = useState<{ t: number; walk: number; walkSpeed: number }>({
+    t: 0,
+    walk: 0,
+    walkSpeed: 1,
+  });
+
+  useFrame(() => {
+    if (groupRef.current) {
+      groupRef.current.position.copy(playerPosRef.current);
+      groupRef.current.rotation.y = playerYawRef.current;
+    }
+    const speed = moveSpeedRef.current;
+    const moving = speed > 0.1;
+    if (moving) {
+      wasMovingRef.current = true;
+      if (timeRef.current - lastLimbTickRef.current >= 0.033) {
+        lastLimbTickRef.current = timeRef.current;
+        const g = gait(speed, 0.85, 1.0);
+        setAnimState({ t: timeRef.current, walk: g.walk, walkSpeed: g.walkSpeed });
+      }
+    } else if (wasMovingRef.current) {
+      wasMovingRef.current = false;
+      setAnimState({ t: timeRef.current, walk: 0, walkSpeed: 1 });
+    }
+  });
+
+  return (
+    <group
+      ref={groupRef}
+      position={[playerPosRef.current.x, playerPosRef.current.y, playerPosRef.current.z]}
+      rotation={[0, playerYawRef.current, 0]}
+    >
+      <BlockyCharacter
+        character={playableChar}
+        position={[0, 0, 0]}
+        rotationY={0}
+        expression="neutral"
+        shirtless={playableChar === "ambatu" && shirtless}
+        anim={{
+          t: animState.t,
+          seed: 42,
+          walk: animState.walk,
+          walkSpeed: animState.walkSpeed,
+        }}
+      />
+    </group>
+  );
+});
+
 export const ExplorerScene: React.FC<ExplorerSceneProps> = ({
   cameraMode,
   quality,
@@ -87,17 +148,10 @@ export const ExplorerScene: React.FC<ExplorerSceneProps> = ({
   const lastMouseRef = useRef({ x: 0, y: 0 });
   const moveSpeedRef = useRef(0);
 
-  const [tSec, setTSec] = useState(0);
-  const [playerRender, setPlayerRender] = useState<{
-    pos: V3;
-    yaw: number;
-    speed: number;
-  }>({ pos: [3.2, 0.12, -10], yaw: Math.PI, speed: 0 });
-
   const sunRef = useRef<THREE.DirectionalLight>(null);
-  const tAccumRef = useRef(0);
-  const lastUiTickRef = useRef(0);
+  const timeRef = useRef(0);
   const lastCoordsTickRef = useRef(0);
+  const lastCoordsKeyRef = useRef("");
   const focusDistRef = useRef(4.8);
 
   const sunDir = useMemo(
@@ -407,29 +461,23 @@ export const ExplorerScene: React.FC<ExplorerSceneProps> = ({
       sun.position.copy(shadowFocus).addScaledVector(sunDir, SUN_DISTANCE);
     }
 
-    tAccumRef.current += dt;
-    if (tAccumRef.current - lastUiTickRef.current >= 0.05) {
-      lastUiTickRef.current = tAccumRef.current;
-      setTSec(tAccumRef.current);
-      if (cameraMode === "third_person") {
-        setPlayerRender({
-          pos: [playerPosRef.current.x, playerPosRef.current.y, playerPosRef.current.z],
-          yaw: playerYawRef.current,
-          speed: moveSpeedRef.current,
-        });
-      }
-    }
+    timeRef.current += dt;
 
-    if (tAccumRef.current - lastCoordsTickRef.current >= 0.2) {
-      lastCoordsTickRef.current = tAccumRef.current;
+    if (timeRef.current - lastCoordsTickRef.current >= 0.2) {
+      lastCoordsTickRef.current = timeRef.current;
       const src = cameraMode === "orbit" ? camera.position : playerPosRef.current;
       const yawDeg = Math.round(((camYawRef.current * 180) / Math.PI) % 360);
-      onCoordsUpdate({
+      const next = {
         x: Number(src.x.toFixed(2)),
         y: Number(src.y.toFixed(2)),
         z: Number(src.z.toFixed(2)),
         yawDeg,
-      });
+      };
+      const key = `${next.x}|${next.y}|${next.z}|${next.yawDeg}`;
+      if (key !== lastCoordsKeyRef.current) {
+        lastCoordsKeyRef.current = key;
+        onCoordsUpdate(next);
+      }
     }
   });
 
@@ -437,11 +485,6 @@ export const ExplorerScene: React.FC<ExplorerSceneProps> = ({
     () => directionFrom(lighting.fillElev, lighting.fillAzim).multiplyScalar(42),
     [lighting.fillElev, lighting.fillAzim],
   );
-
-  const walkAnim = useMemo(() => {
-    if (playerRender.speed <= 0.1) return { walk: 0, walkSpeed: 1 };
-    return gait(playerRender.speed, 0.85, 1.0);
-  }, [playerRender.speed]);
 
   const isCinematic = quality === "cinematic";
 
@@ -477,7 +520,8 @@ export const ExplorerScene: React.FC<ExplorerSceneProps> = ({
       <HorizonHills mood={lightingMode} />
 
       <RongawiCity
-        tSec={tSec}
+        tSec={0}
+        timeRef={timeRef}
         traffic={traffic}
         ambatuDoorAngle={ambatuDoorOpen ? 1.25 : 0}
         futureDoorAngle={futureDoorOpen ? 1.3 : 0}
@@ -489,18 +533,13 @@ export const ExplorerScene: React.FC<ExplorerSceneProps> = ({
       />
 
       {cameraMode === "third_person" && (
-        <BlockyCharacter
-          character={playableChar}
-          position={playerRender.pos}
-          rotationY={playerRender.yaw}
-          expression="neutral"
+        <PlayerAvatar
+          playableChar={playableChar}
           shirtless={playableChar === "ambatu" && shirtless}
-          anim={{
-            t: tSec,
-            seed: 42,
-            walk: walkAnim.walk,
-            walkSpeed: walkAnim.walkSpeed,
-          }}
+          playerPosRef={playerPosRef}
+          playerYawRef={playerYawRef}
+          moveSpeedRef={moveSpeedRef}
+          timeRef={timeRef}
         />
       )}
 

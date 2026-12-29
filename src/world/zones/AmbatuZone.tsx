@@ -14,6 +14,7 @@ import { CITY } from "../cityData";
 /** Gang Ambatu alleyway + Ambatu's 2-story Loteng house, door, windows & interior props. */
 export const AmbatuZone: React.FC<{
   tSec: number;
+  timeRef?: React.MutableRefObject<number>;
   active: boolean;
   doorAngle: number;
   flicker: number;
@@ -21,7 +22,7 @@ export const AmbatuZone: React.FC<{
   stairFlicker: number;
   nightMode: boolean;
   porchLit: boolean;
-}> = ({ tSec, active, doorAngle, flicker, silhouettes, stairFlicker, nightMode, porchLit }) => {
+}> = React.memo(({ tSec, timeRef, active, doorAngle, flicker, silhouettes, stairFlicker, nightMode, porchLit }) => {
   const mats = useMemo(
     () => ({
       alleyPave: paverMaterial([3, 2]),
@@ -188,8 +189,8 @@ export const AmbatuZone: React.FC<{
             <pointLight position={[-1.0, 1.5, 1.4]} color="#a9c0ea" intensity={3.0} distance={8} decay={1.4} />
           </>
         )}
-        <DustMotes tSec={tSec} center={[0, 1.4, 0.5]} spread={[4.5, 2.0, 4.5]} count={16} opacity={nightMode ? 0.22 : 0.28} />
+        <DustMotes tSec={tSec} timeRef={timeRef} center={[0, 1.4, 0.5]} spread={[4.5, 2.0, 4.5]} count={16} opacity={nightMode ? 0.22 : 0.28} />
       </group>
     </group>
   );
-};
+});

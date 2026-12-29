@@ -183,17 +183,21 @@ const IslandBollards: React.FC<{ lit: boolean }> = ({ lit }) => {
   const capGeo = useMemo(() => new THREE.CylinderGeometry(0.11, 0.11, 0.05, 8), []);
   const postMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#343a40", roughness: 0.6, metalness: 0.45 }), []);
   const capMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#272b30", roughness: 0.6, metalness: 0.5 }), []);
+  // Keep material identity stable so R3F never recreates lampRef with identity matrices at [0,0,0].
   const lampMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: lit ? "#fff1c7" : "#d8d6ce",
-        emissive: lit ? "#ffcb72" : "#000000",
-        emissiveIntensity: lit ? 1.8 : 0,
-        roughness: 0.35,
-        toneMapped: !lit,
-      }),
-    [lit],
+    () => new THREE.MeshStandardMaterial({ color: "#d8d6ce", roughness: 0.35 }),
+    [],
   );
+  useEffect(() => {
+    lampMat.color.set(lit ? "#fff1c7" : "#d8d6ce");
+    lampMat.emissive.set(lit ? "#ffcb72" : "#000000");
+    lampMat.emissiveIntensity = lit ? 1.8 : 0;
+    const nextToneMapped = !lit;
+    if (lampMat.toneMapped !== nextToneMapped) {
+      lampMat.toneMapped = nextToneMapped;
+      lampMat.needsUpdate = true;
+    }
+  }, [lampMat, lit]);
 
   useEffect(() => {
     const dummy = new THREE.Object3D();

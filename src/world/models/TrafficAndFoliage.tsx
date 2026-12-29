@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useCallback, useEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { sway } from "../../engine/choreography/wind";
 import {
@@ -119,12 +120,14 @@ function makeCrossCardGeo(w: number, h: number): THREE.BufferGeometry {
 export const ProceduralTrees: React.FC<{
   instances: SpotSpec[];
   tSec: number;
+  timeRef?: React.MutableRefObject<number>;
   swayAmp?: number;
-}> = ({ instances, tSec, swayAmp = 0.025 }) => {
+}> = ({ instances, tSec, timeRef, swayAmp = 0.025 }) => {
   const CARDS_PER_TREE = 10;
   const trunkRef = useRef<THREE.InstancedMesh>(null);
   const branchRef = useRef<THREE.InstancedMesh>(null);
   const leafRef = useRef<THREE.InstancedMesh>(null);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
 
   const barkMat = useMemo(() => barkMaterial(), []);
   const leafMat = useMemo(() => leafCardMaterial(), []);
@@ -165,53 +168,63 @@ export const ProceduralTrees: React.FC<{
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }, [instances]);
 
-  useEffect(() => {
-    const dummy = new THREE.Object3D();
-    instances.forEach((s, i) => {
-      const sw = swayAmp > 0 ? sway(tSec, s.pos[0], s.pos[2], (i % 3) * 1.1, swayAmp) : 0;
+  const updatePose = useCallback(
+    (curT: number) => {
+      instances.forEach((s, i) => {
+        const sw = swayAmp > 0 ? sway(curT, s.pos[0], s.pos[2], (i % 3) * 1.1, swayAmp) : 0;
 
-      if (trunkRef.current) {
-        dummy.position.set(s.pos[0], s.pos[1] + 1.5 * s.scale, s.pos[2]);
-        dummy.rotation.set(0, s.rotY, sw * 0.25);
-        dummy.scale.setScalar(s.scale);
-        dummy.updateMatrix();
-        trunkRef.current.setMatrixAt(i, dummy.matrix);
-      }
-
-      if (branchRef.current) {
-        for (let b = 0; b < 2; b++) {
-          const ba = s.rotY + b * Math.PI + 0.4;
-          dummy.position.set(
-            s.pos[0] + Math.sin(ba) * 0.45 * s.scale,
-            s.pos[1] + 2.65 * s.scale,
-            s.pos[2] + Math.cos(ba) * 0.45 * s.scale,
-          );
-          dummy.rotation.set(Math.cos(ba) * 0.55, ba, sw * 0.5 - Math.sin(ba) * 0.55);
+        if (trunkRef.current) {
+          dummy.position.set(s.pos[0], s.pos[1] + 1.5 * s.scale, s.pos[2]);
+          dummy.rotation.set(0, s.rotY, sw * 0.25);
           dummy.scale.setScalar(s.scale);
           dummy.updateMatrix();
-          branchRef.current.setMatrixAt(i * 2 + b, dummy.matrix);
+          trunkRef.current.setMatrixAt(i, dummy.matrix);
         }
-      }
 
-      if (leafRef.current) {
-        cardOffsets.forEach((co, c) => {
-          const a = s.rotY + co.ang;
-          dummy.position.set(
-            s.pos[0] + Math.sin(a) * co.r * s.scale,
-            s.pos[1] + co.y * s.scale,
-            s.pos[2] + Math.cos(a) * co.r * s.scale,
-          );
-          dummy.rotation.set(co.tilt + sw * 0.6, a + Math.PI * 0.15, sw * 1.2);
-          dummy.scale.setScalar(s.scale * co.scale);
-          dummy.updateMatrix();
-          leafRef.current!.setMatrixAt(i * CARDS_PER_TREE + c, dummy.matrix);
-        });
-      }
-    });
-    if (trunkRef.current) trunkRef.current.instanceMatrix.needsUpdate = true;
-    if (branchRef.current) branchRef.current.instanceMatrix.needsUpdate = true;
-    if (leafRef.current) leafRef.current.instanceMatrix.needsUpdate = true;
-  }, [instances, tSec, swayAmp, cardOffsets]);
+        if (branchRef.current) {
+          for (let b = 0; b < 2; b++) {
+            const ba = s.rotY + b * Math.PI + 0.4;
+            dummy.position.set(
+              s.pos[0] + Math.sin(ba) * 0.45 * s.scale,
+              s.pos[1] + 2.65 * s.scale,
+              s.pos[2] + Math.cos(ba) * 0.45 * s.scale,
+            );
+            dummy.rotation.set(Math.cos(ba) * 0.55, ba, sw * 0.5 - Math.sin(ba) * 0.55);
+            dummy.scale.setScalar(s.scale);
+            dummy.updateMatrix();
+            branchRef.current.setMatrixAt(i * 2 + b, dummy.matrix);
+          }
+        }
+
+        if (leafRef.current) {
+          cardOffsets.forEach((co, c) => {
+            const a = s.rotY + co.ang;
+            dummy.position.set(
+              s.pos[0] + Math.sin(a) * co.r * s.scale,
+              s.pos[1] + co.y * s.scale,
+              s.pos[2] + Math.cos(a) * co.r * s.scale,
+            );
+            dummy.rotation.set(co.tilt + sw * 0.6, a + Math.PI * 0.15, sw * 1.2);
+            dummy.scale.setScalar(s.scale * co.scale);
+            dummy.updateMatrix();
+            leafRef.current!.setMatrixAt(i * CARDS_PER_TREE + c, dummy.matrix);
+          });
+        }
+      });
+      if (trunkRef.current) trunkRef.current.instanceMatrix.needsUpdate = true;
+      if (branchRef.current) branchRef.current.instanceMatrix.needsUpdate = true;
+      if (leafRef.current) leafRef.current.instanceMatrix.needsUpdate = true;
+    },
+    [instances, swayAmp, cardOffsets, dummy],
+  );
+
+  useEffect(() => {
+    updatePose(timeRef ? timeRef.current : tSec);
+  }, [updatePose, tSec, timeRef]);
+
+  useFrame(() => {
+    if (timeRef) updatePose(timeRef.current);
+  });
 
   if (instances.length === 0) return null;
 

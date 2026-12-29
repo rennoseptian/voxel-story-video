@@ -150,27 +150,35 @@ const HouseTypeBatch: React.FC<{
   const acBoxMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#dcd9d0", roughness: 0.65 }), []);
   const acFanMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#363b40", roughness: 0.8 }), []);
   const winDarkMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#a9c3d6", roughness: 0.25, metalness: 0.12 }), []);
+  // Keep material identities stable so R3F never recreates lampRef/winLitRef at [0,0,0].
   const winLitMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
         color: "#ffdfad",
         emissive: "#ffb347",
-        emissiveIntensity: nightMode ? 1.35 : duskMode ? 1.0 : 0.12,
+        emissiveIntensity: 0.12,
         roughness: 0.3,
-        toneMapped: !(nightMode || duskMode),
       }),
-    [nightMode, duskMode],
+    [],
   );
   const lampMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: nightMode || duskMode ? "#fff2c6" : "#d8d6ce",
-        emissive: nightMode || duskMode ? "#ffcb72" : "#000000",
-        emissiveIntensity: nightMode || duskMode ? 1.7 : 0,
-        toneMapped: !(nightMode || duskMode),
-      }),
-    [nightMode, duskMode],
+    () => new THREE.MeshStandardMaterial({ color: "#d8d6ce" }),
+    [],
   );
+  useEffect(() => {
+    const lit = nightMode || duskMode;
+    const nextToneMapped = !lit;
+    winLitMat.emissiveIntensity = nightMode ? 1.35 : duskMode ? 1.0 : 0.12;
+    lampMat.color.set(lit ? "#fff2c6" : "#d8d6ce");
+    lampMat.emissive.set(lit ? "#ffcb72" : "#000000");
+    lampMat.emissiveIntensity = lit ? 1.7 : 0;
+    for (const mat of [winLitMat, lampMat]) {
+      if (mat.toneMapped !== nextToneMapped) {
+        mat.toneMapped = nextToneMapped;
+        mat.needsUpdate = true;
+      }
+    }
+  }, [nightMode, duskMode, winLitMat, lampMat]);
 
   // Split windows into lit vs unlit batches so dusk/night glows warmly without any pointLight
   const { litHouses, darkHouses } = useMemo(() => {
@@ -367,13 +375,13 @@ const HouseTypeBatch: React.FC<{
       )}
       <instancedMesh
         ref={winLitRef}
-        args={[winGlassGeo, winLitMat, Math.max(1, litHouses.length * windowOffsets.length)]}
+        args={[winGlassGeo, winLitMat, winTotal]}
         visible={litHouses.length > 0}
         frustumCulled={false}
       />
       <instancedMesh
         ref={winDarkRef}
-        args={[winGlassGeo, winDarkMat, Math.max(1, darkHouses.length * windowOffsets.length)]}
+        args={[winGlassGeo, winDarkMat, winTotal]}
         visible={darkHouses.length > 0}
         frustumCulled={false}
       />
