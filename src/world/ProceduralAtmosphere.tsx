@@ -5,7 +5,6 @@ import * as THREE from "three";
 export type SkyMood = "morning" | "afternoon" | "night";
 
 const skyCache = new Map<string, THREE.CanvasTexture>();
-let starSpriteTex: THREE.CanvasTexture | null = null;
 let nightStarGeo: THREE.BufferGeometry | null = null;
 
 /** Unit pole of the Milky Way band (tilted 54° toward azim 315° so the arc sweeps NW -> zenith -> NE/E). */
@@ -120,43 +119,38 @@ function buildNightSkyTexture(sunElev: number, sunAzim: number): THREE.CanvasTex
       let bb: number;
 
       if (dy >= 0) {
-        // Reference gradient: soft moody teal horizon -> steel blue -> deep midnight navy zenith
-        const h1 = (1 - dy) ** 1.55;
-        const hGlow = (1 - dy) ** 5.2;
-        rr = lerp(4, 16, h1) + hGlow * 22;
-        gg = lerp(11, 46, h1) + hGlow * 48;
-        bb = lerp(24, 70, h1) + hGlow * 42;
+        // Long-exposure look: bright teal horizon -> blue-teal mid sky -> deep navy zenith
+        const h1 = (1 - dy) ** 1.7;
+        const hGlow = (1 - dy) ** 4.5;
+        rr = lerp(5, 12, h1) + hGlow * 20;
+        gg = lerp(20, 66, h1) + hGlow * 62;
+        bb = lerp(40, 86, h1) + hGlow * 36;
 
-        // Diagonal Milky Way nebula band + core + subtle dark dust rift
+        // Thin, faint, mottled Milky Way arc with a broken dust lane (stars supply the grain)
         const galDot = dx * GAL_NORMAL.x + dy * GAL_NORMAL.y + dz * GAL_NORMAL.z;
-        const galDist = Math.abs(Math.asin(Math.max(-1, Math.min(1, galDot))));
-        const bandOuter = Math.exp(-(galDist * galDist) / (2 * 0.24 * 0.24));
-        const bandInner = Math.exp(-(galDist * galDist) / (2 * 0.1 * 0.1));
-        const horizonMask = clamp01((dy - 0.04) / 0.24);
+        const warp = (fbm3(dx * 3.1 + 4.2, dy * 3.1 - 1.9, dz * 3.1 + 0.6) - 0.5) * 0.16;
+        const galDist = Math.abs(Math.asin(Math.max(-1, Math.min(1, galDot))) + warp);
+        const bandOuter = Math.exp(-(galDist * galDist) / (2 * 0.115 * 0.115));
+        const horizonMask = clamp01((dy - 0.08) / 0.3);
 
         if (bandOuter > 0.01 && horizonMask > 0) {
-          const n1 = fbm3(dx * 5.2 + 1.3, dy * 5.2 - 0.7, dz * 5.2 + 2.9);
-          const n2 = fbm3(dx * 11.4 - 4.1, dy * 11.4 + 2.2, dz * 11.4 - 1.5);
+          const n1 = fbm3(dx * 9.0 + 1.3, dy * 9.0 - 0.7, dz * 9.0 + 2.9);
+          const n2 = fbm3(dx * 24.0 - 4.1, dy * 24.0 + 2.2, dz * 24.0 - 1.5);
           const coreDot = Math.max(0, dx * GAL_CORE_DIR.x + dy * GAL_CORE_DIR.y + dz * GAL_CORE_DIR.z);
-          const coreBoost = 0.72 + (coreDot ** 3.0) * 0.72;
 
-          // Dust rift darkens narrow center strip unevenly like astrophotography
-          const rift = Math.exp(-(galDist * galDist) / (2 * 0.036 * 0.036));
-          const riftCarve = 1.0 - rift * clamp01((n2 - 0.34) * 1.65) * 0.62;
+          const mottle = clamp01((n1 * 0.6 + n2 * 0.4 - 0.3) * 2.4);
+          const rift = Math.exp(-(galDist * galDist) / (2 * 0.03 * 0.03));
+          const riftCarve = 1.0 - rift * clamp01((n1 - 0.32) * 2.2) * 0.75;
+          const mw = bandOuter * (0.18 + mottle) * (0.8 + coreDot ** 3.0 * 0.35) * riftCarve * horizonMask * 0.78;
 
-          const cloud = bandOuter * (0.28 + n1 * 0.92) + bandInner * (0.38 + n2 * 0.68);
-          const mw = clamp01(cloud * coreBoost * riftCarve * horizonMask * 0.68);
-
-          // Sapphire-periwinkle outer mist, brighter icy cyan-white core
-          const coreMix = clamp01(bandInner * n1 * 1.15);
-          rr += mw * lerp(48, 128, coreMix);
-          gg += mw * lerp(84, 168, coreMix);
-          bb += mw * lerp(146, 224, coreMix);
+          rr += mw * 82;
+          gg += mw * 115;
+          bb += mw * 142;
         }
 
         // Soft moon atmospheric halo matching directional moonlight
         const moonCos = Math.max(0, dx * moonDir.x + dy * moonDir.y + dz * moonDir.z);
-        const moonHalo = (moonCos ** 22) * 0.5 + (moonCos ** 160) * 0.55;
+        const moonHalo = (moonCos ** 22) * 0.16 + (moonCos ** 160) * 0.3;
         rr += moonHalo * 135;
         gg += moonHalo * 168;
         bb += moonHalo * 222;
@@ -281,25 +275,6 @@ function getSkyTexture(mood: SkyMood, sunElev: number, sunAzim: number): THREE.C
   return tex;
 }
 
-function getStarSpriteTexture(): THREE.CanvasTexture {
-  if (starSpriteTex) return starSpriteTex;
-  const sz = 32;
-  const c = document.createElement("canvas");
-  c.width = sz;
-  c.height = sz;
-  const ctx = c.getContext("2d")!;
-  const half = sz * 0.5;
-  const g = ctx.createRadialGradient(half, half, 0, half, half, half);
-  g.addColorStop(0.0, "rgba(255,255,255,1.0)");
-  g.addColorStop(0.28, "rgba(235,245,255,0.82)");
-  g.addColorStop(0.62, "rgba(180,215,255,0.2)");
-  g.addColorStop(1.0, "rgba(150,195,255,0.0)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, sz, sz);
-  starSpriteTex = new THREE.CanvasTexture(c);
-  return starSpriteTex;
-}
-
 function getNightStarGeometry(): THREE.BufferGeometry {
   if (nightStarGeo) return nightStarGeo;
   const r = seededRand(9901);
@@ -308,7 +283,8 @@ function getNightStarGeometry(): THREE.BufferGeometry {
   const galU = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), GAL_NORMAL).normalize();
   const galV = new THREE.Vector3().crossVectors(GAL_NORMAL, galU).normalize();
 
-  const total = 2600;
+  const total = 16000;
+  const background = 9500;
   const positions: number[] = [];
   const colors: number[] = [];
   const sizes: number[] = [];
@@ -320,7 +296,7 @@ function getNightStarGeometry(): THREE.BufferGeometry {
     if (d.y < 0.03) return;
     const horizFade = clamp01((d.y - 0.03) / 0.22);
     const brightRoll = r();
-    const lum = (isBand ? 0.34 : 0.28) + (brightRoll ** 2.2) * 0.72;
+    const lum = (isBand ? 0.28 : 0.3) + (brightRoll ** 4.0) * 0.95;
     const tint = r();
     if (tint < 0.32) col.setRGB(0.76, 0.88, 1.0); // icy blue-white
     else if (tint < 0.86) col.setRGB(0.95, 0.97, 1.0); // crisp white
@@ -329,27 +305,25 @@ function getNightStarGeometry(): THREE.BufferGeometry {
 
     positions.push(d.x * STAR_DIST, d.y * STAR_DIST, d.z * STAR_DIST);
     colors.push(col.r, col.g, col.b);
-    const baseSz = isBand ? 1.15 + (r() ** 3.2) * 2.15 : 1.15 + (r() ** 3.8) * 2.65;
+    const baseSz = isBand ? 1.45 + (r() ** 6) * 1.6 : 1.55 + (r() ** 9) * 2.6;
     sizes.push(baseSz);
   };
 
   // 1) Uniform upper-hemisphere background stars
-  let added = 0;
-  for (let i = 0; i < 4000 && added < 1150; i++) {
+  for (let i = 0; i < background; i++) {
     const z = r(); // [0..1] above horizon -> equal-area hemisphere
     const phi = r() * Math.PI * 2;
     const rad = Math.sqrt(1 - z * z);
     dir.set(rad * Math.cos(phi), z, rad * Math.sin(phi));
     pushStar(dir, false);
-    added++;
   }
 
   // 2) Dense Milky Way band stars clustered symmetrically around GAL_NORMAL=0
-  added = 0;
-  for (let i = 0; i < 6000 && added < total - 1150; i++) {
+  let added = 0;
+  for (let i = 0; i < total * 2 && added < total - background; i++) {
     const lon = r() * Math.PI * 2;
     // Box-Muller-like sum of uniforms for natural Gaussian concentration along band center
-    const lat = (r() + r() + r() - 1.5) * 0.28;
+    const lat = (r() + r() + r() - 1.5) * 0.18;
     const cLat = Math.cos(lat);
     dir
       .set(0, 0, 0)
@@ -379,12 +353,12 @@ const NightStarfield: React.FC = () => {
       new THREE.ShaderMaterial({
         transparent: true,
         depthWrite: false,
-        depthTest: false,
+        // Transparent objects draw after all opaque ones, so stars must be depth tested.
+        depthTest: true,
         fog: false,
         blending: THREE.AdditiveBlending,
         vertexColors: true,
         uniforms: {
-          uMap: { value: getStarSpriteTexture() },
           uPixelRatio: { value: Math.min(2, gl.getPixelRatio()) },
         },
         vertexShader: `
@@ -399,13 +373,11 @@ const NightStarfield: React.FC = () => {
           }
         `,
         fragmentShader: `
-          uniform sampler2D uMap;
           varying vec3 vColor;
           void main() {
-            vec4 tex = texture2D(uMap, gl_PointCoord);
-            float alpha = tex.a;
+            float alpha = 1.0 - smoothstep(0.18, 0.5, length(gl_PointCoord - 0.5));
             if (alpha < 0.02) discard;
-            gl_FragColor = vec4(vColor * tex.rgb, alpha);
+            gl_FragColor = vec4(vColor, alpha);
           }
         `,
       }),

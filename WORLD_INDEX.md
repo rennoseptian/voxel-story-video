@@ -44,7 +44,7 @@ Peta singkat arsitektur 3D Kota Rongawi (100% pure Three.js, tanpa GLB) untuk me
 - `models/TrafficAndFoliage.tsx` — `ProceduralCar`, `ProceduralTrees` (alpha-cut), `ProceduralShrubs` (1 draw call semak tropis), `ProceduralGrass` (1 draw call crossed cards, upward normals), `ProceduralFlowers` (3 draw call putih/pink/kuning)
 - `ProceduralCityModels.tsx` — barrel re-export untuk `models/*`
 - `IndonesianProps.tsx` — `PlnMeter`, `DrainPipe`, `PorchLamp`, `TrashBin`, `HousePlanters`, `TinAwning`, `Clothesline`, `SchoolSignboard`, `StreetNameSign`, `SpeedBump`
-- `ProceduralAtmosphere.tsx` — `ProceduralSkyDome` (`morning`/`afternoon` `512×256` + `night` `1024×512` gradasi teal-navy dengan pita Milky Way 3D fBM + `NightStarfield` `THREE.Points` 2.600 bintang bulat tajam, 1 draw call), `HorizonHills`
+- `ProceduralAtmosphere.tsx` — `ProceduralSkyDome` (`morning`/`afternoon` `512×256` + `night` `1024×512` gradasi teal-navy dengan pita Milky Way 3D fBM + `NightStarfield` `THREE.Points` 16.000 bintang halus, 1 draw call), `HorizonHills`
 - `CityColliders.ts` — AABB collider (`buildCityColliders`, `resolveHorizontalCollision`, `getGroundY`)
 
 ## 3. Standalone Explorer (`npm run explore` → `http://localhost:4173`)

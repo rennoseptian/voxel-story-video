@@ -230,11 +230,12 @@ export const ProceduralTrees: React.FC<{
 
   return (
     <group>
-      <instancedMesh ref={trunkRef} args={[trunkGeo, barkMat, instances.length]} frustumCulled={false} />
-      <instancedMesh ref={branchRef} args={[branchGeo, barkMat, instances.length * 2]} frustumCulled={false} />
+      <instancedMesh ref={trunkRef} args={[trunkGeo, barkMat, instances.length]} castShadow frustumCulled={false} />
+      <instancedMesh ref={branchRef} args={[branchGeo, barkMat, instances.length * 2]} castShadow frustumCulled={false} />
       <instancedMesh
         ref={leafRef}
         args={[cardGeo, leafMat, instances.length * CARDS_PER_TREE]}
+        castShadow
         frustumCulled={false}
       />
     </group>
