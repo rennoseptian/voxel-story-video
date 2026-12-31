@@ -150,7 +150,7 @@ function buildNightSkyTexture(sunElev: number, sunAzim: number): THREE.CanvasTex
 
         // Soft moon atmospheric halo matching directional moonlight
         const moonCos = Math.max(0, dx * moonDir.x + dy * moonDir.y + dz * moonDir.z);
-        const moonHalo = (moonCos ** 22) * 0.16 + (moonCos ** 160) * 0.3;
+        const moonHalo = (moonCos ** 22) * 0.11 + (moonCos ** 160) * 0.16;
         rr += moonHalo * 135;
         gg += moonHalo * 168;
         bb += moonHalo * 222;

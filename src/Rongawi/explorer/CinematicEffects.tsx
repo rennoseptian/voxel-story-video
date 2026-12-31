@@ -31,6 +31,115 @@ function getSunHaloTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+let cachedMoonTex: THREE.CanvasTexture | null = null;
+
+/** Lunar maria as [x, y, rx, ry, strength] on a unit disc (x right, y down). */
+const MARIA: [number, number, number, number, number][] = [
+  [-0.08, -0.86, 0.13, 0.08, 0.9], // Plato / Frigoris
+  [-0.2, -0.38, 0.27, 0.2, 1.0], // Imbrium
+  [0.05, -0.46, 0.2, 0.2, 0.95],
+  [0.3, -0.71, 0.17, 0.12, 0.6],
+  [0.45, -0.46, 0.1, 0.09, 0.65],
+  [-0.48, 0.1, 0.27, 0.3, 0.85], // Procellarum
+  [-0.62, -0.18, 0.18, 0.2, 0.55],
+  [-0.1, -0.06, 0.14, 0.15, 0.8],
+  [0.02, 0.12, 0.14, 0.13, 0.75],
+  [0.4, 0.32, 0.22, 0.13, 0.75], // Nubium / Nectaris side
+  [-0.1, 0.68, 0.36, 0.13, 0.6],
+  [0.36, 0.6, 0.09, 0.08, 0.7],
+];
+
+/** Procedural full moon (deterministic value noise, so Remotion frames stay identical). */
+function getMoonTexture(): THREE.CanvasTexture {
+  if (cachedMoonTex) return cachedMoonTex;
+  const size = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const img = ctx.createImageData(size, size);
+
+  const hash = (x: number, y: number) => {
+    let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  const noise = (x: number, y: number) => {
+    const xi = Math.floor(x);
+    const yi = Math.floor(y);
+    const fx = x - xi;
+    const fy = y - yi;
+    const u = fx * fx * (3 - 2 * fx);
+    const v = fy * fy * (3 - 2 * fy);
+    const top = hash(xi, yi) * (1 - u) + hash(xi + 1, yi) * u;
+    const bottom = hash(xi, yi + 1) * (1 - u) + hash(xi + 1, yi + 1) * u;
+    return top * (1 - v) + bottom * v;
+  };
+  const fbm = (x: number, y: number) =>
+    noise(x, y) * 0.5 + noise(x * 2.1, y * 2.1) * 0.27 + noise(x * 4.3, y * 4.3) * 0.15 + noise(x * 8.7, y * 8.7) * 0.08;
+  const smooth = (a: number, b: number, t: number) => {
+    const k = Math.min(1, Math.max(0, (t - a) / (b - a)));
+    return k * k * (3 - 2 * k);
+  };
+
+  // Small craters: bright rim with a slightly darker floor
+  const craters = Array.from({ length: 150 }, (_, i) => ({
+    x: hash(i, 11) * 2 - 1,
+    y: hash(i, 23) * 2 - 1,
+    r: 0.012 + hash(i, 37) ** 4 * 0.06,
+    k: 0.4 + hash(i, 41) * 0.6,
+  }));
+
+  for (let py = 0; py < size; py++) {
+    const y = ((py + 0.5) / size) * 2 - 1;
+    for (let px = 0; px < size; px++) {
+      const x = ((px + 0.5) / size) * 2 - 1;
+      const d = Math.hypot(x, y);
+      if (d > 1) continue;
+
+      // Warp the lookup so maria get ragged coastlines instead of clean ellipses
+      const wx = x + (fbm(x * 5 + 3, y * 5 + 7) - 0.5) * 0.26;
+      const wy = y + (fbm(x * 5 + 19, y * 5 + 2) - 0.5) * 0.26;
+      let mare = 0;
+      for (const [mx, my, rx, ry, k] of MARIA) {
+        const q = Math.hypot((wx - mx) / rx, (wy - my) / ry);
+        mare = Math.max(mare, (1 - smooth(0.7, 1.2, q)) * k);
+      }
+
+      let tone = 205 + (fbm(x * 9, y * 9) - 0.5) * 70 + (fbm(x * 30, y * 30) - 0.5) * 40;
+      tone -= mare * (78 + (fbm(x * 12 + 40, y * 12) - 0.5) * 50);
+      for (const c of craters) {
+        // cheap reject first: Math.hypot over 150 craters x 512² pixels froze the tab for seconds
+        const dx = x - c.x;
+        const dy = y - c.y;
+        const reach = c.r * 1.4;
+        if (dx > reach || dx < -reach || dy > reach || dy < -reach) continue;
+        const q = Math.sqrt(dx * dx + dy * dy) / c.r;
+        if (q < 1.4) tone += c.k * (38 * Math.exp(-((q - 1) ** 2) * 14) - 16 * (1 - smooth(0.4, 0.9, q)));
+      }
+      // Ray system of the bright southern crater (Tycho)
+      const tx = x + 0.12;
+      const ty = y - 0.82;
+      const td = Math.hypot(tx, ty);
+      tone += 55 * Math.exp(-td * td * 400) + smooth(0.62, 0.8, noise(Math.atan2(ty, tx) * 9, 3)) * 26 * Math.exp(-td * 2.4);
+      tone *= 0.84 + 0.16 * Math.sqrt(Math.max(0, 1 - d * d)); // gentle limb darkening
+
+      const idx = (py * size + px) * 4;
+      img.data[idx] = tone;
+      img.data[idx + 1] = tone;
+      img.data[idx + 2] = tone * 1.02;
+      img.data[idx + 3] = 255 * (1 - smooth(0.985, 1, d));
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  cachedMoonTex = tex;
+  return tex;
+}
+
 /**
  * HDR glowing sun / moon disc aligned with the directional light so UnrealBloomPass
  * produces soft golden atmospheric glow peeking through foliage.
@@ -40,18 +149,22 @@ export const CinematicSunDisc: React.FC<{
   lightingMode: LightingMode;
 }> = ({ lighting, lightingMode }) => {
   const groupRef = useRef<THREE.Group>(null);
+  const isMoon = lightingMode === "night";
+  const distScale = isMoon ? 220 / 150 : 1;
   const sunOffset = useMemo(
     () =>
       new THREE.Vector3().setFromSphericalCoords(
-        150,
+        150 * distScale,
         THREE.MathUtils.degToRad(90 - lighting.sunElev),
         THREE.MathUtils.degToRad(lighting.sunAzim),
       ),
-    [lighting.sunElev, lighting.sunAzim],
+    [lighting.sunElev, lighting.sunAzim, distScale],
   );
   // The sun is effectively infinitely far away, so it travels with the camera.
+  const moonRef = useRef<THREE.Mesh>(null);
   useFrame(({ camera }) => {
     groupRef.current?.position.copy(camera.position).add(sunOffset);
+    moonRef.current?.lookAt(camera.position); // flat disc always faces the viewer
   });
 
   const haloTex = useMemo(() => getSunHaloTexture(), []);
@@ -60,7 +173,7 @@ export const CinematicSunDisc: React.FC<{
   const coreColor = useMemo(() => {
     if (lightingMode === "afternoon") return new THREE.Color(2.4, 1.75, 1.05);
     if (lightingMode === "morning") return new THREE.Color(2.1, 1.98, 1.65);
-    return new THREE.Color(1.45, 1.72, 2.35);
+    return new THREE.Color(1, 1, 1);
   }, [lightingMode]);
 
   const haloColor = useMemo(() => {
@@ -73,11 +186,13 @@ export const CinematicSunDisc: React.FC<{
     () =>
       new THREE.MeshBasicMaterial({
         color: coreColor,
+        map: lightingMode === "night" ? getMoonTexture() : null,
+        transparent: lightingMode === "night",
         toneMapped: false,
         depthWrite: false,
         fog: false,
       }),
-    [coreColor],
+    [coreColor, lightingMode],
   );
 
   const haloMat = useMemo(
@@ -86,7 +201,7 @@ export const CinematicSunDisc: React.FC<{
         map: haloTex,
         color: haloColor,
         transparent: true,
-        opacity: lightingMode === "afternoon" ? 0.65 : lightingMode === "morning" ? 0.48 : 0.35,
+        opacity: lightingMode === "afternoon" ? 0.65 : lightingMode === "morning" ? 0.48 : 0.14,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
         fog: false,
@@ -103,10 +218,19 @@ export const CinematicSunDisc: React.FC<{
 
   return (
     <group ref={groupRef}>
-      <sprite material={haloMat} scale={lightingMode === "afternoon" ? [72, 72, 1] : [54, 54, 1]} />
-      <mesh material={discMat}>
-        <sphereGeometry args={[lightingMode === "afternoon" ? 7.2 : 5.4, 20, 14]} />
-      </mesh>
+      <group scale={distScale}>
+        <sprite material={haloMat} scale={lightingMode === "afternoon" ? [72, 72, 1] : [54, 54, 1]} />
+        {isMoon ? (
+          // renderOrder keeps the moon on top of its own additive halo and the stars
+          <mesh key="moon" ref={moonRef} material={discMat} renderOrder={2}>
+            <circleGeometry args={[5, 48]} />
+          </mesh>
+        ) : (
+          <mesh key="sun" material={discMat}>
+            <sphereGeometry args={[lightingMode === "afternoon" ? 7.2 : 5.4, 20, 14]} />
+          </mesh>
+        )}
+      </group>
     </group>
   );
 };
@@ -142,6 +266,13 @@ export const CinematicPostProcessing: React.FC<CinematicPostProps> = ({
       aperture: 0.00055,
       maxblur: 0.012,
     });
+
+    // Keep the sky (moon, sun, stars) sharp: blur fades out smoothly between 110 m and 140 m.
+    const bokehMat = bokehPass.materialBokeh;
+    bokehMat.fragmentShader = bokehMat.fragmentShader.replace(
+      "vec2 dofblur = vec2 ( clamp( factor * aperture, -maxblur, maxblur ) );",
+      "vec2 dofblur = vec2 ( clamp( factor * aperture, -maxblur, maxblur ) * ( 1.0 - smoothstep( 110.0, 140.0, -viewZ ) ) );",
+    );
 
     const bloomPass = new UnrealBloomPass(
       new THREE.Vector2(Math.max(1, size.width), Math.max(1, size.height)),
