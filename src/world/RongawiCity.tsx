@@ -39,6 +39,8 @@ export type RongawiCityProps = {
   windowSilhouettes?: boolean;
   futureDoorAngle?: number;
   kopdesDoorsOpen?: boolean;
+  /** Lightweight mirror mode for inverted multiverse twin: disables all pointLights & falling leaves. */
+  mirrorMode?: boolean;
 };
 
 /**
@@ -67,6 +69,7 @@ export const RongawiCity: React.FC<RongawiCityProps> = React.memo(({
   windowSilhouettes = false,
   futureDoorAngle = 0,
   kopdesDoorsOpen = true,
+  mirrorMode = false,
 }) => {
   const ambatuPorchLit = ambatuNightMode || (duskMode && isDuskLampOn(11, duskSeed));
   const futurePorchLit = ambatuNightMode || (duskMode && isDuskLampOn(17, duskSeed));
@@ -83,11 +86,12 @@ export const RongawiCity: React.FC<RongawiCityProps> = React.memo(({
         sariGlow={sariGlow}
         sariSilhouettes={sariSilhouettes}
         windowSilhouettes={windowSilhouettes}
+        disableLights={mirrorMode}
       />
       <SchoolZone
         tSec={tSec}
         timeRef={timeRef}
-        lightsOn={activeZone === "school"}
+        lightsOn={activeZone === "school" && !mirrorMode}
         whiteboardMode={whiteboardMode}
         clockMinute={clockMinute}
         showCheatNoteOnDesk={showCheatNoteOnDesk}
@@ -97,7 +101,7 @@ export const RongawiCity: React.FC<RongawiCityProps> = React.memo(({
       <AmbatuZone
         tSec={tSec}
         timeRef={timeRef}
-        active={activeZone === "ambatu"}
+        active={activeZone === "ambatu" && !mirrorMode}
         doorAngle={ambatuDoorAngle}
         flicker={ambatuFlicker}
         silhouettes={ambatuSilhouettes}
@@ -106,15 +110,16 @@ export const RongawiCity: React.FC<RongawiCityProps> = React.memo(({
         porchLit={ambatuPorchLit}
       />
       <FutureHomeZone
-        active={activeZone === "future"}
+        active={activeZone === "future" && !mirrorMode}
         doorAngle={futureDoorAngle}
         nightMode={ambatuNightMode}
         porchLit={futurePorchLit}
+        disableLights={mirrorMode}
       />
-      <BundaranZone nightMode={ambatuNightMode} duskMode={duskMode} />
+      <BundaranZone nightMode={ambatuNightMode} duskMode={duskMode} disableLights={mirrorMode} />
       <RoadNetworkZone nightMode={ambatuNightMode} duskMode={duskMode} />
-      <LandmarkZone nightMode={ambatuNightMode} duskMode={duskMode} />
-      <KopdesZone doorsOpen={kopdesDoorsOpen} nightMode={ambatuNightMode} duskMode={duskMode} />
+      <LandmarkZone nightMode={ambatuNightMode} duskMode={duskMode} disableLights={mirrorMode} />
+      <KopdesZone doorsOpen={kopdesDoorsOpen} nightMode={ambatuNightMode} duskMode={duskMode} disableLights={mirrorMode} />
       <ResidentialZone nightMode={ambatuNightMode} duskMode={duskMode} />
       <SkylineZone tSec={tSec} timeRef={timeRef} nightMode={ambatuNightMode} duskMode={duskMode} />
     </group>

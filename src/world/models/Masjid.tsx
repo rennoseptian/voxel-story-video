@@ -46,7 +46,8 @@ export const ProceduralMasjid: React.FC<{
   rotY?: number;
   nightMode?: boolean;
   duskMode?: boolean;
-}> = ({ position, rotY = 0, nightMode = false, duskMode = false }) => {
+  disableLights?: boolean;
+}> = ({ position, rotY = 0, nightMode = false, duskMode = false, disableLights = false }) => {
   const lit = nightMode || duskMode;
   const wallMat = useMemo(() => plasterMaterial("#f2eee4", [3, 2]), []);
   const trimMat = useMemo(() => plasterMaterial("#1f6b56", [2, 1]), []);
@@ -221,7 +222,7 @@ export const ProceduralMasjid: React.FC<{
           <cylinderGeometry args={[0.025, 0.045, 0.65, 6]} />
         </mesh>
         {/* Single soft warm beacon at night */}
-        {lit && (
+        {lit && !disableLights && (
           <pointLight position={[0, 10.3, 0]} color="#ffd991" intensity={11} distance={24} decay={1.5} />
         )}
       </group>

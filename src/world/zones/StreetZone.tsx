@@ -310,6 +310,7 @@ export const StreetZone: React.FC<{
   sariGlow: number;
   sariSilhouettes: boolean;
   windowSilhouettes: boolean;
+  disableLights?: boolean;
 }> = React.memo(({
   tSec,
   timeRef,
@@ -320,6 +321,7 @@ export const StreetZone: React.FC<{
   sariGlow,
   sariSilhouettes,
   windowSilhouettes,
+  disableLights = false,
 }) => {
   const mats = useMemo(
     () => ({
@@ -358,11 +360,12 @@ export const StreetZone: React.FC<{
       SARI_HOUSE_SPOTS.map((h, i) => {
         const porchLit = nightMode || (duskMode && isDuskLampOn(i, duskSeed));
         const castLight =
-          (nightMode && (i === 1 || i === 5 || i === 7)) ||
-          (duskMode && porchLit && (i === 1 || i === 5 || i === 6));
+          !disableLights &&
+          ((nightMode && (i === 1 || i === 5 || i === 7)) ||
+            (duskMode && porchLit && (i === 1 || i === 5 || i === 6)));
         return { pos: h.pos, rotY: h.rotY, scale: h.scale, variant: i, porchLit, castLight };
       }),
-    [nightMode, duskMode, duskSeed],
+    [nightMode, duskMode, duskSeed, disableLights],
   );
 
   return (
@@ -398,8 +401,8 @@ export const StreetZone: React.FC<{
       {/* Streetlamps, Overhead Utility Poles & Gang Sign (clear of Z=-38 crossing!) */}
       {[-43.2, -26, -12, 2, 16].map((z, idx) => (
         <React.Fragment key={z}>
-          <LampPost pos={[-4.1, 0, z]} arm={1} lit={nightMode} castLight={idx % 2 === 0} />
-          <LampPost pos={[4.1, 0, z === -43.2 ? -32.2 : z + 3]} arm={-1} lit={nightMode} castLight={idx % 2 === 1} />
+          <LampPost pos={[-4.1, 0, z]} arm={1} lit={nightMode} castLight={!disableLights && idx % 2 === 0} />
+          <LampPost pos={[4.1, 0, z === -43.2 ? -32.2 : z + 3]} arm={-1} lit={nightMode} castLight={!disableLights && idx % 2 === 1} />
         </React.Fragment>
       ))}
       <StreetUtilityPoles />
@@ -427,7 +430,7 @@ export const StreetZone: React.FC<{
         width={1.28}
         height={1.04}
       />
-      {sariSilhouettes && (
+      {!disableLights && sariSilhouettes && (
         <pointLight position={[-2.2, 2.0, -17.2]} color="#ffbe80" intensity={2.4} distance={7} decay={1.5} />
       )}
 
@@ -450,7 +453,7 @@ export const StreetZone: React.FC<{
       {/* Upright Procedural Traffic on Main Street Lanes Only */}
       {traffic && <TrafficCars tSec={tSec} timeRef={timeRef} />}
 
-      <FallingLeaves t={tSec} timeRef={timeRef} box={{ x: [-8, 8], y: [0.5, 4.8], z: [-36, 16] }} count={22} />
+      {!disableLights && <FallingLeaves t={tSec} timeRef={timeRef} box={{ x: [-8, 8], y: [0.5, 4.8], z: [-36, 16] }} count={22} />}
     </group>
   );
 });

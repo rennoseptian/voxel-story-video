@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { SKYLINE_BUILDINGS } from "../world/skylineData";
+import { RongawiCity } from "../world/RongawiCity";
 
 // --- Deterministic PRNG & 3D fBM noise for procedural red-purple incursion sky ---
 
@@ -60,20 +60,21 @@ function seededRand(seed: number): () => number {
 
 let cachedSkyTex: THREE.DataTexture | null = null;
 
-/** Generates a seamless equirectangular crimson-violet multiverse storm texture (cached once). */
+/** Seamless equirectangular crimson-violet incursion storm sky with bright horizon collision band. */
 function getIncursionSkyTexture(): THREE.DataTexture {
   if (cachedSkyTex) return cachedSkyTex;
   const width = 512;
   const height = 256;
   const data = new Uint8Array(width * height * 4);
 
-  const zenith = new THREE.Color("#13041e");
-  const midPurple = new THREE.Color("#4f0e5c");
-  const horizonRed = new THREE.Color("#d91b4c");
-  const horizonHot = new THREE.Color("#ff477e");
-  const vortexGlow = new THREE.Color("#a832ff");
-  const groundBounce = new THREE.Color("#26081a");
-  const riftDir = new THREE.Vector3(0.08, 0.42, -0.9).normalize();
+  const zenith = new THREE.Color("#140421");
+  const midPurple = new THREE.Color("#52105f");
+  const horizonRed = new THREE.Color("#c81d52");
+  const horizonHot = new THREE.Color("#ff528e");
+  const vortexGlow = new THREE.Color("#9e38ff");
+  const nadirPurple = new THREE.Color("#2b0926");
+  const riftDirA = new THREE.Vector3(0.0, 0.18, -0.98).normalize();
+  const riftDirB = new THREE.Vector3(0.0, 0.22, 0.98).normalize();
 
   const c = new THREE.Color();
   const dir = new THREE.Vector3();
@@ -89,34 +90,30 @@ function getIncursionSkyTexture(): THREE.DataTexture {
       polar.theta = u * Math.PI * 2.0;
       dir.setFromSpherical(polar).normalize();
 
-      if (dir.y >= 0) {
-        const tHor = (1 - Math.min(1, dir.y)) ** 2.1;
-        const tMid = (1 - Math.min(1, dir.y)) ** 0.78;
-        c.copy(zenith).lerp(midPurple, tMid * 0.85).lerp(horizonRed, tHor * 0.92);
+      const absY = Math.abs(dir.y);
+      const tHor = (1 - Math.min(1, absY)) ** 1.9;
+      const tMid = (1 - Math.min(1, absY)) ** 0.72;
+      c.copy(dir.y >= 0 ? zenith : nadirPurple).lerp(midPurple, tMid * 0.85).lerp(horizonRed, tHor * 0.92);
 
-        // Swirling red-purple multiverse storm clouds
-        const n1 = fbm3(dir.x * 3.8 + 1.2, dir.y * 4.5 - 0.8, dir.z * 3.8 + 2.5);
-        const n2 = fbm3(dir.x * 8.4 - 3.1, dir.y * 7.2 + 1.9, dir.z * 8.4 - 1.7);
-        const cloud = Math.max(0, n1 * 0.65 + n2 * 0.35 - 0.42) * 1.95;
-        const cloudTint = n2 > 0.52 ? horizonHot : vortexGlow;
-        c.lerp(cloudTint, Math.min(0.62, cloud * (0.25 + tHor * 0.75)));
+      // Swirling storm clouds visible both above and around the horizon collision gap
+      const n1 = fbm3(dir.x * 3.6 + 1.2, dir.y * 5.2 - 0.8, dir.z * 3.6 + 2.5);
+      const n2 = fbm3(dir.x * 8.2 - 3.1, dir.y * 7.8 + 1.9, dir.z * 8.2 - 1.7);
+      const cloud = Math.max(0, n1 * 0.65 + n2 * 0.35 - 0.4) * 1.85;
+      const cloudTint = n2 > 0.5 ? horizonHot : vortexGlow;
+      c.lerp(cloudTint, Math.min(0.58, cloud * (0.22 + tHor * 0.78)));
 
-        // North-sky glowing incursion epicenter
-        const riftCos = Math.max(0, dir.dot(riftDir));
-        const epicenter = riftCos ** 5.0 * 0.55 + riftCos ** 18.0 * 0.75;
-        c.r = Math.min(1, c.r + epicenter * 1.05);
-        c.g = Math.min(1, c.g + epicenter * 0.16);
-        c.b = Math.min(1, c.b + epicenter * 0.58);
+      // Bright horizon rift glow along BOTH north (-Z) and south (+Z) canyon vanishing points
+      const riftCos = Math.max(0, Math.max(dir.dot(riftDirA), dir.dot(riftDirB)));
+      const epi = riftCos ** 6.0 * 0.55 + riftCos ** 22.0 * 0.72;
+      c.r = Math.min(1, c.r + epi * 1.0);
+      c.g = Math.min(1, c.g + epi * 0.24);
+      c.b = Math.min(1, c.b + epi * 0.62);
 
-        // Horizon crimson band
-        const band = (1 - Math.min(1, dir.y)) ** 6.0 * 0.38;
-        c.r = Math.min(1, c.r + band * 0.95);
-        c.g = Math.min(1, c.g + band * 0.12);
-        c.b = Math.min(1, c.b + band * 0.34);
-      } else {
-        const d = Math.min(1, -dir.y * 2.6);
-        c.copy(horizonRed).multiplyScalar(0.32).lerp(groundBounce, d);
-      }
+      // Crisp incandescent equator seam where both worlds nearly meet
+      const seam = Math.exp(-(dir.y * dir.y) / (2 * 0.14 * 0.14)) * 0.42;
+      c.r = Math.min(1, c.r + seam * 0.92);
+      c.g = Math.min(1, c.g + seam * 0.18);
+      c.b = Math.min(1, c.b + seam * 0.48);
 
       const idx = (y * width + x) * 4;
       data[idx] = Math.round(Math.min(1, c.r) * 255);
@@ -148,16 +145,184 @@ function getCrimsonHaloTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext("2d")!;
   const half = size * 0.5;
   const g = ctx.createRadialGradient(half, half, 4, half, half, half);
-  g.addColorStop(0.0, "rgba(255, 195, 225, 0.95)");
-  g.addColorStop(0.22, "rgba(255, 42, 118, 0.72)");
-  g.addColorStop(0.55, "rgba(132, 24, 168, 0.28)");
-  g.addColorStop(1.0, "rgba(60, 8, 82, 0.0)");
+  g.addColorStop(0.0, "rgba(255, 200, 228, 0.92)");
+  g.addColorStop(0.24, "rgba(245, 48, 122, 0.65)");
+  g.addColorStop(0.58, "rgba(132, 26, 174, 0.24)");
+  g.addColorStop(1.0, "rgba(58, 8, 80, 0.0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   cachedHaloTex = tex;
   return tex;
+}
+
+let cachedCityFacadeTex: THREE.CanvasTexture | null = null;
+let cachedCityEmissiveTex: THREE.CanvasTexture | null = null;
+
+/** High-resolution architectural skyscraper facade + window light map for vast outer city rings. */
+function getCityFacadeTextures(): { map: THREE.CanvasTexture; emissiveMap: THREE.CanvasTexture } {
+  if (cachedCityFacadeTex && cachedCityEmissiveTex) {
+    return { map: cachedCityFacadeTex, emissiveMap: cachedCityEmissiveTex };
+  }
+  const w = 256;
+  const h = 512;
+  const aCan = document.createElement("canvas");
+  aCan.width = w;
+  aCan.height = h;
+  const aCtx = aCan.getContext("2d")!;
+
+  const eCan = document.createElement("canvas");
+  eCan.width = w;
+  eCan.height = h;
+  const eCtx = eCan.getContext("2d")!;
+
+  // Base textured concrete wall & dark night emissive base
+  aCtx.fillStyle = "#5c5368";
+  aCtx.fillRect(0, 0, w, h);
+  eCtx.fillStyle = "#000000";
+  eCtx.fillRect(0, 0, w, h);
+
+  const rng = seededRand(20269);
+  const cols = 8;
+  const rows = 20;
+  const cw = w / cols;
+  const rh = h / rows;
+
+  // Subtle horizontal concrete floor spandrel bands
+  for (let r = 0; r < rows; r++) {
+    const shade = r % 4 === 0 ? "#433a4f" : "#6b627a";
+    aCtx.fillStyle = shade;
+    aCtx.fillRect(0, r * rh, w, 5);
+    for (let c = 0; c < cols; c++) {
+      const wx = c * cw + 5;
+      const wy = r * rh + 7;
+      const ww = cw - 10;
+      const wh = rh - 10;
+
+      const litRoll = rng();
+      if (litRoll < 0.34) {
+        // Warm Indonesian apartment/office glow
+        const warm = rng() < 0.72;
+        const fill = warm ? "#ffdc99" : "#cde3ff";
+        const emit = warm ? "#ffb45e" : "#8fb8f0";
+        aCtx.fillStyle = fill;
+        aCtx.fillRect(wx, wy, ww, wh);
+        eCtx.fillStyle = emit;
+        eCtx.fillRect(wx, wy, ww, wh);
+      } else if (litRoll < 0.42) {
+        // Occasional subtle magenta/violet ambient reflection
+        aCtx.fillStyle = "#c985c6";
+        aCtx.fillRect(wx, wy, ww, wh);
+        eCtx.fillStyle = "#6e2664";
+        eCtx.fillRect(wx, wy, ww, wh);
+      } else {
+        // Dark reflective window glass pane
+        aCtx.fillStyle = "#242233";
+        aCtx.fillRect(wx, wy, ww, wh);
+      }
+      // Subtle center mullion bar inside glass
+      aCtx.fillStyle = "rgba(25,20,34,0.45)";
+      aCtx.fillRect(wx + ww * 0.5 - 1, wy, 2, wh);
+      eCtx.fillStyle = "#000000";
+      eCtx.fillRect(wx + ww * 0.5 - 1, wy, 2, wh);
+    }
+  }
+
+  cachedCityFacadeTex = new THREE.CanvasTexture(aCan);
+  cachedCityFacadeTex.colorSpace = THREE.SRGBColorSpace;
+  cachedCityFacadeTex.wrapS = THREE.RepeatWrapping;
+  cachedCityFacadeTex.wrapT = THREE.RepeatWrapping;
+  cachedCityFacadeTex.anisotropy = 4;
+
+  cachedCityEmissiveTex = new THREE.CanvasTexture(eCan);
+  cachedCityEmissiveTex.colorSpace = THREE.SRGBColorSpace;
+  cachedCityEmissiveTex.wrapS = THREE.RepeatWrapping;
+  cachedCityEmissiveTex.wrapT = THREE.RepeatWrapping;
+  cachedCityEmissiveTex.anisotropy = 4;
+
+  return { map: cachedCityFacadeTex, emissiveMap: cachedCityEmissiveTex };
+}
+
+let cachedGroundTex: THREE.CanvasTexture | null = null;
+/** Soft dark twilight urban/meadow ground skirt texture seamlessly fading to the horizon. */
+function getHorizonGroundTexture(): THREE.CanvasTexture {
+  if (cachedGroundTex) return cachedGroundTex;
+  const size = 256;
+  const c = document.createElement("canvas");
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#28312c";
+  ctx.fillRect(0, 0, size, size);
+  const rng = seededRand(4411);
+  // Subtle road-grid feel in far urban suburbs
+  ctx.strokeStyle = "rgba(38,34,48,0.42)";
+  ctx.lineWidth = 4;
+  for (let i = 0; i < size; i += 64) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i, size);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, i);
+    ctx.lineTo(size, i);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 650; i++) {
+    const v = 32 + Math.floor(rng() * 34);
+    ctx.fillStyle = `rgba(${v},${v + 12},${v + 6},0.26)`;
+    ctx.fillRect(rng() * size, rng() * size, 4, 4);
+  }
+  cachedGroundTex = new THREE.CanvasTexture(c);
+  cachedGroundTex.colorSpace = THREE.SRGBColorSpace;
+  cachedGroundTex.wrapS = THREE.RepeatWrapping;
+  cachedGroundTex.wrapT = THREE.RepeatWrapping;
+  cachedGroundTex.repeat.set(22, 22);
+  return cachedGroundTex;
+}
+
+let cachedPortalTex: THREE.CanvasTexture | null = null;
+/** Swirling crimson-violet energy vortex inside the Multiverse Portal disc. */
+function getPortalVortexTexture(): THREE.CanvasTexture {
+  if (cachedPortalTex) return cachedPortalTex;
+  const size = 256;
+  const c = document.createElement("canvas");
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext("2d")!;
+  const half = size * 0.5;
+  ctx.clearRect(0, 0, size, size);
+  const bg = ctx.createRadialGradient(half, half, 12, half, half, half);
+  bg.addColorStop(0.0, "rgba(28, 6, 48, 0.24)");
+  bg.addColorStop(0.65, "rgba(102, 16, 118, 0.48)");
+  bg.addColorStop(0.88, "rgba(255, 58, 138, 0.72)");
+  bg.addColorStop(1.0, "rgba(255, 168, 224, 0.0)");
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.arc(half, half, half, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Soft spiral wisps (keeps shirtless Variant clearly readable in center!)
+  for (let arm = 0; arm < 5; arm++) {
+    ctx.strokeStyle = arm % 2 === 0 ? "rgba(255,112,186,0.34)" : "rgba(176,84,255,0.28)";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    const baseA = (arm / 5) * Math.PI * 2;
+    for (let s = 0; s < 26; s++) {
+      const f = s / 25;
+      const r = 42 + f * (half - 48);
+      const a = baseA + f * 1.9;
+      const x = half + Math.cos(a) * r;
+      const y = half + Math.sin(a) * r;
+      if (s === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  cachedPortalTex = new THREE.CanvasTexture(c);
+  cachedPortalTex.colorSpace = THREE.SRGBColorSpace;
+  return cachedPortalTex;
 }
 
 let cachedPlanetTex: THREE.CanvasTexture | null = null;
@@ -180,24 +345,20 @@ function getFracturedPlanetTexture(): THREE.CanvasTexture {
       const dx = Math.cos(lat) * Math.cos(lon);
       const dy = Math.sin(lat);
       const dz = Math.cos(lat) * Math.sin(lon);
-
-      const cont = fbm3(dx * 2.4 + 3.1, dy * 2.4 - 1.4, dz * 2.4 + 0.7);
-      const crack = Math.abs(fbm3(dx * 5.8 - 2.2, dy * 5.8 + 4.3, dz * 5.8 - 1.1) - 0.5);
-      const lava = Math.max(0, 1.0 - crack * 24.0);
-
-      let r = 34;
-      let g = 12;
-      let b = 46;
+      const cont = fbm3(dx * 2.5 + 3.1, dy * 2.5 - 1.4, dz * 2.5 + 0.7);
+      const crack = Math.abs(fbm3(dx * 6.0 - 2.2, dy * 6.0 + 4.3, dz * 6.0 - 1.1) - 0.5);
+      const lava = Math.max(0, 1.0 - crack * 26.0);
+      let r = 40;
+      let g = 14;
+      let b = 52;
       if (cont > 0.51) {
-        r = 72 + (cont - 0.51) * 90;
-        g = 22 + (cont - 0.51) * 35;
-        b = 64 + (cont - 0.51) * 65;
+        r = 78 + (cont - 0.51) * 95;
+        g = 24 + (cont - 0.51) * 35;
+        b = 70 + (cont - 0.51) * 65;
       }
-      // glowing tectonic incursion fissures
-      r = Math.min(255, r + lava * 240);
-      g = Math.min(255, g + lava * 55);
+      r = Math.min(255, r + lava * 235);
+      g = Math.min(255, g + lava * 60);
       b = Math.min(255, b + lava * 135);
-
       const idx = (py * w + px) * 4;
       img.data[idx] = r;
       img.data[idx + 1] = g;
@@ -206,44 +367,42 @@ function getFracturedPlanetTexture(): THREE.CanvasTexture {
     }
   }
   ctx.putImageData(img, 0, 0);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  cachedPlanetTex = tex;
-  return tex;
+  cachedPlanetTex = new THREE.CanvasTexture(canvas);
+  cachedPlanetTex.colorSpace = THREE.SRGBColorSpace;
+  return cachedPlanetTex;
 }
 
 /**
- * Red-purple incursion lighting, fog, and storm equirectangular sky.
- * Replaces SkyAndPathTracer during the Incursion composition so Kota Rongawi turns apocalyptic.
+ * Balanced cinematic red-purple incursion lighting:
+ * - Warm-neutral key light keeps skin tones, glasses & socks natural (zero tomato-red faces!)
+ * - Vivid crimson-magenta rim light carves strong multiverse silhouettes from behind
+ * - Deep violet-crimson horizon fog ties both worlds seamlessly together in aerial perspective
  */
 export const IncursionSky: React.FC<{
   shadowCenter?: [number, number, number];
-  /** 0 = tense dusk-purple, 1 = peak crimson-magenta incursion storm */
   incursionLevel: number;
-  /** 0..1 brief lightning flash multiplier */
   flash?: number;
 }> = ({ shadowCenter = [0, 0, 48], incursionLevel, flash = 0 }) => {
   const { gl, scene } = useThree();
   const lightRef = useRef<THREE.DirectionalLight>(null);
-
   const skyTex = useMemo(() => getIncursionSkyTexture(), []);
 
   useLayoutEffect(() => {
     scene.background = skyTex;
     scene.environment = skyTex;
-    scene.environmentIntensity = 0.92;
+    scene.environmentIntensity = 0.72;
     gl.toneMapping = THREE.ACESFilmicToneMapping;
     gl.toneMappingExposure = 1.06;
   }, [scene, gl, skyTex]);
 
   const fogColor = useMemo(() => {
-    const c = new THREE.Color("#2a0a28").lerp(new THREE.Color("#4f0e32"), incursionLevel);
-    if (flash > 0.01) c.lerp(new THREE.Color("#ff4796"), flash * 0.35);
+    const c = new THREE.Color("#2b0d2f").lerp(new THREE.Color("#56123a"), incursionLevel * 0.85);
+    if (flash > 0.01) c.lerp(new THREE.Color("#ff529c"), flash * 0.3);
     return `#${c.getHexString()}`;
   }, [incursionLevel, flash]);
 
-  const keyIntensity = 2.65 + incursionLevel * 0.45 + flash * 1.9;
-  const rimIntensity = 1.45 + incursionLevel * 0.75 + flash * 1.4;
+  const keyIntensity = 2.25 + flash * 1.4;
+  const rimIntensity = 1.85 + incursionLevel * 0.7 + flash * 1.35;
   const scx = shadowCenter[0];
   const scy = shadowCenter[1];
   const scz = shadowCenter[2];
@@ -258,13 +417,13 @@ export const IncursionSky: React.FC<{
 
   return (
     <>
-      <fog attach="fog" args={[fogColor, 58, 220]} />
-      {/* Main readable key light angled from front-left so Reja & Anton's faces pop cleanly */}
+      <fog attach="fog" args={[fogColor, 68, 290]} />
+      {/* Warm-neutral ivory key light from front-left so skin, beard, glasses & clothing stay natural */}
       <directionalLight
         ref={lightRef}
-        position={[scx - 18, scy + 24, scz + 26]}
+        position={[scx - 16, scy + 24, scz + 28]}
         intensity={keyIntensity}
-        color={flash > 0.25 ? "#ffd4ee" : "#ffb0cb"}
+        color={flash > 0.3 ? "#fff0f7" : "#ffe8dc"}
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
@@ -278,10 +437,202 @@ export const IncursionSky: React.FC<{
         shadow-camera-bottom={-22}
         shadow-bias={-0.0004}
       />
-      {/* Crimson-violet rim light from behind (north sky rift) */}
-      <directionalLight position={[scx + 12, scy + 16, scz - 34]} intensity={rimIntensity} color="#ff3b8d" />
-      <hemisphereLight args={["#b45eff", "#3b132b", 0.98 + incursionLevel * 0.16]} />
+      {/* Vivid crimson-magenta rim light from the colliding rift horizon */}
+      <directionalLight position={[scx + 8, scy + 18, scz - 40]} intensity={rimIntensity} color="#ff2f7d" />
+      <hemisphereLight args={["#9568c7", "#2e1f34", 1.12]} />
     </>
+  );
+};
+
+/**
+ * Vast outer urban expanse extending BOTH worlds cleanly to radius 440m with textured
+ * architectural skyline rings (zero naked floating box slabs or sharp cut edges!).
+ */
+export const VastHorizonWorld: React.FC<{ isMirror?: boolean }> = ({ isMirror = false }) => {
+  const bldgRef = useRef<THREE.InstancedMesh>(null);
+  const capRef = useRef<THREE.InstancedMesh>(null);
+  const { map, emissiveMap } = useMemo(() => getCityFacadeTextures(), []);
+  const groundTex = useMemo(() => getHorizonGroundTexture(), []);
+
+  const groundMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        map: groundTex,
+        color: isMirror ? "#452e45" : "#3a453c",
+        roughness: 0.96,
+        metalness: 0,
+      }),
+    [groundTex, isMirror],
+  );
+
+  const bldgMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        map,
+        emissive: new THREE.Color("#ffd099"),
+        emissiveMap,
+        emissiveIntensity: isMirror ? 0.85 : 0.72,
+        roughness: 0.78,
+        metalness: 0.14,
+      }),
+    [map, emissiveMap, isMirror],
+  );
+
+  const capMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: isMirror ? "#2c1a36" : "#2e2c3a",
+        roughness: 0.85,
+      }),
+    [isMirror],
+  );
+
+  const { buildings, hillGeo } = useMemo(() => {
+    const rng = seededRand(7309); // identical urban silhouette on BOTH worlds!
+    const list: { x: number; z: number; w: number; d: number; h: number; color: string }[] = [];
+    const palette = ["#8e849c", "#a394a8", "#7d7a94", "#a88f9e", "#7f738a", "#968596"];
+
+    // 3 concentric suburban/mid-rise/skyline rings beyond Kota Rongawi's 136x155m road network
+    for (let i = 0; i < 168; i++) {
+      const ang = (i / 168) * Math.PI * 2 + (rng() - 0.5) * 0.05;
+      const ring = i % 3;
+      const r = ring === 0 ? 96 + rng() * 20 : ring === 1 ? 128 + rng() * 32 : 172 + rng() * 48;
+      const x = Math.cos(ang) * r;
+      const z = Math.sin(ang) * r + 2;
+      // Keep north Main Street distant horizon valley open slightly so Rift & Planet read cleanly!
+      if (z < -70 && Math.abs(x) < 16) continue;
+      // Also avoid covering the existing core city footprint
+      if (Math.abs(x) < 76 && z > -84 && z < 88) continue;
+
+      const w = 7.5 + rng() * 9.5;
+      const d = 7.5 + rng() * 9.5;
+      const h = ring === 0 ? 7 + rng() * 14 : ring === 1 ? 10 + rng() * 20 : 12 + rng() * 24;
+      list.push({
+        x,
+        z,
+        w,
+        d,
+        h,
+        color: palette[Math.floor(rng() * palette.length)],
+      });
+    }
+
+    // Distant twilight foothill ring encircling the entire vast metropolis (radius 255..365m)
+    const segs = 72;
+    const rings = 3;
+    const positions: number[] = [];
+    const indices: number[] = [];
+    for (let j = 0; j <= rings; j++) {
+      const f = j / rings;
+      const radius = 255 + 110 * f;
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        const ridge =
+          Math.sin(a * 6 + 0.5) * 10 +
+          Math.cos(a * 11 - 0.9) * 6.5 +
+          Math.sin(a * 19 + 1.8) * 3.0 +
+          18;
+        const profile = f === 0 || f === 1 ? 0 : f < 0.58 ? Math.sin((f / 0.58) * (Math.PI / 2)) : 0.72;
+        positions.push(Math.cos(a) * radius, -0.3 + ridge * profile, Math.sin(a) * radius + 2);
+      }
+    }
+    for (let j = 0; j < rings; j++) {
+      for (let i = 0; i < segs; i++) {
+        const a = j * (segs + 1) + i;
+        const b = a + segs + 1;
+        indices.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    g.setIndex(indices);
+    g.computeVertexNormals();
+
+    return { buildings: list, hillGeo: g };
+  }, []);
+
+  useLayoutEffect(() => {
+    const bm = bldgRef.current;
+    const cm = capRef.current;
+    if (!bm || !cm) return;
+    const dummy = new THREE.Object3D();
+    const col = new THREE.Color();
+    buildings.forEach((b, i) => {
+      dummy.position.set(b.x, b.h * 0.5, b.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(b.w, b.h, b.d);
+      dummy.updateMatrix();
+      bm.setMatrixAt(i, dummy.matrix);
+      col.set(b.color);
+      bm.setColorAt(i, col);
+
+      dummy.position.set(b.x, b.h + 0.45, b.z);
+      dummy.scale.set(b.w + 0.35, 0.9, b.d + 0.35);
+      dummy.updateMatrix();
+      cm.setMatrixAt(i, dummy.matrix);
+    });
+    bm.count = buildings.length;
+    cm.count = buildings.length;
+    bm.instanceMatrix.needsUpdate = true;
+    cm.instanceMatrix.needsUpdate = true;
+    if (bm.instanceColor) bm.instanceColor.needsUpdate = true;
+  }, [buildings]);
+
+  useEffect(() => {
+    return () => {
+      hillGeo.dispose();
+      groundMat.dispose();
+      bldgMat.dispose();
+      capMat.dispose();
+    };
+  }, [hillGeo, groundMat, bldgMat, capMat]);
+
+  return (
+    <group>
+      {/* Vast ground apron stretching far past Kota Rongawi's 320x320 grass plane (zero cut edges!) */}
+      <mesh position={[0, -0.09, 2]} rotation={[-Math.PI / 2, 0, 0]} material={groundMat}>
+        <circleGeometry args={[440, 48]} />
+      </mesh>
+      {/* Distant textured metropolitan city rings extending out to the horizon fog */}
+      <instancedMesh ref={bldgRef} args={[undefined, undefined, buildings.length]} material={bldgMat} frustumCulled={false}>
+        <boxGeometry args={[1, 1, 1]} />
+      </instancedMesh>
+      <instancedMesh ref={capRef} args={[undefined, undefined, buildings.length]} material={capMat} frustumCulled={false}>
+        <boxGeometry args={[1, 1, 1]} />
+      </instancedMesh>
+      {/* Outer twilight mountain valley silhouette */}
+      <mesh geometry={hillGeo}>
+        <meshStandardMaterial color={isMirror ? "#22102c" : "#1d1326"} roughness={0.96} metalness={0} flatShading />
+      </mesh>
+    </group>
+  );
+};
+
+/**
+ * The ACTUAL Kota Rongawi + Vast Horizon Metropolis flipped cleanly upside-down (det = +1)
+ * above the real world! Same Main Street, same houses, same poles & wires, same Masjid, same Tugu,
+ * same Skyline NW & NE, stretching seamlessly into crimson-purple horizon fog.
+ */
+export const InvertedRongawiWorld: React.FC<{
+  tSec: number;
+  ceilingY: number;
+  incursionLevel: number;
+}> = ({ tSec, ceilingY, incursionLevel }) => {
+  const tiltX = -0.012 - incursionLevel * 0.01 + Math.sin(tSec * 0.55) * 0.004;
+  const tiltZ = 0.018 + Math.cos(tSec * 0.45) * 0.005;
+
+  return (
+    <group position={[0, ceilingY, 0]} rotation={[tiltX, 0, Math.PI + tiltZ]}>
+      <RongawiCity
+        tSec={tSec}
+        traffic={false}
+        ambatuNightMode
+        duskMode={false}
+        sariGlow={0.95}
+        mirrorMode
+      />
+      <VastHorizonWorld isMirror />
+    </group>
   );
 };
 
@@ -309,8 +660,8 @@ function buildLightningGeo(
     if (i > 0 && i < segments) {
       const env = Math.sin(Math.PI * t);
       p.x += (rng() - 0.5) * jitter * env;
-      p.y += (rng() - 0.5) * jitter * 0.45 * env;
-      p.z += (rng() - 0.5) * jitter * 0.25 * env;
+      p.y += (rng() - 0.5) * jitter * 0.35 * env;
+      p.z += (rng() - 0.5) * jitter * 0.35 * env;
     }
     pts.push(p);
   }
@@ -336,65 +687,53 @@ function buildLightningGeo(
   return geo;
 }
 
-/** Giant glowing jagged crimson-magenta multiverse tear looming above Kota Rongawi. */
+/** Glowing jagged multiverse rift sitting cleanly inside the atmospheric gap between both worlds. */
 export const IncursionRift: React.FC<{
   tSec: number;
   incursionLevel: number;
-  position?: [number, number, number];
-}> = ({ tSec, incursionLevel, position = [0, 56, -86] }) => {
-  const pulse = 0.88 + 0.16 * Math.sin(tSec * 6.5) + 0.08 * Math.sin(tSec * 14.3);
-  const scaleFactor = 0.72 + incursionLevel * 0.56;
+  position: [number, number, number];
+}> = ({ tSec, incursionLevel, position }) => {
+  const pulse = 0.9 + 0.14 * Math.sin(tSec * 6.5);
+  const scaleFactor = 0.85 + incursionLevel * 0.35;
 
   const geos = useMemo(() => {
-    const main = buildLightningGeo([-36, 12, 0], [38, -6, 0], 5.6, 22, 9.5, 101);
-    const core = buildLightningGeo([-36, 12, 0.3], [38, -6, 0.3], 2.0, 22, 9.5, 101);
-    const b1 = buildLightningGeo([-12, 5, 0.2], [-28, -19, 1], 2.6, 12, 5.2, 202);
-    const b2 = buildLightningGeo([10, 0, 0.2], [29, 20, 1], 2.4, 12, 5.4, 303);
-    const b3 = buildLightningGeo([4, 2, 0.2], [-6, -24, 1.5], 2.2, 11, 4.8, 404);
-    return { main, core, branches: [b1, b2, b3] };
+    const main = buildLightningGeo([-42, 4, 0], [42, -3, 0], 3.8, 22, 6.2, 101);
+    const core = buildLightningGeo([-42, 4, 0.3], [42, -3, 0.3], 1.25, 22, 6.2, 101);
+    const b1 = buildLightningGeo([-14, 1, 0.2], [-26, -12, 1], 1.8, 12, 3.6, 202);
+    const b2 = buildLightningGeo([12, -1, 0.2], [27, 13, 1], 1.8, 12, 3.8, 303);
+    return { main, core, branches: [b1, b2] };
   }, []);
 
   const haloTex = useMemo(() => getCrimsonHaloTexture(), []);
-
-  useEffect(() => {
-    return () => {
-      geos.main.dispose();
-      geos.core.dispose();
-      geos.branches.forEach((b) => b.dispose());
-    };
-  }, [geos]);
-
   const outerMat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        color: new THREE.Color(2.4, 0.18, 0.78),
+        color: new THREE.Color(2.0, 0.22, 0.72),
         side: THREE.DoubleSide,
         toneMapped: false,
         fog: false,
         transparent: true,
-        opacity: 0.9,
+        opacity: 0.88,
       }),
     [],
   );
-
   const coreMat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        color: new THREE.Color(3.6, 2.0, 3.0),
+        color: new THREE.Color(2.8, 1.5, 2.3),
         side: THREE.DoubleSide,
         toneMapped: false,
         fog: false,
       }),
     [],
   );
-
   const haloMat = useMemo(
     () =>
       new THREE.SpriteMaterial({
         map: haloTex,
         color: "#ff2a76",
         transparent: true,
-        opacity: 0.42 + incursionLevel * 0.28,
+        opacity: 0.44 + incursionLevel * 0.2,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
         fog: false,
@@ -404,15 +743,18 @@ export const IncursionRift: React.FC<{
 
   useEffect(() => {
     return () => {
+      geos.main.dispose();
+      geos.core.dispose();
+      geos.branches.forEach((b) => b.dispose());
       outerMat.dispose();
       coreMat.dispose();
       haloMat.dispose();
     };
-  }, [outerMat, coreMat, haloMat]);
+  }, [geos, outerMat, coreMat, haloMat]);
 
   return (
     <group position={position} scale={[scaleFactor, scaleFactor * pulse, 1]}>
-      <sprite material={haloMat} scale={[115, 62, 1]} position={[0, 2, -6]} />
+      <sprite material={haloMat} scale={[128, 46, 1]} position={[0, 0, -4]} />
       <mesh geometry={geos.main} material={outerMat} />
       {geos.branches.map((g, i) => (
         <mesh key={i} geometry={g} material={outerMat} />
@@ -422,33 +764,31 @@ export const IncursionRift: React.FC<{
   );
 };
 
-/** Half-eclipsed fractured alternate Earth colliding above the torn skyline. */
+/** Subtle fractured alternate Earth dimly glowing through the distant atmospheric rift haze. */
 export const IncursionPlanet: React.FC<{
   tSec: number;
+  ceilingY: number;
   incursionLevel: number;
-}> = ({ tSec, incursionLevel }) => {
+}> = ({ tSec, ceilingY, incursionLevel }) => {
   const planetTex = useMemo(() => getFracturedPlanetTexture(), []);
   const haloTex = useMemo(() => getCrimsonHaloTexture(), []);
-
-  const yPos = 92 - incursionLevel * 20;
-  const rotY = tSec * 0.035;
-
   const planetMat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
         map: planetTex,
-        fog: false,
+        transparent: true,
+        opacity: 0.78,
+        fog: true,
       }),
     [planetTex],
   );
-
   const haloMat = useMemo(
     () =>
       new THREE.SpriteMaterial({
         map: haloTex,
-        color: "#b429ff",
+        color: "#b82cff",
         transparent: true,
-        opacity: 0.48 + incursionLevel * 0.24,
+        opacity: 0.36 + incursionLevel * 0.16,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
         fog: false,
@@ -464,188 +804,40 @@ export const IncursionPlanet: React.FC<{
   }, [planetMat, haloMat]);
 
   return (
-    <group position={[6, yPos, -152]}>
-      <sprite material={haloMat} scale={[145, 145, 1]} position={[0, 0, -14]} />
-      <mesh rotation={[0.28, rotY, -0.18]} material={planetMat}>
-        <sphereGeometry args={[42, 40, 28]} />
+    <group position={[12, ceilingY * 0.5, -185]}>
+      <sprite material={haloMat} scale={[130, 130, 1]} position={[0, 0, -10]} />
+      <mesh rotation={[0.25, tSec * 0.03, -0.18]} material={planetMat}>
+        <sphereGeometry args={[36, 36, 24]} />
       </mesh>
     </group>
   );
 };
 
-/**
- * Lightweight upside-down Mirror Kota Rongawi descending out of the torn sky (3 InstancedMeshes).
- * Reuses SKYLINE_BUILDINGS coordinates plus a ring of silhouettes so it unmistakably reads as a colliding twin city.
- */
-export const InvertedMirrorCity: React.FC<{
-  tSec: number;
-  incursionLevel: number;
-}> = ({ tSec, incursionLevel }) => {
-  const bodyRef = useRef<THREE.InstancedMesh>(null);
-  const winRef = useRef<THREE.InstancedMesh>(null);
-  const beaconRef = useRef<THREE.InstancedMesh>(null);
-
-  const specs = useMemo(() => {
-    const rng = seededRand(8801);
-    const list: { x: number; z: number; w: number; d: number; h: number; beacon: boolean }[] = [];
-
-    // Mirror the actual skyline footprints (scaled & pulled north/closer overhead)
-    for (const b of SKYLINE_BUILDINGS) {
-      list.push({
-        x: b.pos[0] * 0.92,
-        z: -56 + (b.pos[2] + 58) * 1.4,
-        w: b.w * 1.35,
-        d: b.d * 1.35,
-        h: b.h * 1.25,
-        beacon: b.hasBeacon,
-      });
-    }
-    // Fill central mirror downtown gap right above Tugu Rongawi
-    for (let i = 0; i < 24; i++) {
-      const col = (i % 6) - 2.5;
-      const row = Math.floor(i / 6);
-      list.push({
-        x: col * 10.5 + (rng() - 0.5) * 3.8,
-        z: -32 - row * 12.5 + (rng() - 0.5) * 4.0,
-        w: 5.5 + rng() * 5.2,
-        d: 5.5 + rng() * 5.2,
-        h: 12 + rng() * 24,
-        beacon: rng() > 0.55,
-      });
-    }
-    return list;
-  }, []);
-
-  const bodyMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: "#1b0b26",
-        roughness: 0.72,
-        metalness: 0.28,
-        emissive: "#4a0c38",
-        emissiveIntensity: 0.35,
-        fog: false,
-      }),
-    [],
-  );
-
-  const winMat = useMemo(
-    () =>
-      new THREE.MeshBasicMaterial({
-        color: new THREE.Color(2.2, 0.35, 0.95),
-        toneMapped: false,
-        fog: false,
-      }),
-    [],
-  );
-
-  const beaconMat = useMemo(
-    () =>
-      new THREE.MeshBasicMaterial({
-        color: new THREE.Color(3.2, 0.2, 0.45),
-        toneMapped: false,
-        fog: false,
-      }),
-    [],
-  );
-
-  const winCount = specs.length * 4;
-  const beaconCount = specs.filter((s) => s.beacon).length;
-
-  useLayoutEffect(() => {
-    const bm = bodyRef.current;
-    const wm = winRef.current;
-    const lm = beaconRef.current;
-    if (!bm || !wm || !lm) return;
-
-    const dummy = new THREE.Object3D();
-    let wi = 0;
-    let bi = 0;
-
-    for (const s of specs) {
-      // Hangs DOWN from y = 0 in local space
-      dummy.position.set(s.x, -s.h * 0.5, s.z);
-      dummy.scale.set(s.w, s.h, s.d);
-      dummy.rotation.set(0, 0, 0);
-      dummy.updateMatrix();
-      bm.setMatrixAt(specs.indexOf(s), dummy.matrix);
-
-      // Horizontal glowing window bands on front (+Z) face facing the viewer
-      for (let r = 0; r < 4; r++) {
-        const wy = -s.h * (0.2 + r * 0.2);
-        dummy.position.set(s.x, wy, s.z + s.d * 0.5 + 0.08);
-        dummy.scale.set(s.w * 0.72, 0.45, 0.14);
-        dummy.updateMatrix();
-        wm.setMatrixAt(wi++, dummy.matrix);
-      }
-
-      if (s.beacon) {
-        dummy.position.set(s.x, -s.h - 1.1, s.z);
-        dummy.scale.set(0.95, 2.2, 0.95);
-        dummy.updateMatrix();
-        lm.setMatrixAt(bi++, dummy.matrix);
-      }
-    }
-
-    bm.instanceMatrix.needsUpdate = true;
-    wm.instanceMatrix.needsUpdate = true;
-    lm.instanceMatrix.needsUpdate = true;
-  }, [specs]);
-
-  useEffect(() => {
-    return () => {
-      bodyMat.dispose();
-      winMat.dispose();
-      beaconMat.dispose();
-    };
-  }, [bodyMat, winMat, beaconMat]);
-
-  const ceilingY = 66 - incursionLevel * 22 + Math.sin(tSec * 1.4) * 0.8;
-  const tiltZ = 0.065 + Math.sin(tSec * 0.9) * 0.015;
-  const tiltX = 0.11;
-
-  return (
-    <group position={[0, ceilingY, -28]} rotation={[tiltX, 0, tiltZ]}>
-      {/* Dark floating tectonic slab above the upside-down skyline */}
-      <mesh position={[0, 2.2, -52]} material={bodyMat}>
-        <boxGeometry args={[142, 4.4, 92]} />
-      </mesh>
-      <instancedMesh ref={bodyRef} args={[undefined, undefined, specs.length]} material={bodyMat} frustumCulled={false}>
-        <boxGeometry args={[1, 1, 1]} />
-      </instancedMesh>
-      <instancedMesh ref={winRef} args={[undefined, undefined, winCount]} material={winMat} frustumCulled={false}>
-        <boxGeometry args={[1, 1, 1]} />
-      </instancedMesh>
-      <instancedMesh ref={beaconRef} args={[undefined, undefined, beaconCount]} material={beaconMat} frustumCulled={false}>
-        <boxGeometry args={[1, 1, 1]} />
-      </instancedMesh>
-    </group>
-  );
-};
-
-/** Crackling crimson lightning strikes arcing between the inverted city and Kota Rongawi. */
+/** Lightning bolts arcing directly FROM real Tugu/Skyline UP TO the inverted Tugu/Skyline tips! */
 export const IncursionLightning: React.FC<{
   tSec: number;
+  ceilingY: number;
   burst: number;
-}> = ({ tSec, burst }) => {
+}> = ({ tSec, ceilingY, burst }) => {
   const step = Math.floor(tSec * 9);
+  const topTuguY = Math.max(8, ceilingY - 4.8);
   const boltGeos = useMemo(() => {
     return [
-      buildLightningGeo([-14, 52, -32], [-9, 10, -24], 0.95, 14, 4.8, 700 + step * 7),
-      buildLightningGeo([18, 49, -46], [11, 6, -34], 0.85, 14, 5.2, 900 + step * 11),
-      buildLightningGeo([1, 56, -68], [3, 18, -56], 1.15, 14, 6.0, 1200 + step * 13),
+      buildLightningGeo([0, 4.6, 45], [-1.2, topTuguY, 45], 0.52, 14, 2.8, 700 + step * 7),
+      buildLightningGeo([-12, 12, 12], [-10, ceilingY - 12, 12], 0.56, 14, 3.6, 900 + step * 11),
+      buildLightningGeo([14, 14, -22], [11, ceilingY - 14, -22], 0.62, 14, 4.0, 1200 + step * 13),
     ];
-  }, [step]);
+  }, [step, ceilingY, topTuguY]);
 
   const mat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        color: new THREE.Color(3.8, 1.1, 2.6),
+        color: new THREE.Color(3.1, 1.05, 2.2),
         side: THREE.DoubleSide,
         toneMapped: false,
         fog: false,
         transparent: true,
-        opacity: 0.95,
+        opacity: 0.92,
       }),
     [],
   );
@@ -674,26 +866,26 @@ export const IncursionLightning: React.FC<{
   );
 };
 
-/** Anti-gravity floating dark basalt chunks & magenta energy embers rising around Bundaran. */
+/** Anti-gravity concrete rubble & glowing embers distributed down Main Street + Bundaran for speed parallax. */
 export const IncursionDebris: React.FC<{
   tSec: number;
   incursionLevel: number;
-  center?: [number, number, number];
+  ceilingY: number;
   count?: number;
-}> = ({ tSec, incursionLevel, center = [0, 0, 48], count = 88 }) => {
+}> = ({ tSec, incursionLevel, ceilingY, count = 130 }) => {
   const rockRef = useRef<THREE.InstancedMesh>(null);
   const emberRef = useRef<THREE.InstancedMesh>(null);
 
   const seeds = useMemo(() => {
     const rng = seededRand(5150);
     return Array.from({ length: count }, () => ({
-      angle: rng() * Math.PI * 2,
-      radius: 4.5 + rng() * 24,
-      y0: rng() * 22,
-      speed: 0.75 + rng() * 1.9,
-      spin: (rng() - 0.5) * 2.2,
-      scale: 0.08 + rng() * 0.28,
-      isEmber: rng() > 0.55,
+      x: (rng() - 0.5) * 32,
+      z: -34 + rng() * 98,
+      yFrac: rng(),
+      speed: 0.02 + rng() * 0.055,
+      spin: (rng() - 0.5) * 1.8,
+      scale: 0.07 + rng() * 0.22,
+      isEmber: rng() > 0.52,
       phase: rng() * Math.PI * 2,
     }));
   }, [count]);
@@ -704,17 +896,16 @@ export const IncursionDebris: React.FC<{
   const rockMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: "#221024",
-        roughness: 0.85,
-        metalness: 0.12,
+        color: "#2b1c2e",
+        roughness: 0.88,
+        metalness: 0.1,
       }),
     [],
   );
-
   const emberMat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        color: new THREE.Color(2.6, 0.35, 1.1),
+        color: new THREE.Color(2.0, 0.38, 0.95),
         toneMapped: false,
       }),
     [],
@@ -725,20 +916,17 @@ export const IncursionDebris: React.FC<{
     const em = emberRef.current;
     if (!rm || !em) return;
     const dummy = new THREE.Object3D();
-    const speedBoost = 0.65 + incursionLevel * 1.95;
+    const spanY = Math.max(12, ceilingY - 8);
+    const speedMul = 0.65 + incursionLevel * 1.5;
     let ri = 0;
     let ei = 0;
 
     for (const s of seeds) {
-      const y = ((s.y0 + tSec * s.speed * speedBoost) % 24) + 0.5;
-      const sway = Math.sin(tSec * 1.1 + s.phase) * 0.45;
-      dummy.position.set(
-        center[0] + Math.cos(s.angle) * s.radius + sway,
-        center[1] + y,
-        center[2] + Math.sin(s.angle) * s.radius,
-      );
+      const y = ((s.yFrac + tSec * s.speed * speedMul) % 1) * spanY + 1.2;
+      const sway = Math.sin(tSec * 1.1 + s.phase) * 0.35;
+      dummy.position.set(s.x + sway, y, s.z);
       dummy.rotation.set(tSec * s.spin, tSec * s.spin * 0.7, s.phase);
-      dummy.scale.setScalar(s.isEmber ? s.scale * 0.45 : s.scale);
+      dummy.scale.setScalar(s.isEmber ? s.scale * 0.42 : s.scale);
       dummy.updateMatrix();
       if (s.isEmber) em.setMatrixAt(ei++, dummy.matrix);
       else rm.setMatrixAt(ri++, dummy.matrix);
@@ -746,7 +934,7 @@ export const IncursionDebris: React.FC<{
 
     rm.instanceMatrix.needsUpdate = true;
     em.instanceMatrix.needsUpdate = true;
-  }, [seeds, tSec, incursionLevel, center]);
+  }, [seeds, tSec, incursionLevel, ceilingY]);
 
   useEffect(() => {
     return () => {
@@ -767,17 +955,18 @@ export const IncursionDebris: React.FC<{
   );
 };
 
-/** Swirling red-purple multiverse portal ring opening behind alternate-universe Anton. */
+/** Refined swirling red-purple multiverse portal ring (thin crisp bloom, swirling vortex disc). */
 export const MultiversePortal: React.FC<{
   position: [number, number, number];
   rotationY?: number;
   tSec: number;
   open?: number;
 }> = ({ position, rotationY = 0, tSec, open = 1 }) => {
+  const vortexTex = useMemo(() => getPortalVortexTexture(), []);
   const outerMat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        color: new THREE.Color(2.9, 0.25, 0.95),
+        color: new THREE.Color(1.75, 0.24, 0.78),
         side: THREE.DoubleSide,
         toneMapped: false,
       }),
@@ -786,56 +975,56 @@ export const MultiversePortal: React.FC<{
   const innerMat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        color: new THREE.Color(3.4, 1.35, 2.7),
+        color: new THREE.Color(2.15, 0.78, 1.6),
         side: THREE.DoubleSide,
         toneMapped: false,
       }),
     [],
   );
-  const coreMat = useMemo(
+  const vortexMat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        color: "#1b0428",
-        side: THREE.DoubleSide,
+        map: vortexTex,
         transparent: true,
-        opacity: 0.86,
+        opacity: 0.9,
+        side: THREE.DoubleSide,
+        depthWrite: false,
       }),
-    [],
+    [vortexTex],
   );
 
   useEffect(() => {
     return () => {
       outerMat.dispose();
       innerMat.dispose();
-      coreMat.dispose();
+      vortexMat.dispose();
     };
-  }, [outerMat, innerMat, coreMat]);
+  }, [outerMat, innerMat, vortexMat]);
 
   if (open <= 0.02) return null;
-  const s = 0.01 + open * (0.98 + 0.04 * Math.sin(tSec * 8));
+  const s = 0.01 + open * (0.98 + 0.025 * Math.sin(tSec * 7));
 
   return (
     <group position={position} rotation={[0, rotationY, 0]} scale={[s, s, 1]}>
-      <mesh position={[0, 0, -0.05]} material={coreMat}>
-        <circleGeometry args={[1.18, 36]} />
+      <mesh position={[0, 0, -0.04]} rotation={[0, 0, -tSec * 0.95]} material={vortexMat}>
+        <circleGeometry args={[1.08, 36]} />
       </mesh>
-      <mesh rotation={[0, 0, tSec * 1.4]} material={outerMat}>
-        <torusGeometry args={[1.22, 0.085, 10, 44]} />
+      <mesh rotation={[0, 0, tSec * 1.3]} material={outerMat}>
+        <torusGeometry args={[1.09, 0.046, 10, 48]} />
       </mesh>
-      <mesh rotation={[0, 0, -tSec * 2.1]} material={innerMat}>
-        <torusGeometry args={[1.1, 0.032, 8, 40]} />
+      <mesh rotation={[0, 0, -tSec * 1.9]} material={innerMat}>
+        <torusGeometry args={[1.0, 0.02, 8, 44]} />
       </mesh>
-      {/* Swirling sparks around the ring */}
-      {Array.from({ length: 12 }, (_, i) => {
-        const a = (i / 12) * Math.PI * 2 + tSec * 2.6;
+      {Array.from({ length: 10 }, (_, i) => {
+        const a = (i / 10) * Math.PI * 2 + tSec * 2.3;
         return (
           <mesh
             key={i}
-            position={[Math.cos(a) * 1.32, Math.sin(a) * 1.32, 0.04]}
+            position={[Math.cos(a) * 1.15, Math.sin(a) * 1.15, 0.03]}
             rotation={[0, 0, a]}
             material={i % 2 === 0 ? innerMat : outerMat}
           >
-            <boxGeometry args={[0.04, 0.22, 0.03]} />
+            <boxGeometry args={[0.025, 0.16, 0.02]} />
           </mesh>
         );
       })}

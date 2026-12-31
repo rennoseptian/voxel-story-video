@@ -155,7 +155,10 @@ const InstancedDisplayRacks: React.FC = () => {
 };
 
 /** Full Kopdes interior: R. Tunggu, R. Praktek, Gas & Galon (wiremesh), 2 Toilets, Gerai, Kasir/Apotek/Simpan Pinjam, Warehouse & Steel Trusses. */
-export const KopdesInterior: React.FC<{ lit: boolean }> = ({ lit }) => {
+export const KopdesInterior: React.FC<{ lit: boolean; disableLights?: boolean }> = ({
+  lit,
+  disableLights = false,
+}) => {
   const { G1, G2, G3, G4, G5, G6, G7, G8, G9, GE, GD, GC, GB, GA, Y_TOKO, Y_WH, Y_TOILET, Y_CEIL, Y_EAVES } = KOPDES;
   const partMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#f3f1eb", roughness: 0.88 }), []);
   const trimRed = useMemo(() => new THREE.MeshStandardMaterial({ color: "#b91c1c", roughness: 0.65 }), []);
@@ -392,7 +395,7 @@ export const KopdesInterior: React.FC<{ lit: boolean }> = ({ lit }) => {
           <boxGeometry args={[1.6, 0.07, 0.22]} />
         </mesh>
       ))}
-      {lit && (
+      {lit && !disableLights && (
         <>
           <pointLight position={[-1.0, Y_CEIL - 0.35, 4.85]} color="#fff1d4" intensity={11} distance={16} decay={1.5} />
           <pointLight position={[2.2, Y_EAVES - 0.6, -1.5]} color="#ffecc7" intensity={14} distance={24} decay={1.45} />

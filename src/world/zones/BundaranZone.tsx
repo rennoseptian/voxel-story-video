@@ -98,7 +98,7 @@ const IslandCurbBlocks: React.FC = () => {
 };
 
 /** Iconic low-poly monument ("Tugu Rongawi") standing in the center of the roundabout island. */
-const TuguRongawi: React.FC<{ lit: boolean }> = ({ lit }) => {
+const TuguRongawi: React.FC<{ lit: boolean; disableLights?: boolean }> = ({ lit, disableLights = false }) => {
   const stoneMat = useMemo(() => plasterMaterial("#d9d3c7", [2, 1]), []);
   const brickMat = useMemo(() => brickMaterial([2, 1]), []);
   const metalMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#343a40", roughness: 0.55, metalness: 0.5 }), []);
@@ -166,7 +166,7 @@ const TuguRongawi: React.FC<{ lit: boolean }> = ({ lit }) => {
         <coneGeometry args={[0.16, 0.42, 4]} />
       </mesh>
       {/* Single real warm light for the whole roundabout monument (low GPU cost) */}
-      {lit && <pointLight position={[0, 4.1, 0]} color="#ffd28a" intensity={16} distance={26} decay={1.4} />}
+      {lit && !disableLights && <pointLight position={[0, 4.1, 0]} color="#ffd28a" intensity={16} distance={26} decay={1.4} />}
     </group>
   );
 };
@@ -274,7 +274,8 @@ const BundaranMarkings: React.FC = () => {
 export const BundaranZone: React.FC<{
   nightMode: boolean;
   duskMode: boolean;
-}> = ({ nightMode, duskMode }) => {
+  disableLights?: boolean;
+}> = ({ nightMode, duskMode, disableLights = false }) => {
   const [bx, , bz] = CITY.bundaran.pos;
   const beaconLit = nightMode || duskMode;
 
@@ -380,15 +381,15 @@ export const BundaranZone: React.FC<{
         <cylinderGeometry args={[BUNDARAN_INNER_R - 0.18, BUNDARAN_INNER_R - 0.18, 0.16, 32]} />
       </mesh>
       <IslandCurbBlocks />
-      <TuguRongawi lit={beaconLit} />
+      <TuguRongawi lit={beaconLit} disableLights={disableLights} />
       <IslandBollards lit={beaconLit} />
       <ProceduralGrass instances={islandTufts} />
       <ProceduralFlowers instances={islandFlowers} />
 
       {/* Streetlamps along approaches & branch roads (clear of X=-38 intersection!) */}
-      <LampPost pos={[-4.05, 0, -15.5]} arm={1} lit={nightMode} castLight />
+      <LampPost pos={[-4.05, 0, -15.5]} arm={1} lit={nightMode} castLight={!disableLights} />
       <LampPost pos={[4.05, 0, 18.0]} arm={-1} lit={nightMode} castLight={false} />
-      <LampPost pos={[-4.05, 0, 27.5]} arm={1} lit={nightMode} castLight />
+      <LampPost pos={[-4.05, 0, 27.5]} arm={1} lit={nightMode} castLight={!disableLights} />
       <LampPost pos={[-22.0, 0, -4.05]} arm={1} rotY={-Math.PI / 2} lit={nightMode} castLight={false} />
       <LampPost pos={[-32.5, 0, 4.05]} arm={1} rotY={Math.PI / 2} lit={nightMode} castLight={false} />
       <LampPost pos={[22.0, 0, -4.05]} arm={1} rotY={-Math.PI / 2} lit={nightMode} castLight={false} />

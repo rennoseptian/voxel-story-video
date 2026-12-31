@@ -106,7 +106,7 @@ const ParkBench: React.FC<{ pos: [number, number, number]; rotY: number }> = ({ 
 );
 
 /** Cozy flowering-meadow park ("Taman Rongawi") SW of Bundaran with gazebo, plaza & benches. */
-const TamanRongawi: React.FC<{ lit: boolean }> = ({ lit }) => {
+const TamanRongawi: React.FC<{ lit: boolean; disableLights?: boolean }> = ({ lit, disableLights = false }) => {
   const plazaMat = useMemo(() => paverMaterial([4, 4]), []);
   const walkMat = useMemo(() => paverMaterial([1.5, 4]), []);
   const deckMat = useMemo(() => woodPlankMaterial("#8d613b", [2, 2]), []);
@@ -161,7 +161,7 @@ const TamanRongawi: React.FC<{ lit: boolean }> = ({ lit }) => {
             toneMapped={!lit}
           />
         </mesh>
-        {lit && <pointLight position={[0, 2.15, 0]} color="#ffd28a" intensity={12} distance={18} decay={1.45} />}
+        {lit && !disableLights && <pointLight position={[0, 2.15, 0]} color="#ffd28a" intensity={12} distance={18} decay={1.45} />}
       </group>
 
       {/* 4 benches facing the gazebo plaza */}
@@ -183,7 +183,8 @@ const TamanRongawi: React.FC<{ lit: boolean }> = ({ lit }) => {
 export const LandmarkZone: React.FC<{
   nightMode: boolean;
   duskMode: boolean;
-}> = ({ nightMode, duskMode }) => {
+  disableLights?: boolean;
+}> = ({ nightMode, duskMode, disableLights = false }) => {
   return (
     <group>
       <ProceduralMasjid
@@ -191,8 +192,9 @@ export const LandmarkZone: React.FC<{
         rotY={CITY.masjid.rotY}
         nightMode={nightMode}
         duskMode={duskMode}
+        disableLights={disableLights}
       />
-      <TamanRongawi lit={nightMode || duskMode} />
+      <TamanRongawi lit={nightMode || duskMode} disableLights={disableLights} />
       <RukoRow
         position={CITY.rukoTimur.pos}
         rotY={CITY.rukoTimur.rotY}

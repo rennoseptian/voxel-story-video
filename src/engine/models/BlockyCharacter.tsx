@@ -96,11 +96,11 @@ let sharedLensMat: THREE.MeshStandardMaterial | null = null;
 function getGlassesLensMaterial(): THREE.MeshStandardMaterial {
   if (!sharedLensMat) {
     sharedLensMat = new THREE.MeshStandardMaterial({
-      color: "#d8ebff",
+      color: "#eef6ff",
       transparent: true,
-      opacity: 0.16,
-      roughness: 0.12,
-      metalness: 0.15,
+      opacity: 0.055,
+      roughness: 0.28,
+      metalness: 0.0,
       depthWrite: false,
     });
   }
@@ -403,6 +403,8 @@ export type CharacterAnim = {
   blink?: boolean;
   /** Idle gesture amount 0..1 (looking around, scratching head, leaning). Default 1. */
   gesture?: number;
+  /** Forward (+1) / backward (-1) pelvic hip thrust (feet remain planted on the ground). */
+  hipThrust?: number;
 };
 
 export type BlockyCharacterProps = {
@@ -510,9 +512,9 @@ const CHARACTER_CONFIGS: Record<CharacterId, CharacterConfig> = {
   },
   reja: {
     skin: "#c78a5e",
-    hair: "#1d1714",
-    shirt: "#1c1d22",
-    pants: "#171920",
+    hair: "#211915",
+    shirt: "#303542",
+    pants: "#252b38",
     hairStyle: "curly_long",
     eyeStyle: "narrow",
     brow: "thick",
@@ -524,9 +526,9 @@ const CHARACTER_CONFIGS: Record<CharacterId, CharacterConfig> = {
   },
   anton: {
     skin: "#d6a074",
-    hair: "#241d19",
-    shirt: "#2d2633",
-    pants: "#20232e",
+    hair: "#261f1b",
+    shirt: "#3f364c",
+    pants: "#2c3140",
     hairStyle: "curly_long",
     eyeStyle: "round",
     brow: "thin",
@@ -688,7 +690,7 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
       skin: MATS.skin(cfg.skin, character),
       bareTorso: getBareTorsoMaterial(cfg.skin),
       hair: cfg.hairStyle === "curly_long" ? getCurlyHairMaterial(cfg.hair) : MATS.hair(cfg.hair, character),
-      beard: MATS.hair("#1c1512", "beard"),
+      beard: MATS.hair("#231a15", "beard"),
       stubble: getStubbleMaterial(character),
       lens: getGlassesLensMaterial(),
       shirt: MATS.fabric(cfg.shirt, `shirt_${character}`),
@@ -771,6 +773,10 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
   const talk = A.talk ?? 0;
   const shake = A.shake ?? 0;
   const typeAmt = A.type ?? 0;
+  const hipThrust = isSitting ? 0 : (A.hipThrust ?? 0);
+  const hipZ = hipThrust * 0.145;
+  const hipY = -Math.abs(hipThrust) * 0.025;
+  const legHipCounterX = Math.atan2(hipZ, 0.56);
   const mix = (a: number, b: number, k: number) => a + (b - a) * k;
   const sm = (x: number) => {
     const c = Math.max(0, Math.min(1, x));
@@ -807,7 +813,7 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
   const dPitch =
     (idle ? 0.03 * wob(0.13, 2) : 0) + gDown + talk * 0.035 * Math.sin(TAU * 2.1 * T);
   const headRollFinal = (A.headRoll ?? 0) + gTilt + (idle ? 0.025 * wob(0.07, 3) : 0);
-  const leanFinal = (A.lean ?? 0) - gLeanBack + (idle ? 0.012 * breath : 0);
+  const leanFinal = (A.lean ?? 0) - hipThrust * 0.30 - gLeanBack + (idle ? 0.012 * breath : 0);
 
   const shakeAmt = shake;
   void shakeAmt;
@@ -883,8 +889,8 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
         {[-0.14, 0.14].map((xOff, i) => (
           <group
             key={i}
-            position={[xOff, 0.56, 0]}
-            rotation={isSitting ? [-Math.PI / 2.05, 0, 0] : [legSwing(i), 0, 0]}
+            position={[xOff, 0.56 + hipY, hipZ]}
+            rotation={isSitting ? [-Math.PI / 2.05, 0, 0] : [legSwing(i) + legHipCounterX, 0, 0]}
           >
             {showThighFormula && i === 1 && (
               <>
@@ -941,8 +947,8 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
             );
           })()}
 
-        {/* UPPER BODY (lean pivot at hips) */}
-        <group position={[0, 0.7, 0]} rotation={[leanFinal, 0, 0]}>
+        {/* UPPER BODY (lean pivot at hips — tracks hipThrust forward/back!) */}
+        <group position={[0, 0.7 + hipY, hipZ]} rotation={[leanFinal, 0, 0]}>
         <group position={[0, -0.7, 0]}>
         {/* TORSO */}
         <group position={[0, 0.85 + breath * 0.004, 0]} scale={[1, 1 + breath * 0.012, 1]}>
@@ -1098,8 +1104,8 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
           )}
         </group>
 
-        {/* HEAD */}
-        <group position={[0, 1.38 + breath * 0.006, 0]} rotation={[headPitch + dPitch, headYaw + dYaw, headRollFinal]}>
+        {/* HEAD (counter-pitches against hipThrust to maintain deadpan eye contact!) */}
+        <group position={[0, 1.38 + breath * 0.006, 0]} rotation={[headPitch + dPitch + hipThrust * 0.24, headYaw + dYaw, headRollFinal]}>
           {/* Neck */}
           <mesh position={[0, -0.2, 0]} material={mats.skin}>
             <boxGeometry args={[0.18, 0.1, 0.18]} />

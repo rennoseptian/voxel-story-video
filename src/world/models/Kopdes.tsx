@@ -29,7 +29,8 @@ export const ProceduralKopdes: React.FC<{
   doorsOpen?: boolean;
   nightMode?: boolean;
   duskMode?: boolean;
-}> = ({ position, rotY = 0, doorsOpen = true, nightMode = false, duskMode = false }) => {
+  disableLights?: boolean;
+}> = ({ position, rotY = 0, doorsOpen = true, nightMode = false, duskMode = false, disableLights = false }) => {
   const { G1, G2, G3, G4, G5, G6, G7, G8, G9, GE, GD, GC, GB, GA, Y_PARK, Y_WH, Y_TOKO, Y_EAVES, Y_RIDGE } = KOPDES;
   const lit = nightMode || duskMode;
   const W = G9 - G1; // 19.50 m
@@ -267,7 +268,7 @@ export const ProceduralKopdes: React.FC<{
       ))}
 
       {/* Complete walkable interior rooms & furnishings */}
-      <KopdesInterior lit={lit} />
+      <KopdesInterior lit={lit} disableLights={disableLights} />
     </group>
   );
 };

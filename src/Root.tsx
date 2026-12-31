@@ -37,8 +37,8 @@ export const RemotionRoot: React.FC = () => {
         defaultProps={{
           pathtraceSamples: 0,
           cinematic: true,
-          bloomStrength: 0.44,
-          dofStrength: 0.24,
+          bloomStrength: 0.34,
+          dofStrength: 0.12,
         }}
       />
       <Composition

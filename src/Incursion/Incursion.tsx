@@ -38,8 +38,8 @@ export const STORY_DURATION_FRAMES = INCURSION_DURATION_FRAMES;
 export const Incursion: React.FC<Props> = ({
   pathtraceSamples = 0,
   cinematic = true,
-  bloomStrength = 0.44,
-  dofStrength = 0.24,
+  bloomStrength = 0.34,
+  dofStrength = 0.12,
   debugCamera,
 }) => {
   const frame = useCurrentFrame();
@@ -73,7 +73,7 @@ export const Incursion: React.FC<Props> = ({
   const isBlack = tSec >= VIDEO_BLACK_START_SEC;
   const endCardOpacity = interpolate(
     tSec,
-    [VIDEO_END_CARD_START_SEC, VIDEO_END_CARD_START_SEC + 0.55],
+    [VIDEO_END_CARD_START_SEC, VIDEO_END_CARD_START_SEC + 0.35],
     [0, 1],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
   );
@@ -109,7 +109,7 @@ export const Incursion: React.FC<Props> = ({
       {!isBlack && (
         <AbsoluteFill
           style={{
-            filter: `contrast(${(1.06 + incursionLevel * 0.08).toFixed(2)}) saturate(${(1.12 + incursionLevel * 0.14).toFixed(2)})`,
+            filter: `contrast(${(1.04 + incursionLevel * 0.04).toFixed(2)}) saturate(${(1.04 + incursionLevel * 0.06).toFixed(2)})`,
           }}
         >
           <ThreeCanvas
@@ -132,7 +132,7 @@ export const Incursion: React.FC<Props> = ({
             />
             {useCinematic && (
               <CinematicPostProcessing
-                bloomStrength={bloomStrength + lightningBurst * 0.25}
+                bloomStrength={bloomStrength + lightningBurst * 0.16}
                 dofStrength={dofStrength}
                 autoFocus
                 manualFocus={4.8}
@@ -149,7 +149,7 @@ export const Incursion: React.FC<Props> = ({
           style={{
             pointerEvents: "none",
             background:
-              "radial-gradient(ellipse at center, rgba(0,0,0,0) 50%, rgba(44,6,34,0.48) 100%)",
+              "radial-gradient(ellipse at center, rgba(0,0,0,0) 56%, rgba(36,6,28,0.38) 100%)",
           }}
         />
       )}

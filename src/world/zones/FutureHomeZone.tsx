@@ -10,7 +10,8 @@ export const FutureHomeZone: React.FC<{
   doorAngle: number;
   nightMode: boolean;
   porchLit: boolean;
-}> = ({ active, doorAngle, nightMode, porchLit }) => {
+  disableLights?: boolean;
+}> = ({ active, doorAngle, nightMode, porchLit, disableLights = false }) => {
   const mats = useMemo(
     () => ({
       alleyPave: paverMaterial([3, 2]),
@@ -28,7 +29,7 @@ export const FutureHomeZone: React.FC<{
         <ProceduralFutureHome
           nightMode={nightMode}
           porchLit={porchLit}
-          castLight={porchLit}
+          castLight={porchLit && !disableLights}
         />
         {/* Hinged Light-Oak Front Door inside X[-2.33..-1.27], Z=3.50 */}
         <group position={[-2.29, 0, 3.5]} rotation={[0, doorAngle, 0]}>
@@ -40,7 +41,7 @@ export const FutureHomeZone: React.FC<{
             <meshStandardMaterial color="#f5c542" metalness={0.8} roughness={0.25} />
           </mesh>
         </group>
-        {(active || nightMode) && (
+        {!disableLights && (active || nightMode) && (
           <pointLight position={[-0.8, 2.3, 1.1]} color="#fff0d4" intensity={3.2} distance={10} decay={1.8} />
         )}
       </group>

@@ -92,37 +92,65 @@ const crack = (ctx: CanvasRenderingContext2D, r: () => number, n: number, color:
   }
 };
 
-/** Road asphalt: aggregate speckle, tone patches, cracks, oil stains, two darker tyre tracks. */
+/** Helper that wraps a radial blotch across 512px boundaries so textures tile seamlessly with zero square seams. */
+const blotchTile = (
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  color: string,
+  alpha: number,
+) => {
+  for (const ox of [-512, 0, 512]) {
+    if (x + ox + r < 0 || x + ox - r > 512) continue;
+    for (const oy of [-512, 0, 512]) {
+      if (y + oy + r < 0 || y + oy - r > 512) continue;
+      blotch(ctx, x + ox, y + oy, r, color, alpha);
+    }
+  }
+};
+
+/** Road asphalt: seamlessly tiled aggregate grain, subtle weathered patches, soft cracks & tyre sheen. */
 export const asphaltMaterial = (repeat: [number, number] = [2, 20]) => {
   const key = `asphalt_${repeat}`;
   if (cache.has(key)) return cache.get(key)!;
   const r = rng(7);
   const [a, ctx] = canvas(512);
-  ctx.fillStyle = "#4b4e53";
+  ctx.fillStyle = "#484b52";
   ctx.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 70; i++) blotch(ctx, r() * 512, r() * 512, 40 + r() * 90, "rgba(30,30,32,A)", 0.18 + r() * 0.2);
-  for (let i = 0; i < 40; i++) blotch(ctx, r() * 512, r() * 512, 30 + r() * 70, "rgba(120,122,126,A)", 0.12 + r() * 0.12);
-  // aggregate
-  for (let i = 0; i < 9000; i++) {
-    const v = 70 + Math.floor(r() * 70);
-    ctx.fillStyle = `rgba(${v},${v},${v + 4},${0.1 + r() * 0.18})`;
-    const s = 0.8 + r() * 1.8;
+  // Seamless wrapped organic tonal variation (zero hard rectangular patch seams!)
+  for (let i = 0; i < 65; i++) {
+    blotchTile(ctx, r() * 512, r() * 512, 42 + r() * 78, "rgba(26,27,31,A)", 0.14 + r() * 0.14);
+  }
+  for (let i = 0; i < 42; i++) {
+    blotchTile(ctx, r() * 512, r() * 512, 34 + r() * 64, "rgba(116,118,126,A)", 0.08 + r() * 0.09);
+  }
+  // Fine mineral aggregate speckle
+  for (let i = 0; i < 14000; i++) {
+    const v = 64 + Math.floor(r() * 76);
+    ctx.fillStyle = `rgba(${v},${v},${v + 5},${0.1 + r() * 0.16})`;
+    const s = 0.7 + r() * 1.4;
     ctx.fillRect(r() * 512, r() * 512, s, s);
   }
-  // tyre tracks (vertical bands) + oil drips
-  ctx.fillStyle = "rgba(20,20,22,0.18)";
-  ctx.fillRect(130, 0, 70, 512);
-  ctx.fillRect(310, 0, 70, 512);
-  for (let i = 0; i < 6; i++) blotch(ctx, 150 + r() * 220, r() * 512, 10 + r() * 16, "rgba(12,12,14,A)", 0.55);
-  // patch repairs
-  for (let i = 0; i < 3; i++) {
-    ctx.fillStyle = `rgba(35,36,40,${0.25 + r() * 0.15})`;
-    ctx.fillRect(r() * 400, r() * 420, 50 + r() * 70, 30 + r() * 50);
+  // Soft continuous tyre wear bands (tile vertically cleanly)
+  const drawTrack = (cx: number) => {
+    const g = ctx.createLinearGradient(cx - 52, 0, cx + 52, 0);
+    g.addColorStop(0, "rgba(18,18,22,0)");
+    g.addColorStop(0.5, "rgba(18,18,22,0.14)");
+    g.addColorStop(1, "rgba(18,18,22,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - 52, 0, 104, 512);
+  };
+  drawTrack(165);
+  drawTrack(345);
+  // Subtle weathered oil speckles & hairline cracks
+  for (let i = 0; i < 5; i++) {
+    blotchTile(ctx, 140 + r() * 230, r() * 512, 8 + r() * 14, "rgba(14,14,18,A)", 0.28);
   }
-  crack(ctx, r, 9, "rgba(15,15,16,0.85)", 1.6);
+  crack(ctx, r, 5, "rgba(18,18,22,0.34)", 0.9);
   const [b, bctx] = canvas(512);
   bctx.drawImage(a, 0, 0);
-  return finish(key, a, b, repeat, 0.88, 0.9);
+  return finish(key, a, b, repeat, 0.9, 0.26);
 };
 
 /** Tree bark: vertical fissures, ridges, knots, a little moss near the base (bottom of the texture). */
