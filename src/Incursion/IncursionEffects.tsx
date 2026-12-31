@@ -473,9 +473,9 @@ export const VastHorizonWorld: React.FC<{ isMirror?: boolean }> = ({ isMirror = 
         map,
         emissive: new THREE.Color("#ffd494"),
         emissiveMap,
-        emissiveIntensity: isMirror ? 0.65 : 0.55,
-        roughness: 0.78,
-        metalness: 0.14,
+        emissiveIntensity: isMirror ? 0.36 : 0.3,
+        roughness: 0.84,
+        metalness: 0.1,
       }),
     [map, emissiveMap, isMirror],
   );

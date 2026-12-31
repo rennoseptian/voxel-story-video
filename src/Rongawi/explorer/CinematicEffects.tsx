@@ -3,6 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { BokehPass } from "three/examples/jsm/postprocessing/BokehPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
@@ -235,6 +236,37 @@ export const CinematicSunDisc: React.FC<{
   );
 };
 
+/** Sanitizes NaN/Inf/negative HDR values so SwiftShader/WebGL cannot poison BokehPass or UnrealBloomPass into solid black boxes. */
+const SANITIZE_HDR_SHADER = {
+  uniforms: {
+    tDiffuse: { value: null },
+  },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse;
+    varying vec2 vUv;
+    float safeChan(float v) {
+      return (v >= 0.0 && v <= 10000.0) ? min(v, 16.0) : 0.0;
+    }
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      gl_FragColor = vec4(safeChan(c.r), safeChan(c.g), safeChan(c.b), 1.0);
+    }
+  `,
+};
+
+const SAFE_CHAN_GLSL = `
+float safeChan(float v) {
+  return (v >= 0.0 && v <= 10000.0) ? min(v, 16.0) : 0.0;
+}
+`;
+
 export type CinematicPostProps = {
   bloomStrength: number;
   dofStrength: number;
@@ -260,6 +292,7 @@ export const CinematicPostProcessing: React.FC<CinematicPostProps> = ({
   const pipeline = useMemo(() => {
     const composer = new EffectComposer(gl);
     const renderPass = new RenderPass(scene, camera);
+    const sanitizePass = new ShaderPass(SANITIZE_HDR_SHADER);
 
     const bokehPass = new BokehPass(scene, camera, {
       focus: 5.0,
@@ -268,11 +301,18 @@ export const CinematicPostProcessing: React.FC<CinematicPostProps> = ({
     });
 
     // Keep the sky (moon, sun, stars) sharp: blur fades out smoothly between 110 m and 140 m.
+    // Also sanitize Bokeh output against NaN/Inf before UnrealBloomPass consumes it.
     const bokehMat = bokehPass.materialBokeh;
-    bokehMat.fragmentShader = bokehMat.fragmentShader.replace(
-      "vec2 dofblur = vec2 ( clamp( factor * aperture, -maxblur, maxblur ) );",
-      "vec2 dofblur = vec2 ( clamp( factor * aperture, -maxblur, maxblur ) * ( 1.0 - smoothstep( 110.0, 140.0, -viewZ ) ) );",
-    );
+    bokehMat.fragmentShader = `${SAFE_CHAN_GLSL}\n${bokehMat.fragmentShader}`
+      .replace(
+        "vec2 dofblur = vec2 ( clamp( factor * aperture, -maxblur, maxblur ) );",
+        "vec2 dofblur = vec2 ( clamp( factor * aperture, -maxblur, maxblur ) * ( 1.0 - smoothstep( 110.0, 140.0, -viewZ ) ) );",
+      )
+      .replace(
+        "gl_FragColor = col / 41.0;",
+        "vec3 outC = col.rgb / 41.0; gl_FragColor = vec4(safeChan(outC.r), safeChan(outC.g), safeChan(outC.b), 1.0);",
+      );
+    bokehMat.needsUpdate = true;
 
     const bloomPass = new UnrealBloomPass(
       new THREE.Vector2(Math.max(1, size.width), Math.max(1, size.height)),
@@ -280,15 +320,23 @@ export const CinematicPostProcessing: React.FC<CinematicPostProps> = ({
       0.62,
       0.86,
     );
+    // Double-guard UnrealBloomPass high-pass input so a single NaN texel can NEVER blur into a 560x1040 black box.
+    const hpMat = bloomPass.materialHighPassFilter;
+    hpMat.fragmentShader = `${SAFE_CHAN_GLSL}\n${hpMat.fragmentShader}`.replace(
+      "vec4 texel = texture2D( tDiffuse, vUv );",
+      "vec4 rawTexel = texture2D( tDiffuse, vUv ); vec4 texel = vec4(safeChan(rawTexel.r), safeChan(rawTexel.g), safeChan(rawTexel.b), 1.0);",
+    );
+    hpMat.needsUpdate = true;
 
     const outputPass = new OutputPass();
 
     composer.addPass(renderPass);
+    composer.addPass(sanitizePass);
     composer.addPass(bokehPass);
     composer.addPass(bloomPass);
     composer.addPass(outputPass);
 
-    return { composer, renderPass, bokehPass, bloomPass, outputPass };
+    return { composer, renderPass, sanitizePass, bokehPass, bloomPass, outputPass };
     // Rebuild only if renderer/scene/camera identity changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gl, scene, camera]);
@@ -315,6 +363,7 @@ export const CinematicPostProcessing: React.FC<CinematicPostProps> = ({
   // Dispose GPU buffers cleanly on unmount (restores R3F default auto-render)
   useEffect(() => {
     return () => {
+      pipeline.sanitizePass.dispose();
       pipeline.bokehPass.dispose();
       pipeline.bloomPass.dispose();
       pipeline.outputPass.dispose();

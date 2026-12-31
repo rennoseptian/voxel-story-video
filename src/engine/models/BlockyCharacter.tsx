@@ -829,7 +829,15 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
           ? [0.056, 0.056, 0.015]
           : [0.048, 0.052, 0.015];
   const legMat = cfg.skirt ? mats.sock : mats.pants;
-  const mouthScale = 1 + talk * (0.3 + 2.4 * Math.abs(Math.sin(TAU * 3.4 * T + S)));
+  const mouthOsc = Math.abs(Math.sin(TAU * 3.4 * T + S));
+  const mouthOpen = expression === "shocked" || expression === "panicked";
+  // Cap animated mouth height strictly inside the mouth cavity (~0.039m max) so talking
+  // never stretches into the nose, glasses, mustache, beard, or bottom edge of the chin.
+  const mouthScale = mouthOpen
+    ? talk > 0
+      ? 0.62 + talk * 0.48 * mouthOsc
+      : 1.0
+    : 1 + talk * (0.15 + 0.9 * mouthOsc);
 
   // Seated students rest their forearms ON the desk (never through it). Shoulders sit ~0.95 m high
   // and the desk top is 0.76 m, so the arm must point almost horizontally (a ~ 1.3 rad from down).
@@ -1181,28 +1189,25 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
               </mesh>
             )}
 
-            {/* Mouth */}
-            <group position={[0, -0.085, 0]} scale={[1, mouthScale, 1]}>
-            <group position={[0, 0.085, 0]}>
-            {expression === "shocked" || expression === "panicked" ? (
-              <mesh position={[0, -0.09, 0]} material={mats.eye}>
-                <boxGeometry args={[0.08, 0.065, 0.015]} />
-              </mesh>
-            ) : expression === "smiling" ? (
-              <mesh position={[0, -0.085, 0]} material={mats.eye}>
-                <boxGeometry args={[0.14, 0.025, 0.015]} />
-              </mesh>
-            ) : expression === "smug" ? (
-              <mesh position={[0.02, -0.08, 0]} rotation={[0, 0, 0.18]} material={mats.eye}>
-                <boxGeometry args={[0.11, 0.022, 0.015]} />
-              </mesh>
-            ) : (
-              <mesh position={[0, -0.085, 0]} material={mats.eye}>
-                <boxGeometry args={[0.1, 0.02, 0.015]} />
-              </mesh>
-            )}
-
-            </group>
+            {/* Mouth (symmetrical pivot inside [-0.114..-0.074] gap, clear of nose, mustache, beard & stubble) */}
+            <group position={[0, -0.094, 0.007]} scale={[1, mouthScale, 1]}>
+              {expression === "shocked" || expression === "panicked" ? (
+                <mesh position={[0, 0, 0]} material={mats.eye}>
+                  <boxGeometry args={[0.078, 0.036, 0.008]} />
+                </mesh>
+              ) : expression === "smiling" ? (
+                <mesh position={[0, 0.002, 0]} material={mats.eye}>
+                  <boxGeometry args={[0.135, 0.019, 0.008]} />
+                </mesh>
+              ) : expression === "smug" ? (
+                <mesh position={[0.018, 0.003, 0]} rotation={[0, 0, 0.16]} material={mats.eye}>
+                  <boxGeometry args={[0.105, 0.018, 0.008]} />
+                </mesh>
+              ) : (
+                <mesh position={[0, 0, 0]} material={mats.eye}>
+                  <boxGeometry args={[0.096, 0.018, 0.008]} />
+                </mesh>
+              )}
             </group>
 
             {/* Facial hair */}
@@ -1219,21 +1224,21 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
                 <mesh position={[0.088, -0.072, 0.008]} rotation={[0, 0, -0.25]} material={mats.beard}>
                   <boxGeometry args={[0.032, 0.045, 0.018]} />
                 </mesh>
-                {/* Chin beard & soul patch (sits cleanly below animated mouth) */}
-                <mesh position={[0, -0.158, 0.009]} material={mats.beard}>
-                  <boxGeometry args={[0.31, 0.095, 0.024]} />
+                {/* Chin beard & soul patch (top at -0.116 -> clean gap below animated mouth) */}
+                <mesh position={[0, -0.162, 0.009]} material={mats.beard}>
+                  <boxGeometry args={[0.31, 0.092, 0.024]} />
                 </mesh>
-                <mesh position={[0, -0.212, -0.015]} material={mats.beard}>
-                  <boxGeometry args={[0.29, 0.048, 0.075]} />
+                <mesh position={[0, -0.212, -0.022]} material={mats.beard}>
+                  <boxGeometry args={[0.29, 0.048, 0.072]} />
                 </mesh>
-                {/* Full cheek & jawline brewok wrapping to sideburns */}
+                {/* Full cheek & jawline brewok wrapping to sideburns (staggered depths -> zero Z-fighting) */}
                 {[-1, 1].map((sx) => (
                   <group key={`brewok-${sx}`}>
                     <mesh position={[sx * 0.185, -0.118, 0.005]} material={mats.beard}>
                       <boxGeometry args={[0.095, 0.125, 0.02]} />
                     </mesh>
-                    <mesh position={[sx * 0.232, -0.095, -0.085]} material={mats.beard}>
-                      <boxGeometry args={[0.022, 0.17, 0.2]} />
+                    <mesh position={[sx * 0.232, -0.095, -0.097]} material={mats.beard}>
+                      <boxGeometry args={[0.022, 0.17, 0.175]} />
                     </mesh>
                     <mesh position={[sx * 0.232, 0.025, -0.14]} material={mats.beard}>
                       <boxGeometry args={[0.02, 0.12, 0.095]} />
@@ -1244,9 +1249,9 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
             )}
             {cfg.facialHair === "stubble" && (
               <group>
-                {/* Front shaved stubble shadow decal */}
-                <mesh position={[0, -0.005, 0.0015]} material={mats.stubble}>
-                  <planeGeometry args={[0.455, 0.415]} />
+                {/* Front shaved stubble shadow decal (2mm in front of head face, behind eyes/mouth) */}
+                <mesh position={[0, 0, -0.003]} material={mats.stubble}>
+                  <planeGeometry args={[0.456, 0.416]} />
                 </mesh>
                 {/* Subtle side jaw stubble */}
                 {[-1, 1].map((sx) => (
@@ -1292,10 +1297,10 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
                 <mesh position={[0, 0.012, 0.004]} material={mats.glasses}>
                   <boxGeometry args={[0.072, 0.014, 0.015]} />
                 </mesh>
-                {/* Side temple arms */}
+                {/* Side temple arms (offset outside sideburns to prevent coplanar flicker on Reja) */}
                 {[-1, 1].map((sx) => (
-                  <mesh key={`arm-${sx}`} position={[sx * 0.233, 0.022, -0.105]} material={mats.glasses}>
-                    <boxGeometry args={[0.012, 0.013, 0.235]} />
+                  <mesh key={`arm-${sx}`} position={[sx * 0.244, 0.022, -0.105]} material={mats.glasses}>
+                    <boxGeometry args={[0.011, 0.013, 0.235]} />
                   </mesh>
                 ))}
               </group>
