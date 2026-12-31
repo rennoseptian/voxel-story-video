@@ -21,9 +21,10 @@ type SubtitleOverlayProps = {
    * caption never shows the end of one scene together with the start of the next.
    */
   breakAtMs?: number[];
+  paddingBottom?: number;
 };
 
-export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({ captions, breakAtMs }) => {
+export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({ captions, breakAtMs, paddingBottom = 430 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   // Show words slightly early: estimated word times lag the real voice by 100-200 ms, which read as "slow" subtitles.
@@ -73,7 +74,7 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({ captions, brea
         pointerEvents: "none",
         justifyContent: "flex-end",
         alignItems: "center",
-        paddingBottom: 430,
+        paddingBottom,
         paddingLeft: 80,
         paddingRight: 80,
       }}

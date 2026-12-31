@@ -13,6 +13,7 @@ const arg = (k, d) => {
 const frames = arg("frames", "1500").split(",").map(Number);
 const samples = Number(arg("samples", "2"));
 const scale = Number(arg("scale", "0.55"));
+const outScale = Number(arg("outScale", "1"));
 const bounces = Number(arg("bounces", "3"));
 const tag = arg("tag", "");
 const camArg = arg("cam", ""); // "x,y,z;tx,ty,tz"
@@ -42,17 +43,21 @@ const stubFont = (t) =>
     .replace(/const \{ fontFamily \} = loadFont\([^;]*\);/s, 'const fontFamily = "Arial, Helvetica, sans-serif";');
 if (process.env.KEEP_FONT !== "1") for (const o of overlays) fs.writeFileSync(o.f, stubFont(o.orig));
 try {
+  const tBundle = Date.now();
   const serveUrl = await bundle({ entryPoint: path.resolve("src/index.ts") });
+  console.log(`bundled (${((Date.now() - tBundle) / 1000).toFixed(1)}s)`);
   const inputProps = { pathtraceSamples: samples, pathtraceScale: scale, bounces, ...(debugCamera ? { debugCamera } : {}) };
+  const compId = arg("comp", CFG.compositionId);
   const composition = await selectComposition({
-    serveUrl, id: CFG.compositionId, inputProps,
+    serveUrl, id: compId, inputProps,
     browserExecutable: chrome, chromiumOptions: { gl: "swangle" },
   });
+  console.log(`selected ${compId} (${composition.durationInFrames}f)`);
   for (const frame of frames) {
     const t0 = Date.now();
     const output = path.join(outDir, `f${frame}${tag ? "_" + tag : ""}.png`);
     await renderStill({
-      composition, serveUrl, output, frame, inputProps,
+      composition, serveUrl, output, frame, inputProps, scale: outScale,
       browserExecutable: chrome, chromiumOptions: { gl: "swangle" }, timeoutInMilliseconds: 240000,
     });
     console.log(`frame ${frame} -> ${output} (${((Date.now() - t0) / 1000).toFixed(1)}s)`);

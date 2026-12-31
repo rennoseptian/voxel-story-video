@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import * as THREE from "three";
 import { V3 } from "../world/RongawiCity";
-import { CharacterId } from "../engine/models/BlockyCharacter";
+import { CharacterId, SHIRTLESS_ALLOWED } from "../engine/models/BlockyCharacter";
 import {
   CameraMode,
   CoordsInfo,
@@ -59,7 +59,7 @@ export const RongawiExplorer: React.FC = () => {
 
   const handleSelectChar = useCallback((id: CharacterId) => {
     setPlayableChar(id);
-    if (id !== "ambatu") setShirtless(false);
+    if (!SHIRTLESS_ALLOWED.has(id)) setShirtless(false);
   }, []);
 
   const handleSelectLighting = useCallback((mode: LightingMode) => {
@@ -127,7 +127,7 @@ export const RongawiExplorer: React.FC = () => {
           futureDoorOpen={futureDoorOpen}
           kopdesDoorsOpen={kopdesDoorsOpen}
           playableChar={playableChar}
-          shirtless={playableChar === "ambatu" && shirtless}
+          shirtless={SHIRTLESS_ALLOWED.has(playableChar) && shirtless}
           noclip={noclip}
           eyeHeight={eyeHeight}
           teleportTarget={teleportTarget}

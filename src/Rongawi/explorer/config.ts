@@ -145,6 +145,8 @@ export const LIGHTING: Record<LightingMode, LightingCfg> = {
 
 export const PLAYABLE_CHARS: { id: CharacterId; label: string }[] = [
   { id: "ambatu", label: "Ambatu" },
+  { id: "reja", label: "Reja" },
+  { id: "anton", label: "Anton" },
   { id: "student_a", label: "Sari" },
   { id: "fuad", label: "Fuad" },
   { id: "paksuki", label: "Pak Suki" },

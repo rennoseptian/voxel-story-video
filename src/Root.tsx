@@ -1,5 +1,10 @@
 import { Rongawi, STORY_DURATION_FRAMES as Rongawi_FRAMES, STORY_FPS as Rongawi_FPS } from "./Rongawi/Rongawi";
 import { RongawiExplorer } from "./Rongawi/RongawiExplorer";
+import {
+  Incursion,
+  STORY_DURATION_FRAMES as Incursion_FRAMES,
+  STORY_FPS as Incursion_FPS,
+} from "./Incursion/Incursion";
 import React from "react";
 import { Composition } from "remotion";
 
@@ -20,6 +25,20 @@ export const RemotionRoot: React.FC = () => {
           cinematic: true,
           bloomStrength: 0.34,
           dofStrength: 0.45,
+        }}
+      />
+      <Composition
+        id="Incursion"
+        component={Incursion}
+        durationInFrames={Incursion_FRAMES}
+        fps={Incursion_FPS}
+        width={1080}
+        height={1920}
+        defaultProps={{
+          pathtraceSamples: 0,
+          cinematic: true,
+          bloomStrength: 0.44,
+          dofStrength: 0.24,
         }}
       />
       <Composition

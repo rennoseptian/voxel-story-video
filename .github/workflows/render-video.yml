@@ -10,6 +10,7 @@ on:
         type: choice
         options:
           - Rongawi
+          - Incursion
       pathtrace_samples:
         description: "Path-tracing samples per frame (0 = clean rasterised render, recommended; 1-8 = Monte Carlo path tracing, noisy and ~2x slower)"
         required: true
@@ -86,8 +87,12 @@ jobs:
           ELEVENLABS_NARATOR_VOICE_ID: ${{ vars.ELEVENLABS_NARATOR_VOICE_ID || secrets.ELEVENLABS_NARATOR_VOICE_ID }}
           ELEVENLABS_AMBATU_VOICE_ID: ${{ vars.ELEVENLABS_AMBATU_VOICE_ID || secrets.ELEVENLABS_AMBATU_VOICE_ID }}
         run: |
+          COMP="${{ inputs.composition || 'Rongawi' }}"
           REQ_PROVIDER="${{ inputs.vo_provider || 'committed' }}"
-          if [ "$REQ_PROVIDER" = "elevenlabs" ] || { [ "$REQ_PROVIDER" = "auto" ] && [ -n "$ELEVENLABS_API_KEY" ]; }; then
+          if [ "$COMP" = "Incursion" ]; then
+            echo "provider=committed-incursion" >> "$GITHUB_OUTPUT"
+            echo "Using committed Incursion audio assets"
+          elif [ "$REQ_PROVIDER" = "elevenlabs" ] || { [ "$REQ_PROVIDER" = "auto" ] && [ -n "$ELEVENLABS_API_KEY" ]; }; then
             echo "provider=elevenlabs" >> "$GITHUB_OUTPUT"
             pip install -q numpy
             node scripts/generate-vo.mjs --force --provider=elevenlabs
@@ -111,8 +116,13 @@ jobs:
           SCALE="${{ inputs.pathtrace_scale || '0.55' }}"
           BOUNCES="${{ inputs.bounces || '3' }}"
           TOTAL_FRAMES=$(node -e '
-            const t = require("./src/Rongawi/timelineData.generated.json");
-            console.log(t.totalDurationFrames);
+            const comp = process.argv[1];
+            if (comp === "Incursion") {
+              console.log(Math.ceil((5.8 + 19.136) * 30));
+            } else {
+              const t = require("./src/Rongawi/timelineData.generated.json");
+              console.log(t.totalDurationFrames);
+            }
           ' "$COMP")
           PROPS_JSON=$(node -e '
             console.log(JSON.stringify({
@@ -142,6 +152,7 @@ jobs:
           name: prepared-assets
           path: |
             public/audio/rongawi/
+            public/audio/incursion/
             src/Rongawi/timelineData.generated.json
           retention-days: 3
 

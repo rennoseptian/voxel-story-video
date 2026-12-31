@@ -91,6 +91,79 @@ function getCurlyHairMaterial(baseColor: string): THREE.MeshStandardMaterial {
 }
 
 const bareTorsoCache = new Map<string, THREE.MeshStandardMaterial>();
+const stubbleCache = new Map<string, THREE.MeshStandardMaterial>();
+let sharedLensMat: THREE.MeshStandardMaterial | null = null;
+function getGlassesLensMaterial(): THREE.MeshStandardMaterial {
+  if (!sharedLensMat) {
+    sharedLensMat = new THREE.MeshStandardMaterial({
+      color: "#d8ebff",
+      transparent: true,
+      opacity: 0.16,
+      roughness: 0.12,
+      metalness: 0.15,
+      depthWrite: false,
+    });
+  }
+  return sharedLensMat;
+}
+
+/** Cached transparent light-stubble overlay texture matching freshly shaved facial hair. */
+function getStubbleMaterial(seedKey: string): THREE.MeshStandardMaterial {
+  if (stubbleCache.has(seedKey)) return stubbleCache.get(seedKey)!;
+  const w = 128;
+  const h = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d")!;
+
+  let seed = 4219;
+  const r = () => {
+    seed = (seed + 0x6d2b79f5) >>> 0;
+    let t = seed;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  // Soft shaved shadow base on lower jaw & upper lip
+  const jawGrad = ctx.createLinearGradient(0, 68, 0, h);
+  jawGrad.addColorStop(0, "rgba(32,24,20,0.0)");
+  jawGrad.addColorStop(0.28, "rgba(32,24,20,0.20)");
+  jawGrad.addColorStop(1, "rgba(28,20,16,0.34)");
+  ctx.fillStyle = jawGrad;
+  ctx.fillRect(10, 68, w - 20, h - 68);
+
+  // Subtle upper-lip stubble band
+  ctx.fillStyle = "rgba(30,22,18,0.24)";
+  ctx.fillRect(36, 70, 56, 12);
+
+  // Fine shaved follicle speckles (lower face + side jaw)
+  for (let i = 0; i < 420; i++) {
+    const x = 10 + r() * (w - 20);
+    const y = 72 + r() * (h - 74);
+    // Keep slightly sparser directly on mouth line (y 82..94, x 42..86)
+    if (y > 81 && y < 95 && x > 42 && x < 86 && r() < 0.72) continue;
+    const alpha = 0.14 + r() * 0.28;
+    ctx.fillStyle = `rgba(24,18,14,${alpha.toFixed(2)})`;
+    ctx.fillRect(x, y, 2, 2);
+  }
+
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.MeshStandardMaterial({
+    map,
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+    roughness: 0.92,
+    metalness: 0,
+  });
+  stubbleCache.set(seedKey, mat);
+  return mat;
+}
 /** Cached stylized anatomical chest & abdomen texture + bump map matching the character's skin tone. */
 function getBareTorsoMaterial(skinColor: string): THREE.MeshStandardMaterial {
   if (bareTorsoCache.has(skinColor)) return bareTorsoCache.get(skinColor)!;
@@ -265,6 +338,8 @@ export type CharacterId =
   | "rusdi"
   | "fuad"
   | "ambatu"
+  | "reja"
+  | "anton"
   | "narrator"
   | "teacher"
   | "ibu"
@@ -390,6 +465,8 @@ type CharacterConfig = {
   blush?: boolean;
   nose?: boolean;
   glasses?: boolean;
+  glassesStyle?: "solid" | "frame";
+  facialHair?: "none" | "full_beard" | "stubble";
   batikPattern?: boolean;
   heightScale: number;
 };
@@ -430,6 +507,34 @@ const CHARACTER_CONFIGS: Record<CharacterId, CharacterConfig> = {
     brow: "thick",
     nose: true,
     heightScale: 1.05,
+  },
+  reja: {
+    skin: "#c78a5e",
+    hair: "#1d1714",
+    shirt: "#1c1d22",
+    pants: "#171920",
+    hairStyle: "curly_long",
+    eyeStyle: "narrow",
+    brow: "thick",
+    nose: true,
+    glasses: true,
+    glassesStyle: "frame",
+    facialHair: "full_beard",
+    heightScale: 1.06,
+  },
+  anton: {
+    skin: "#d6a074",
+    hair: "#241d19",
+    shirt: "#2d2633",
+    pants: "#20232e",
+    hairStyle: "curly_long",
+    eyeStyle: "round",
+    brow: "thin",
+    nose: true,
+    glasses: true,
+    glassesStyle: "frame",
+    facialHair: "stubble",
+    heightScale: 0.99,
   },
   narrator: {
     skin: "#cb9062",
@@ -547,6 +652,8 @@ const CHARACTER_CONFIGS: Record<CharacterId, CharacterConfig> = {
   },
 };
 
+export const SHIRTLESS_ALLOWED = new Set<CharacterId>(["ambatu", "reja", "anton"]);
+
 export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
   character,
   position = [0, 0, 0],
@@ -573,14 +680,17 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
   scale = 1,
 }) => {
   const cfg = CHARACTER_CONFIGS[character];
-  // Strictly allow shirtless mode for Ambatu only (never Sari or other characters!)
-  const isShirtless = shirtless && character === "ambatu";
+  // Allow shirtless mode for Ambatu, Reja, and Anton only (never Sari or other characters!)
+  const isShirtless = shirtless && SHIRTLESS_ALLOWED.has(character);
 
   const mats = useMemo(() => {
     return {
       skin: MATS.skin(cfg.skin, character),
       bareTorso: getBareTorsoMaterial(cfg.skin),
       hair: cfg.hairStyle === "curly_long" ? getCurlyHairMaterial(cfg.hair) : MATS.hair(cfg.hair, character),
+      beard: MATS.hair("#1c1512", "beard"),
+      stubble: getStubbleMaterial(character),
+      lens: getGlassesLensMaterial(),
       shirt: MATS.fabric(cfg.shirt, `shirt_${character}`),
       pants: MATS.fabric(cfg.pants, `pants_${character}`, 0.2),
       tie: cfg.tie ? MATS.fabric(cfg.tie, `tie_${character}`, 0.1) : null,
@@ -1089,8 +1199,101 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
             </group>
             </group>
 
+            {/* Facial hair */}
+            {cfg.facialHair === "full_beard" && (
+              <group>
+                {/* Thick mustache above mouth pivot */}
+                <mesh position={[0, -0.056, 0.011]} material={mats.beard}>
+                  <boxGeometry args={[0.165, 0.032, 0.022]} />
+                </mesh>
+                {/* Lower mustache drooping corners */}
+                <mesh position={[-0.088, -0.072, 0.008]} rotation={[0, 0, 0.25]} material={mats.beard}>
+                  <boxGeometry args={[0.032, 0.045, 0.018]} />
+                </mesh>
+                <mesh position={[0.088, -0.072, 0.008]} rotation={[0, 0, -0.25]} material={mats.beard}>
+                  <boxGeometry args={[0.032, 0.045, 0.018]} />
+                </mesh>
+                {/* Chin beard & soul patch (sits cleanly below animated mouth) */}
+                <mesh position={[0, -0.158, 0.009]} material={mats.beard}>
+                  <boxGeometry args={[0.31, 0.095, 0.024]} />
+                </mesh>
+                <mesh position={[0, -0.212, -0.015]} material={mats.beard}>
+                  <boxGeometry args={[0.29, 0.048, 0.075]} />
+                </mesh>
+                {/* Full cheek & jawline brewok wrapping to sideburns */}
+                {[-1, 1].map((sx) => (
+                  <group key={`brewok-${sx}`}>
+                    <mesh position={[sx * 0.185, -0.118, 0.005]} material={mats.beard}>
+                      <boxGeometry args={[0.095, 0.125, 0.02]} />
+                    </mesh>
+                    <mesh position={[sx * 0.232, -0.095, -0.085]} material={mats.beard}>
+                      <boxGeometry args={[0.022, 0.17, 0.2]} />
+                    </mesh>
+                    <mesh position={[sx * 0.232, 0.025, -0.14]} material={mats.beard}>
+                      <boxGeometry args={[0.02, 0.12, 0.095]} />
+                    </mesh>
+                  </group>
+                ))}
+              </group>
+            )}
+            {cfg.facialHair === "stubble" && (
+              <group>
+                {/* Front shaved stubble shadow decal */}
+                <mesh position={[0, -0.005, 0.0015]} material={mats.stubble}>
+                  <planeGeometry args={[0.455, 0.415]} />
+                </mesh>
+                {/* Subtle side jaw stubble */}
+                {[-1, 1].map((sx) => (
+                  <mesh
+                    key={`stubble-side-${sx}`}
+                    position={[sx * 0.233, -0.095, -0.12]}
+                    rotation={[0, sx * (Math.PI / 2), 0]}
+                    material={mats.stubble}
+                  >
+                    <planeGeometry args={[0.22, 0.18]} />
+                  </mesh>
+                ))}
+              </group>
+            )}
+
             {/* Glasses */}
-            {cfg.glasses && (
+            {cfg.glasses && cfg.glassesStyle === "frame" ? (
+              <group position={[0, 0.03, 0.02]}>
+                {[-0.1, 0.1].map((gx, gi) => (
+                  <group key={`gframe-${gi}`} position={[gx, 0, 0]}>
+                    {/* Top rim */}
+                    <mesh position={[0, 0.048, 0.004]} material={mats.glasses}>
+                      <boxGeometry args={[0.132, 0.015, 0.016]} />
+                    </mesh>
+                    {/* Bottom rim */}
+                    <mesh position={[0, -0.048, 0.004]} material={mats.glasses}>
+                      <boxGeometry args={[0.132, 0.013, 0.016]} />
+                    </mesh>
+                    {/* Left & right rims */}
+                    <mesh position={[-0.06, 0, 0.004]} material={mats.glasses}>
+                      <boxGeometry args={[0.014, 0.108, 0.016]} />
+                    </mesh>
+                    <mesh position={[0.06, 0, 0.004]} material={mats.glasses}>
+                      <boxGeometry args={[0.014, 0.108, 0.016]} />
+                    </mesh>
+                    {/* Clear subtle lens */}
+                    <mesh position={[0, 0, 0.001]} material={mats.lens}>
+                      <planeGeometry args={[0.106, 0.082]} />
+                    </mesh>
+                  </group>
+                ))}
+                {/* Bridge */}
+                <mesh position={[0, 0.012, 0.004]} material={mats.glasses}>
+                  <boxGeometry args={[0.072, 0.014, 0.015]} />
+                </mesh>
+                {/* Side temple arms */}
+                {[-1, 1].map((sx) => (
+                  <mesh key={`arm-${sx}`} position={[sx * 0.233, 0.022, -0.105]} material={mats.glasses}>
+                    <boxGeometry args={[0.012, 0.013, 0.235]} />
+                  </mesh>
+                ))}
+              </group>
+            ) : cfg.glasses ? (
               <group position={[0, 0.03, 0.018]}>
                 <mesh position={[-0.1, 0, 0]} material={mats.glasses}>
                   <boxGeometry args={[0.12, 0.085, 0.012]} />
@@ -1102,7 +1305,7 @@ export const BlockyCharacter: React.FC<BlockyCharacterProps> = ({
                   <boxGeometry args={[0.08, 0.018, 0.012]} />
                 </mesh>
               </group>
-            )}
+            ) : null}
           </group>
 
           {/* HAIR / HEADGEAR */}

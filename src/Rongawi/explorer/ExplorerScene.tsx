@@ -5,7 +5,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RongawiCity, V3 } from "../../world/RongawiCity";
 import { HorizonHills, ProceduralSkyDome } from "../../world/ProceduralAtmosphere";
 import { buildCityColliders, getGroundY, resolveHorizontalCollision } from "../../world/CityColliders";
-import { BlockyCharacter, CharacterId } from "../../engine/models/BlockyCharacter";
+import { BlockyCharacter, CharacterId, SHIRTLESS_ALLOWED } from "../../engine/models/BlockyCharacter";
 import { gait } from "../../engine/choreography/motion";
 import {
   CameraMode,
@@ -102,7 +102,7 @@ const PlayerAvatar: React.FC<{
         position={[0, 0, 0]}
         rotationY={0}
         expression="neutral"
-        shirtless={playableChar === "ambatu" && shirtless}
+        shirtless={SHIRTLESS_ALLOWED.has(playableChar) && shirtless}
         anim={{
           t: animState.t,
           seed: 42,
@@ -535,7 +535,7 @@ export const ExplorerScene: React.FC<ExplorerSceneProps> = ({
       {cameraMode === "third_person" && (
         <PlayerAvatar
           playableChar={playableChar}
-          shirtless={playableChar === "ambatu" && shirtless}
+          shirtless={SHIRTLESS_ALLOWED.has(playableChar) && shirtless}
           playerPosRef={playerPosRef}
           playerYawRef={playerYawRef}
           moveSpeedRef={moveSpeedRef}

@@ -1,5 +1,5 @@
 import React from "react";
-import { CharacterId } from "../../engine/models/BlockyCharacter";
+import { CharacterId, SHIRTLESS_ALLOWED } from "../../engine/models/BlockyCharacter";
 import {
   CameraMode,
   CoordsInfo,
@@ -282,14 +282,14 @@ export const ExplorerHud: React.FC<ExplorerHudProps> = ({
                   );
                 })}
               </div>
-              {playableChar === "ambatu" && (
+              {SHIRTLESS_ALLOWED.has(playableChar) && (
                 <label style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6, cursor: "pointer", fontSize: 11 }}>
                   <input
                     type="checkbox"
                     checked={shirtless}
                     onChange={(e) => setShirtless(e.target.checked)}
                   />
-                  <span>Telanjang dada (Ambatu)</span>
+                  <span>Telanjang dada</span>
                 </label>
               )}
             </div>

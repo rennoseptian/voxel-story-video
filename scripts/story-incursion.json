@@ -1,0 +1,32 @@
+{
+  "title": "Incursion Rongawi",
+  "fps": 30,
+  "leadInSec": 0,
+  "tailSec": 0.5,
+  "note": "Opening VO (0.0-5.8s): public/audio/incursion/01_intro_vo.mp3. Remaining audio plays directly from public/audio/incursion/apa_sih_kamu.mp3.",
+  "voiceSettings": {
+    "NARATOR": {
+      "model_id": "eleven_multilingual_v2",
+      "description": "Pria, dramatis, deadpan sinematik",
+      "speed": 0.96,
+      "stability": 0.72,
+      "similarity_boost": 0.7,
+      "style": 0.08,
+      "use_speaker_boost": false,
+      "edgeVoice": "id-ID-ArdiNeural",
+      "edgeRate": "-2%",
+      "edgePitch": "-6Hz"
+    }
+  },
+  "blocks": [
+    {
+      "id": "01_intro",
+      "blockLabel": "01 - Intro Incursion",
+      "speaker": "NARATOR",
+      "sceneId": "incursion_intro",
+      "ttsText": "Di Rongawi, kalau kalian main ke universe lain, maka terjadi incursion.",
+      "subtitleText": "Di Rongawi, kalau kalian main ke universe lain, maka terjadi incursion.",
+      "pauseAfterSec": 0.27
+    }
+  ]
+}
