@@ -38,7 +38,7 @@ export const STORY_DURATION_FRAMES = INCURSION_DURATION_FRAMES;
 export const Incursion: React.FC<Props> = ({
   pathtraceSamples = 0,
   cinematic = true,
-  bloomStrength = 0.34,
+  bloomStrength = 0.3,
   dofStrength = 0.12,
   debugCamera,
 }) => {
@@ -143,13 +143,13 @@ export const Incursion: React.FC<Props> = ({
         </AbsoluteFill>
       )}
 
-      {/* Red-purple apocalyptic edge vignette */}
+      {/* Warm golden-hour cinematic edge vignette */}
       {!isBlack && (
         <AbsoluteFill
           style={{
             pointerEvents: "none",
             background:
-              "radial-gradient(ellipse at center, rgba(0,0,0,0) 56%, rgba(36,6,28,0.38) 100%)",
+              "radial-gradient(ellipse at center, rgba(0,0,0,0) 56%, rgba(36,18,12,0.34) 100%)",
           }}
         />
       )}
@@ -179,7 +179,7 @@ export const Incursion: React.FC<Props> = ({
               lineHeight: 1.22,
               letterSpacing: "0.02em",
               textAlign: "center",
-              textShadow: "0 0 36px rgba(255,42,126,0.42)",
+              textShadow: "0 0 36px rgba(255,168,76,0.42)",
             }}
           >
             <div>Reza &amp; Ladesh</div>

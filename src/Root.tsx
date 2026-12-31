@@ -5,8 +5,9 @@ import {
   STORY_DURATION_FRAMES as Incursion_FRAMES,
   STORY_FPS as Incursion_FPS,
 } from "./Incursion/Incursion";
+import { IncursionThumbnail } from "./Incursion/Thumbnail";
 import React from "react";
-import { Composition } from "remotion";
+import { Composition, Still } from "remotion";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -37,8 +38,19 @@ export const RemotionRoot: React.FC = () => {
         defaultProps={{
           pathtraceSamples: 0,
           cinematic: true,
-          bloomStrength: 0.34,
+          bloomStrength: 0.3,
           dofStrength: 0.12,
+        }}
+      />
+      <Still
+        id="IncursionThumbnail"
+        component={IncursionThumbnail}
+        width={1080}
+        height={1920}
+        defaultProps={{
+          cinematic: true,
+          bloomStrength: 0.3,
+          dofStrength: 0.1,
         }}
       />
       <Composition

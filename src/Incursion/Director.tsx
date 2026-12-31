@@ -185,7 +185,7 @@ function computeIntroCamera(tSec: number): { pos: V3; target: V3; focalMm: numbe
   const y = lerp(1.52, 1.16, ramp(tSec, 2.0, 5.2));
   const x = -0.25 + Math.sin(tSec * 2.1) * 0.08 * (1 - tilt);
   const lookZ = z + lerp(28.0, 15.5, tilt);
-  const lookY = lerp(7.2, 14.5, tilt);
+  const lookY = lerp(11.5, 22.0, tilt);
   return {
     pos: [x, y, z],
     target: [0.0, lookY, lookZ],
@@ -202,9 +202,9 @@ export const IncursionDirector: React.FC<DirectorProps> = ({
 }) => {
   const isIntro = tSec < INTRO_OFFSET_SEC;
 
-  // Inverted Kota Rongawi ceiling presses smoothly closer while keeping skyline towers kissing cleanly:
-  // 60m (intro) -> 56m (dialogue) -> 51m (climax sparks between NW/NE antennas & inverted twins!)
-  const ceilingY = lerp(60, 56, ramp(tSec, 0, INTRO_OFFSET_SEC)) - ramp(tSec, clip(8.5), clip(16.0)) * 5;
+  // Tallest skyline spires (nw_tower_main) reach Y = 37.7m (sum = 75.4m for both worlds),
+  // so keeping ceilingY at 88m -> 82m -> 78m gives a crisp dramatic gap with ZERO tower interpenetration!
+  const ceilingY = lerp(88, 82, ramp(tSec, 0, INTRO_OFFSET_SEC)) - ramp(tSec, clip(8.5), clip(16.0)) * 4;
 
   let rawPos: V3;
   let rawTarget: V3;
@@ -366,8 +366,8 @@ export const IncursionDirector: React.FC<DirectorProps> = ({
     <>
       <CameraRig position={camPos} target={camTarget} focalLengthMm={focalMm} far={520} />
 
-      {/* REAL Kota Rongawi + vast metropolitan horizon extension (upright lower world) */}
-      <RongawiCity tSec={tSec} traffic={false} ambatuNightMode duskMode={false} sariGlow={0.85} />
+      {/* REAL Kota Rongawi + vast metropolitan horizon extension (upright lower world, golden hour dusk) */}
+      <RongawiCity tSec={tSec} traffic={false} ambatuNightMode={false} duskMode duskSeed={3} sariGlow={0.8} />
       <VastHorizonWorld />
 
       {/* REAL mirrored upside-down Kota Rongawi + vast horizon descending overhead (zero fake boxes!) */}

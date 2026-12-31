@@ -60,21 +60,22 @@ function seededRand(seed: number): () => number {
 
 let cachedSkyTex: THREE.DataTexture | null = null;
 
-/** Seamless equirectangular crimson-violet incursion storm sky with bright horizon collision band. */
+/** Seamless equirectangular cinematic golden-hour sunset (sore) sky with radiant collision horizon. */
 function getIncursionSkyTexture(): THREE.DataTexture {
   if (cachedSkyTex) return cachedSkyTex;
   const width = 512;
   const height = 256;
   const data = new Uint8Array(width * height * 4);
 
-  const zenith = new THREE.Color("#140421");
-  const midPurple = new THREE.Color("#52105f");
-  const horizonRed = new THREE.Color("#c81d52");
-  const horizonHot = new THREE.Color("#ff528e");
-  const vortexGlow = new THREE.Color("#9e38ff");
-  const nadirPurple = new THREE.Color("#2b0926");
-  const riftDirA = new THREE.Vector3(0.0, 0.18, -0.98).normalize();
-  const riftDirB = new THREE.Vector3(0.0, 0.22, 0.98).normalize();
+  const zenith = new THREE.Color("#2a3f66");
+  const midTwilight = new THREE.Color("#7c637a");
+  const horizonGold = new THREE.Color("#e88c52");
+  const horizonHot = new THREE.Color("#ffd188");
+  const cloudWarm = new THREE.Color("#ffab70");
+  const cloudCool = new THREE.Color("#9f85a6");
+  const nadirEarth = new THREE.Color("#4a3c42");
+  const sunDirA = new THREE.Vector3(0.08, 0.16, -0.98).normalize();
+  const sunDirB = new THREE.Vector3(-0.06, 0.18, 0.98).normalize();
 
   const c = new THREE.Color();
   const dir = new THREE.Vector3();
@@ -91,29 +92,29 @@ function getIncursionSkyTexture(): THREE.DataTexture {
       dir.setFromSpherical(polar).normalize();
 
       const absY = Math.abs(dir.y);
-      const tHor = (1 - Math.min(1, absY)) ** 1.9;
+      const tHor = (1 - Math.min(1, absY)) ** 1.85;
       const tMid = (1 - Math.min(1, absY)) ** 0.72;
-      c.copy(dir.y >= 0 ? zenith : nadirPurple).lerp(midPurple, tMid * 0.85).lerp(horizonRed, tHor * 0.92);
+      c.copy(dir.y >= 0 ? zenith : nadirEarth).lerp(midTwilight, tMid * 0.82).lerp(horizonGold, tHor * 0.94);
 
-      // Swirling storm clouds visible both above and around the horizon collision gap
-      const n1 = fbm3(dir.x * 3.6 + 1.2, dir.y * 5.2 - 0.8, dir.z * 3.6 + 2.5);
-      const n2 = fbm3(dir.x * 8.2 - 3.1, dir.y * 7.8 + 1.9, dir.z * 8.2 - 1.7);
-      const cloud = Math.max(0, n1 * 0.65 + n2 * 0.35 - 0.4) * 1.85;
-      const cloudTint = n2 > 0.5 ? horizonHot : vortexGlow;
-      c.lerp(cloudTint, Math.min(0.58, cloud * (0.22 + tHor * 0.78)));
+      // Soft golden-hour altocumulus clouds lit warm peach underneath & cool mauve above
+      const n1 = fbm3(dir.x * 3.4 + 1.2, dir.y * 5.6 - 0.8, dir.z * 3.4 + 2.5);
+      const n2 = fbm3(dir.x * 7.8 - 3.1, dir.y * 8.2 + 1.9, dir.z * 7.8 - 1.7);
+      const cloud = Math.max(0, n1 * 0.64 + n2 * 0.36 - 0.41) * 1.75;
+      const cloudTint = n2 > 0.48 ? cloudWarm : cloudCool;
+      c.lerp(cloudTint, Math.min(0.56, cloud * (0.24 + tHor * 0.72)));
 
-      // Bright horizon rift glow along BOTH north (-Z) and south (+Z) canyon vanishing points
-      const riftCos = Math.max(0, Math.max(dir.dot(riftDirA), dir.dot(riftDirB)));
-      const epi = riftCos ** 6.0 * 0.55 + riftCos ** 22.0 * 0.72;
-      c.r = Math.min(1, c.r + epi * 1.0);
-      c.g = Math.min(1, c.g + epi * 0.24);
-      c.b = Math.min(1, c.b + epi * 0.62);
+      // Radiant sunset glow down BOTH north (-Z) and south (+Z) canyon vanishing points
+      const sunCos = Math.max(0, Math.max(dir.dot(sunDirA), dir.dot(sunDirB)));
+      const epi = sunCos ** 5.0 * 0.5 + sunCos ** 20.0 * 0.68;
+      c.r = Math.min(1, c.r + epi * horizonHot.r * 0.92);
+      c.g = Math.min(1, c.g + epi * horizonHot.g * 0.68);
+      c.b = Math.min(1, c.b + epi * horizonHot.b * 0.38);
 
-      // Crisp incandescent equator seam where both worlds nearly meet
-      const seam = Math.exp(-(dir.y * dir.y) / (2 * 0.14 * 0.14)) * 0.42;
-      c.r = Math.min(1, c.r + seam * 0.92);
-      c.g = Math.min(1, c.g + seam * 0.18);
-      c.b = Math.min(1, c.b + seam * 0.48);
+      // Luminous golden equator haze where both worlds meet
+      const seam = Math.exp(-(dir.y * dir.y) / (2 * 0.16 * 0.16)) * 0.38;
+      c.r = Math.min(1, c.r + seam * 0.98);
+      c.g = Math.min(1, c.g + seam * 0.68);
+      c.b = Math.min(1, c.b + seam * 0.36);
 
       const idx = (y * width + x) * 4;
       data[idx] = Math.round(Math.min(1, c.r) * 255);
@@ -136,7 +137,7 @@ function getIncursionSkyTexture(): THREE.DataTexture {
 }
 
 let cachedHaloTex: THREE.CanvasTexture | null = null;
-function getCrimsonHaloTexture(): THREE.CanvasTexture {
+function getSunsetHaloTexture(): THREE.CanvasTexture {
   if (cachedHaloTex) return cachedHaloTex;
   const size = 256;
   const canvas = document.createElement("canvas");
@@ -145,10 +146,10 @@ function getCrimsonHaloTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext("2d")!;
   const half = size * 0.5;
   const g = ctx.createRadialGradient(half, half, 4, half, half, half);
-  g.addColorStop(0.0, "rgba(255, 200, 228, 0.92)");
-  g.addColorStop(0.24, "rgba(245, 48, 122, 0.65)");
-  g.addColorStop(0.58, "rgba(132, 26, 174, 0.24)");
-  g.addColorStop(1.0, "rgba(58, 8, 80, 0.0)");
+  g.addColorStop(0.0, "rgba(255, 241, 204, 0.92)");
+  g.addColorStop(0.24, "rgba(255, 166, 77, 0.64)");
+  g.addColorStop(0.58, "rgba(217, 91, 56, 0.24)");
+  g.addColorStop(1.0, "rgba(110, 48, 42, 0.0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
   const tex = new THREE.CanvasTexture(canvas);
@@ -177,8 +178,8 @@ function getCityFacadeTextures(): { map: THREE.CanvasTexture; emissiveMap: THREE
   eCan.height = h;
   const eCtx = eCan.getContext("2d")!;
 
-  // Base textured concrete wall & dark night emissive base
-  aCtx.fillStyle = "#5c5368";
+  // Base sunlit dusk concrete wall & dark night emissive base
+  aCtx.fillStyle = "#787173";
   aCtx.fillRect(0, 0, w, h);
   eCtx.fillStyle = "#000000";
   eCtx.fillRect(0, 0, w, h);
@@ -191,7 +192,7 @@ function getCityFacadeTextures(): { map: THREE.CanvasTexture; emissiveMap: THREE
 
   // Subtle horizontal concrete floor spandrel bands
   for (let r = 0; r < rows; r++) {
-    const shade = r % 4 === 0 ? "#433a4f" : "#6b627a";
+    const shade = r % 4 === 0 ? "#5e575a" : "#877f80";
     aCtx.fillStyle = shade;
     aCtx.fillRect(0, r * rh, w, 5);
     for (let c = 0; c < cols; c++) {
@@ -202,27 +203,27 @@ function getCityFacadeTextures(): { map: THREE.CanvasTexture; emissiveMap: THREE
 
       const litRoll = rng();
       if (litRoll < 0.34) {
-        // Warm Indonesian apartment/office glow
-        const warm = rng() < 0.72;
-        const fill = warm ? "#ffdc99" : "#cde3ff";
-        const emit = warm ? "#ffb45e" : "#8fb8f0";
+        // Warm Indonesian late-afternoon interior lights
+        const warm = rng() < 0.78;
+        const fill = warm ? "#ffe4a6" : "#d8e7f5";
+        const emit = warm ? "#ffbe66" : "#9dc0e8";
         aCtx.fillStyle = fill;
         aCtx.fillRect(wx, wy, ww, wh);
         eCtx.fillStyle = emit;
         eCtx.fillRect(wx, wy, ww, wh);
-      } else if (litRoll < 0.42) {
-        // Occasional subtle magenta/violet ambient reflection
-        aCtx.fillStyle = "#c985c6";
+      } else if (litRoll < 0.48) {
+        // Glass reflecting golden sunset sky
+        aCtx.fillStyle = "#f0c095";
         aCtx.fillRect(wx, wy, ww, wh);
-        eCtx.fillStyle = "#6e2664";
+        eCtx.fillStyle = "#7a4c28";
         eCtx.fillRect(wx, wy, ww, wh);
       } else {
-        // Dark reflective window glass pane
-        aCtx.fillStyle = "#242233";
+        // Cool slate twilight window glass
+        aCtx.fillStyle = "#3c4b5f";
         aCtx.fillRect(wx, wy, ww, wh);
       }
       // Subtle center mullion bar inside glass
-      aCtx.fillStyle = "rgba(25,20,34,0.45)";
+      aCtx.fillStyle = "rgba(42,36,38,0.45)";
       aCtx.fillRect(wx + ww * 0.5 - 1, wy, 2, wh);
       eCtx.fillStyle = "#000000";
       eCtx.fillRect(wx + ww * 0.5 - 1, wy, 2, wh);
@@ -253,11 +254,11 @@ function getHorizonGroundTexture(): THREE.CanvasTexture {
   c.width = size;
   c.height = size;
   const ctx = c.getContext("2d")!;
-  ctx.fillStyle = "#28312c";
+  ctx.fillStyle = "#3e4d38";
   ctx.fillRect(0, 0, size, size);
   const rng = seededRand(4411);
   // Subtle road-grid feel in far urban suburbs
-  ctx.strokeStyle = "rgba(38,34,48,0.42)";
+  ctx.strokeStyle = "rgba(74,68,64,0.44)";
   ctx.lineWidth = 4;
   for (let i = 0; i < size; i += 64) {
     ctx.beginPath();
@@ -283,7 +284,7 @@ function getHorizonGroundTexture(): THREE.CanvasTexture {
 }
 
 let cachedPortalTex: THREE.CanvasTexture | null = null;
-/** Swirling crimson-violet energy vortex inside the Multiverse Portal disc. */
+/** Swirling golden-spark energy vortex inside the Multiverse Portal disc. */
 function getPortalVortexTexture(): THREE.CanvasTexture {
   if (cachedPortalTex) return cachedPortalTex;
   const size = 256;
@@ -294,18 +295,18 @@ function getPortalVortexTexture(): THREE.CanvasTexture {
   const half = size * 0.5;
   ctx.clearRect(0, 0, size, size);
   const bg = ctx.createRadialGradient(half, half, 12, half, half, half);
-  bg.addColorStop(0.0, "rgba(28, 6, 48, 0.24)");
-  bg.addColorStop(0.65, "rgba(102, 16, 118, 0.48)");
-  bg.addColorStop(0.88, "rgba(255, 58, 138, 0.72)");
-  bg.addColorStop(1.0, "rgba(255, 168, 224, 0.0)");
+  bg.addColorStop(0.0, "rgba(38, 20, 8, 0.2)");
+  bg.addColorStop(0.65, "rgba(184, 90, 28, 0.42)");
+  bg.addColorStop(0.88, "rgba(255, 190, 85, 0.72)");
+  bg.addColorStop(1.0, "rgba(255, 224, 152, 0.0)");
   ctx.fillStyle = bg;
   ctx.beginPath();
   ctx.arc(half, half, half, 0, Math.PI * 2);
   ctx.fill();
 
-  // Soft spiral wisps (keeps shirtless Variant clearly readable in center!)
+  // Soft golden spiral wisps (keeps shirtless Variant clearly readable in center!)
   for (let arm = 0; arm < 5; arm++) {
-    ctx.strokeStyle = arm % 2 === 0 ? "rgba(255,112,186,0.34)" : "rgba(176,84,255,0.28)";
+    ctx.strokeStyle = arm % 2 === 0 ? "rgba(255,212,128,0.38)" : "rgba(255,148,72,0.32)";
     ctx.lineWidth = 4;
     ctx.beginPath();
     const baseA = (arm / 5) * Math.PI * 2;
@@ -348,17 +349,17 @@ function getFracturedPlanetTexture(): THREE.CanvasTexture {
       const cont = fbm3(dx * 2.5 + 3.1, dy * 2.5 - 1.4, dz * 2.5 + 0.7);
       const crack = Math.abs(fbm3(dx * 6.0 - 2.2, dy * 6.0 + 4.3, dz * 6.0 - 1.1) - 0.5);
       const lava = Math.max(0, 1.0 - crack * 26.0);
-      let r = 40;
-      let g = 14;
-      let b = 52;
+      let r = 68;
+      let g = 52;
+      let b = 56;
       if (cont > 0.51) {
-        r = 78 + (cont - 0.51) * 95;
-        g = 24 + (cont - 0.51) * 35;
-        b = 70 + (cont - 0.51) * 65;
+        r = 128 + (cont - 0.51) * 95;
+        g = 88 + (cont - 0.51) * 65;
+        b = 70 + (cont - 0.51) * 45;
       }
-      r = Math.min(255, r + lava * 235);
-      g = Math.min(255, g + lava * 60);
-      b = Math.min(255, b + lava * 135);
+      r = Math.min(255, r + lava * 240);
+      g = Math.min(255, g + lava * 145);
+      b = Math.min(255, b + lava * 48);
       const idx = (py * w + px) * 4;
       img.data[idx] = r;
       img.data[idx + 1] = g;
@@ -373,10 +374,10 @@ function getFracturedPlanetTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Balanced cinematic red-purple incursion lighting:
- * - Warm-neutral key light keeps skin tones, glasses & socks natural (zero tomato-red faces!)
- * - Vivid crimson-magenta rim light carves strong multiverse silhouettes from behind
- * - Deep violet-crimson horizon fog ties both worlds seamlessly together in aerial perspective
+ * Balanced cinematic golden-hour sunset (sore) lighting:
+ * - Warm golden afternoon key light keeps skin tones, beard, glasses & terracotta roofs rich & natural
+ * - Blazing sunset amber rim light separates silhouettes cleanly against the colliding horizon
+ * - Cool steel-blue sky fill vs warm dusk earth bounce creates true movie-grade contrast & depth
  */
 export const IncursionSky: React.FC<{
   shadowCenter?: [number, number, number];
@@ -390,19 +391,19 @@ export const IncursionSky: React.FC<{
   useLayoutEffect(() => {
     scene.background = skyTex;
     scene.environment = skyTex;
-    scene.environmentIntensity = 0.72;
+    scene.environmentIntensity = 0.85;
     gl.toneMapping = THREE.ACESFilmicToneMapping;
-    gl.toneMappingExposure = 1.06;
+    gl.toneMappingExposure = 1.05;
   }, [scene, gl, skyTex]);
 
   const fogColor = useMemo(() => {
-    const c = new THREE.Color("#2b0d2f").lerp(new THREE.Color("#56123a"), incursionLevel * 0.85);
-    if (flash > 0.01) c.lerp(new THREE.Color("#ff529c"), flash * 0.3);
+    const c = new THREE.Color("#a87364").lerp(new THREE.Color("#8c524a"), incursionLevel * 0.72);
+    if (flash > 0.01) c.lerp(new THREE.Color("#ffddb3"), flash * 0.28);
     return `#${c.getHexString()}`;
   }, [incursionLevel, flash]);
 
-  const keyIntensity = 2.25 + flash * 1.4;
-  const rimIntensity = 1.85 + incursionLevel * 0.7 + flash * 1.35;
+  const keyIntensity = 2.85 + flash * 1.15;
+  const rimIntensity = 1.95 + incursionLevel * 0.65 + flash * 1.25;
   const scx = shadowCenter[0];
   const scy = shadowCenter[1];
   const scz = shadowCenter[2];
@@ -417,13 +418,13 @@ export const IncursionSky: React.FC<{
 
   return (
     <>
-      <fog attach="fog" args={[fogColor, 68, 290]} />
-      {/* Warm-neutral ivory key light from front-left so skin, beard, glasses & clothing stay natural */}
+      <fog attach="fog" args={[fogColor, 68, 305]} />
+      {/* Warm late-afternoon golden key light from front-left */}
       <directionalLight
         ref={lightRef}
-        position={[scx - 16, scy + 24, scz + 28]}
+        position={[scx - 16, scy + 22, scz + 28]}
         intensity={keyIntensity}
-        color={flash > 0.3 ? "#fff0f7" : "#ffe8dc"}
+        color={flash > 0.3 ? "#fff4e0" : "#ffdcb0"}
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
@@ -437,9 +438,10 @@ export const IncursionSky: React.FC<{
         shadow-camera-bottom={-22}
         shadow-bias={-0.0004}
       />
-      {/* Vivid crimson-magenta rim light from the colliding rift horizon */}
-      <directionalLight position={[scx + 8, scy + 18, scz - 40]} intensity={rimIntensity} color="#ff2f7d" />
-      <hemisphereLight args={["#9568c7", "#2e1f34", 1.12]} />
+      {/* Blazing golden-amber sunset rim light from behind */}
+      <directionalLight position={[scx + 8, scy + 18, scz - 40]} intensity={rimIntensity} color="#ff9a42" />
+      {/* Cool twilight-blue sky fill balanced with warm dusk ground bounce */}
+      <hemisphereLight args={["#8ca8d6", "#6b5042", 1.08]} />
     </>
   );
 };
@@ -458,7 +460,7 @@ export const VastHorizonWorld: React.FC<{ isMirror?: boolean }> = ({ isMirror = 
     () =>
       new THREE.MeshStandardMaterial({
         map: groundTex,
-        color: isMirror ? "#452e45" : "#3a453c",
+        color: isMirror ? "#4f423c" : "#4a5942",
         roughness: 0.96,
         metalness: 0,
       }),
@@ -469,9 +471,9 @@ export const VastHorizonWorld: React.FC<{ isMirror?: boolean }> = ({ isMirror = 
     () =>
       new THREE.MeshStandardMaterial({
         map,
-        emissive: new THREE.Color("#ffd099"),
+        emissive: new THREE.Color("#ffd494"),
         emissiveMap,
-        emissiveIntensity: isMirror ? 0.85 : 0.72,
+        emissiveIntensity: isMirror ? 0.65 : 0.55,
         roughness: 0.78,
         metalness: 0.14,
       }),
@@ -481,7 +483,7 @@ export const VastHorizonWorld: React.FC<{ isMirror?: boolean }> = ({ isMirror = 
   const capMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: isMirror ? "#2c1a36" : "#2e2c3a",
+        color: isMirror ? "#473b3a" : "#473e3c",
         roughness: 0.85,
       }),
     [isMirror],
@@ -490,7 +492,7 @@ export const VastHorizonWorld: React.FC<{ isMirror?: boolean }> = ({ isMirror = 
   const { buildings, hillGeo } = useMemo(() => {
     const rng = seededRand(7309); // identical urban silhouette on BOTH worlds!
     const list: { x: number; z: number; w: number; d: number; h: number; color: string }[] = [];
-    const palette = ["#8e849c", "#a394a8", "#7d7a94", "#a88f9e", "#7f738a", "#968596"];
+    const palette = ["#c2b1a5", "#b4a298", "#cbb9a8", "#a69b98", "#bea696", "#9ea3ad"];
 
     // 3 concentric suburban/mid-rise/skyline rings beyond Kota Rongawi's 136x155m road network
     for (let i = 0; i < 168; i++) {
@@ -600,9 +602,9 @@ export const VastHorizonWorld: React.FC<{ isMirror?: boolean }> = ({ isMirror = 
       <instancedMesh ref={capRef} args={[undefined, undefined, buildings.length]} material={capMat} frustumCulled={false}>
         <boxGeometry args={[1, 1, 1]} />
       </instancedMesh>
-      {/* Outer twilight mountain valley silhouette */}
+      {/* Outer golden-hour mountain valley silhouette */}
       <mesh geometry={hillGeo}>
-        <meshStandardMaterial color={isMirror ? "#22102c" : "#1d1326"} roughness={0.96} metalness={0} flatShading />
+        <meshStandardMaterial color={isMirror ? "#5a3f42" : "#3f4552"} roughness={0.96} metalness={0} flatShading />
       </mesh>
     </group>
   );
@@ -626,9 +628,10 @@ export const InvertedRongawiWorld: React.FC<{
       <RongawiCity
         tSec={tSec}
         traffic={false}
-        ambatuNightMode
-        duskMode={false}
-        sariGlow={0.95}
+        ambatuNightMode={false}
+        duskMode
+        duskSeed={3}
+        sariGlow={0.85}
         mirrorMode
       />
       <VastHorizonWorld isMirror />
@@ -704,11 +707,11 @@ export const IncursionRift: React.FC<{
     return { main, core, branches: [b1, b2] };
   }, []);
 
-  const haloTex = useMemo(() => getCrimsonHaloTexture(), []);
+  const haloTex = useMemo(() => getSunsetHaloTexture(), []);
   const outerMat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        color: new THREE.Color(2.0, 0.22, 0.72),
+        color: new THREE.Color(2.2, 0.88, 0.24),
         side: THREE.DoubleSide,
         toneMapped: false,
         fog: false,
@@ -720,7 +723,7 @@ export const IncursionRift: React.FC<{
   const coreMat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        color: new THREE.Color(2.8, 1.5, 2.3),
+        color: new THREE.Color(3.0, 2.55, 1.85),
         side: THREE.DoubleSide,
         toneMapped: false,
         fog: false,
@@ -731,9 +734,9 @@ export const IncursionRift: React.FC<{
     () =>
       new THREE.SpriteMaterial({
         map: haloTex,
-        color: "#ff2a76",
+        color: "#ff9d3b",
         transparent: true,
-        opacity: 0.44 + incursionLevel * 0.2,
+        opacity: 0.42 + incursionLevel * 0.2,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
         fog: false,
@@ -771,7 +774,7 @@ export const IncursionPlanet: React.FC<{
   incursionLevel: number;
 }> = ({ tSec, ceilingY, incursionLevel }) => {
   const planetTex = useMemo(() => getFracturedPlanetTexture(), []);
-  const haloTex = useMemo(() => getCrimsonHaloTexture(), []);
+  const haloTex = useMemo(() => getSunsetHaloTexture(), []);
   const planetMat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
@@ -786,7 +789,7 @@ export const IncursionPlanet: React.FC<{
     () =>
       new THREE.SpriteMaterial({
         map: haloTex,
-        color: "#b82cff",
+        color: "#ffaa55",
         transparent: true,
         opacity: 0.36 + incursionLevel * 0.16,
         blending: THREE.AdditiveBlending,
@@ -832,7 +835,7 @@ export const IncursionLightning: React.FC<{
   const mat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        color: new THREE.Color(3.1, 1.05, 2.2),
+        color: new THREE.Color(3.2, 2.45, 1.35),
         side: THREE.DoubleSide,
         toneMapped: false,
         fog: false,
@@ -896,7 +899,7 @@ export const IncursionDebris: React.FC<{
   const rockMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: "#2b1c2e",
+        color: "#4f443e",
         roughness: 0.88,
         metalness: 0.1,
       }),
@@ -905,7 +908,7 @@ export const IncursionDebris: React.FC<{
   const emberMat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        color: new THREE.Color(2.0, 0.38, 0.95),
+        color: new THREE.Color(2.2, 1.15, 0.35),
         toneMapped: false,
       }),
     [],
@@ -955,7 +958,7 @@ export const IncursionDebris: React.FC<{
   );
 };
 
-/** Refined swirling red-purple multiverse portal ring (thin crisp bloom, swirling vortex disc). */
+/** Refined golden-spark multiverse portal ring (Doctor Strange sunset palette). */
 export const MultiversePortal: React.FC<{
   position: [number, number, number];
   rotationY?: number;
@@ -966,7 +969,7 @@ export const MultiversePortal: React.FC<{
   const outerMat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        color: new THREE.Color(1.75, 0.24, 0.78),
+        color: new THREE.Color(2.2, 0.92, 0.22),
         side: THREE.DoubleSide,
         toneMapped: false,
       }),
@@ -975,7 +978,7 @@ export const MultiversePortal: React.FC<{
   const innerMat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        color: new THREE.Color(2.15, 0.78, 1.6),
+        color: new THREE.Color(2.8, 2.0, 0.92),
         side: THREE.DoubleSide,
         toneMapped: false,
       }),

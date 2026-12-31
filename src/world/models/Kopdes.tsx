@@ -267,8 +267,8 @@ export const ProceduralKopdes: React.FC<{
         </React.Fragment>
       ))}
 
-      {/* Complete walkable interior rooms & furnishings */}
-      <KopdesInterior lit={lit} disableLights={disableLights} />
+      {/* Complete walkable interior rooms & furnishings (skipped in distant upside-down mirror copy) */}
+      {!disableLights && <KopdesInterior lit={lit} disableLights={disableLights} />}
     </group>
   );
 };

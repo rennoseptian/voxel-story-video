@@ -383,8 +383,8 @@ export const BundaranZone: React.FC<{
       <IslandCurbBlocks />
       <TuguRongawi lit={beaconLit} disableLights={disableLights} />
       <IslandBollards lit={beaconLit} />
-      <ProceduralGrass instances={islandTufts} />
-      <ProceduralFlowers instances={islandFlowers} />
+      {!disableLights && <ProceduralGrass instances={islandTufts} />}
+      {!disableLights && <ProceduralFlowers instances={islandFlowers} />}
 
       {/* Streetlamps along approaches & branch roads (clear of X=-38 intersection!) */}
       <LampPost pos={[-4.05, 0, -15.5]} arm={1} lit={nightMode} castLight={!disableLights} />

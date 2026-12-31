@@ -447,8 +447,8 @@ export const StreetZone: React.FC<{
       {/* Lightweight instanced procedural Trees, Shrubs, Lush Grass Tufts & Wildflowers */}
       <ProceduralTrees instances={TREE_SPOTS} tSec={tSec} timeRef={timeRef} swayAmp={0.025} />
       <ProceduralShrubs instances={SHRUB_SPOTS} />
-      <ProceduralGrass instances={ALL_GRASS_SPOTS} />
-      <ProceduralFlowers instances={FLOWER_SPOTS} />
+      {!disableLights && <ProceduralGrass instances={ALL_GRASS_SPOTS} />}
+      {!disableLights && <ProceduralFlowers instances={FLOWER_SPOTS} />}
 
       {/* Upright Procedural Traffic on Main Street Lanes Only */}
       {traffic && <TrafficCars tSec={tSec} timeRef={timeRef} />}
