@@ -37,6 +37,49 @@ Phone screens: `getPhoneScreenMaterial(mode)`; handwriting decal `getFormulaMate
 `<CameraRig position target focalLengthMm={22} />` (portrait 22 mm: vertical FOV 79 deg, horizontal 49 deg; width visible at distance d = 0.92 d).
 `<SkyAndPathTracer sunElevationDeg sunAzimuthDeg pathtraceSamples pathtraceScale bounces />` (samples 0 = raster; soft shadows: 4096 map, radius 6).
 
-## Director context (`Director.template.tsx`)
-`c.sid, c.sec, c.t, c.tSec, c.speechSec, c.speaker, c.cue(), c.seat(i), c.add(key, props, anim), c.set("street"|"classroom", classroomProps), c.shots([S(at,p0,p1,t0,t1)]), c.extra(node)`.
+## Director context — classic kit (`Director.template.tsx`)
+`c.sid, c.sec, c.t, c.tSec, c.speechSec, c.slotSec, c.speaker, c.cue(), c.seat(i), c.add(key, props, anim), c.set("street"|"classroom", classroomProps), c.shots([S(at,p0,p1,t0,t1)]), c.extra(node)`.
 `S(at, camFrom, camTo, lookFrom, lookTo)` cuts at `at` seconds after the block's first word; the camera drifts from->to until the next shot.
+
+> Making a story inside the big persistent city instead? Use the **city** context below
+> (`--city` scaffold). The classic `c.set(...)` kit and the city `c.city(...)` kit are two
+> self-contained starting points; do not mix `RongawiStreet`/`RongawiClassroom` with `RongawiCity`.
+
+## City mode — Kota Rongawi (`Director.city.template.tsx`)
+The flagship world is one persistent city, `<RongawiCity tSec activeZone ... />`
+(`src/world/RongawiCity.tsx`; full coordinate map in `WORLD_INDEX.md`). The whole city is
+always mounted; a scene only moves characters and the camera inside it. Start a city story with:
+
+```bash
+python3 scripts/scaffold-story.py <slug> "<Judul>" --city
+```
+
+The city context provides everything in the classic context **except** `c.set`, plus:
+- `c.city(props: Partial<RongawiCityProps>)` — merge city props. Useful ones:
+  `traffic`, `whiteboardMode` (`"normal"|"avg90"|"avg41"|"exambro"`), `clockMinute`, `alarmFlash`,
+  `schoolDoorAngle`, `ambatuDoorAngle`/`ambatuFlicker`/`ambatuSilhouettes`/`ambatuNightMode`/`ambatuStairFlicker`,
+  `futureDoorAngle`, `sariGlow`/`sariSilhouettes`, `duskMode`/`duskSeed`, `kopdesDoorsOpen`,
+  `windowSilhouettes`, `mirrorMode`. The authoritative list is `RongawiCityProps` in `src/world/RongawiCity.tsx`.
+- `c.zone("street"|"school"|"ambatu"|"future")` — sets `activeZone` (zone lights/interactivity).
+- `c.inClassroom()` — shortcut for `c.zone("school")`; the Director then clamps the camera inside the room.
+- `c.seat(i)` — **world** position of classroom desk `i` (`CITY.seatWorld(i)`); pass straight to `position`.
+- `CITY.<anchor>.toWorld([x,y,z])` — convert a building's **local** coordinates to world.
+  Anchors: `school`, `sariHouse`, `ambatuHouse`, `futureHome`, `bundaran`, `masjid`, `taman`,
+  `rukoTimur`, `rukoSelatan`, `kopdes`. `CITY.<anchor>.pos` is its world origin; `CITY.sariGatePos` is a raw world point.
+
+### Coordinates that matter most (metres, y up)
+- **Main Street** runs along z; road x `-2.75..2.75`, pavements `|x| 2.75..4.2` at y `0.12`.
+  Walking characters go at x ≈ `±3.2` / `±3.85`, y `0.12`; traffic keeps left. Camera is usually at larger z looking toward -z.
+- **School** anchor `CITY.school = [0,0,-58]` (rotY 0). Classroom local x `-3.5..3.5`, z `-4.2..4.2`;
+  whiteboard/front wall at local z `-4.2`. Students sit on `c.seat(i)` facing -z (`rotationY: Math.PI`).
+  Place teacher/cameras with `CITY.school.toWorld([...])`; to see faces put the camera near the front
+  (small local z, e.g. `-3.2..-0.5`) looking toward +z (target local z `-1.6..+0.9`).
+- **Ambatu house** anchor `[16.5, 0.12, -3.2]`, rotY `-π/2` (raised interior floor `0.22 m`);
+  **Sari gate** `CITY.sariGatePos = [-4.35, 0.12, -17.5]`; **Future home** `[11.5, 0.08, 13.0]`.
+- Full road network, districts, landmarks and colliders: `WORLD_INDEX.md`.
+
+The city template already implements shot interpolation, body-avoidance obstacles, the classroom
+camera clamp and the subtle hand-held drift — scene functions only declare content. Camera, acting,
+sync and geometry rules in `direction-rules.md` apply unchanged; street/yard/wind rules are in
+`environment-rules.md`. For a full real-world example, inspect the pre-cleanup city Director:
+`git show 3f9aa3d:src/Rongawi/Director.tsx`.

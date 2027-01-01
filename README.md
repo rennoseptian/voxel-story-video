@@ -56,8 +56,13 @@ Satu cerita = **satu naskah JSON + satu Director**. Engine dan kota sudah jadi.
 ```bash
 # 1. Buat kerangka cerita (naskah, src/<Pascal>/, timeline stub, story.config.json,
 #    folder audio, dan registrasi komposisi di src/Root.tsx)
-python3 scripts/scaffold-story.py <slug> "<Judul>"
+python3 scripts/scaffold-story.py <slug> "<Judul>"          # set jalan/kelas klasik
+python3 scripts/scaffold-story.py <slug> "<Judul>" --city   # langsung di Kota Rongawi
 ```
+
+> `--city` memakai `Director.city.template.tsx` (RongawiCity + `c.city`/`c.inClassroom`/`CITY`).
+> Tanpa flag itu, Director memakai kit `RongawiStreet`/`RongawiClassroom` yang lebih ringan.
+> Keduanya dikompilasi dari naskah yang sama; lihat bagian [Dua toolkit set](#dua-toolkit-set).
 
 Lalu ikuti alur di [`references/pipeline.md`](references/pipeline.md):
 
@@ -114,9 +119,15 @@ Koordinat kota, anchor bangunan, dan struktur zona didokumentasikan di
 ### Dua toolkit set
 
 - **Kota persisten** (`src/world/RongawiCity` + `c.city(...)`) — dunia utama yang
-  dipakai film Rongawi dan Explorer.
+  dipakai film Rongawi dan Explorer. Dipilih lewat `scaffold-story.py ... --city`
+  (`assets/templates/Director.city.template.tsx`). API lengkapnya di
+  [`references/engine-api.md`](references/engine-api.md) bagian **City mode**.
 - **Set klasik** (`RongawiStreet`, `RongawiClassroom`, `StreetLife`) — kit ringan yang
-  dipakai template Director bawaan. Keduanya tetap ada di `src/engine/scenes/`.
+  dipakai template Director bawaan (`Director.template.tsx`, tanpa `--city`).
+  Keduanya tetap ada di `src/engine/scenes/`.
+
+Butuh contoh Director kota yang lengkap (22 adegan)? Lihat commit sebelum pembersihan:
+`git show 3f9aa3d:src/Rongawi/Director.tsx`.
 
 ---
 

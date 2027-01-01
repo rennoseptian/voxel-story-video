@@ -21,7 +21,7 @@ Turns a narrated script into a finished 9:16 video. The engine is pre-built and 
 **0. Setup (once per project)**
 `bash <skill>/scripts/install.sh .` (copies `src/engine`, scripts, installs deps) then, in sandboxes, `bash scripts/get-chromium.sh && export CHROME=/tmp/chromium`.
 
-**1. Story** — `python3 scripts/scaffold-story.py <slug> "<Title>"`. Fill `scripts/story-<slug>.json`:
+**1. Story** — `python3 scripts/scaffold-story.py <slug> "<Title>"` (add `--city` to direct inside the persistent Kota Rongawi via `RongawiCity`/`c.city`; omit it for the classic street/classroom kit). Fill `scripts/story-<slug>.json`:
 one block = one breath = one scene (see `references/pipeline.md` for the schema, TTS spelling rules, pauses, SFX).
 Plan 3 shot types per 20 s and one physical action per sentence **before** writing code.
 
@@ -31,7 +31,8 @@ Plan 3 shot types per 20 s and one physical action per sentence **before** writi
 (writes `src/<Pascal>/timelineData.generated.json`: blocks, per-word captions, SFX anchored to words, total frames).
 
 **4. Direct** — in `src/<Pascal>/Director.tsx` add one function per `sceneId` to `SCENES` using the context API
-(`c.set`, `c.add`, `c.cue`, `c.shots`, `c.extra`). Follow `references/direction-rules.md` and `references/environment-rules.md`.
+(`c.add`, `c.cue`, `c.shots`, `c.extra`; classic kit: `c.set`; city kit: `c.city`, `c.zone`, `c.inClassroom`, `c.seat`, `CITY`).
+The city context and coordinates are documented in `references/engine-api.md` ("City mode"). Follow `references/direction-rules.md` and `references/environment-rules.md`.
 
 **5. Verify** — `python3 scripts/preview.py all@mid` (then `--start 8`, `--start 16` ...). Spot-check key beats:
 `python3 scripts/preview.py 04_2@cue:alarm+0.3,05_1@cue:bantal+0.4`. Run the checklist below on every sheet.

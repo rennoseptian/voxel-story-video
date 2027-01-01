@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """Create a new story inside a Remotion project that already has the engine installed.
 
-Usage: python3 scripts/scaffold-story.py <slug> "<Title>"      (new story)
-       python3 scripts/scaffold-story.py <slug> --use           (switch active story)
+Usage: python3 scripts/scaffold-story.py <slug> "<Title>" [--city]   (new story)
+       python3 scripts/scaffold-story.py <slug> --use                 (switch active story)
+
+       --city  use Director.city.template.tsx: direct inside the persistent
+               "Kota Rongawi" (RongawiCity + c.city). Default uses the classic
+               standalone street/classroom kits (Director.template.tsx).
+
 Creates: scripts/story-<slug>.json, src/<Pascal>/{<Pascal>.tsx,Director.tsx,timelineData.generated.json},
          story.config.json, public/audio/<slug>/{blocks,sfx}, .github/workflows/render-video.yml (if absent),
          and registers the composition in src/Root.tsx (1080x1920, 30 fps).
@@ -22,11 +27,14 @@ def fill(text, m):
 
 
 def main():
-    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
+    argv = sys.argv[1:]
+    if not argv or argv[0] in ("-h", "--help"):
         print(__doc__)
         sys.exit(0)
-    slug = sys.argv[1].lower()
-    title = sys.argv[2] if len(sys.argv) > 2 else slug
+    city = "--city" in argv
+    positional = [a for a in argv if a != "--city"]
+    slug = positional[0].lower()
+    title = positional[1] if len(positional) > 1 else slug
     if title == "--use":  # switch the active story (story.config.json) without creating anything
         pascal0 = "".join(w.capitalize() for w in re.split(r"[-_ ]+", slug))
         (ROOT / "story.config.json").write_text(
@@ -47,7 +55,8 @@ def main():
 
     src = ROOT / "src" / pascal
     src.mkdir(parents=True, exist_ok=True)
-    for name, out in [("Composition.template.tsx", f"{pascal}.tsx"), ("Director.template.tsx", "Director.tsx")]:
+    director_template = "Director.city.template.tsx" if city else "Director.template.tsx"
+    for name, out in [("Composition.template.tsx", f"{pascal}.tsx"), (director_template, "Director.tsx")]:
         dst = src / out
         if not dst.exists():
             dst.write_text(fill((T / name).read_text(encoding="utf-8"), m), encoding="utf-8")
@@ -94,8 +103,9 @@ def main():
     else:
         print("WARNING: src/Root.tsx not found; register the composition manually")
 
+    mode = "Kota Rongawi (city)" if city else "classic street/classroom kit"
     print(f"""
-Story '{slug}' scaffolded (composition id: {pascal}).
+Story '{slug}' scaffolded (composition id: {pascal}, Director: {mode}).
 Next:
   1. edit scripts/story-{slug}.json   (blocks: text, speaker, sceneId, pauses, sfx)
   2. put VO files in public/audio/{slug}/  as "<blockLabel> (<speaker>).mp3", then:
