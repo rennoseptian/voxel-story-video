@@ -12,9 +12,9 @@ on:
         required: true
         type: string
       composition:
-        description: "Composition id (used for the output file name)"
+        description: "Composition id of the story (compositionId in story.config.json; used for the output file name)"
         required: true
-        default: "DiRongawiUjian"
+        default: ""
         type: string
       label:
         description: "Output name suffix, e.g. _f0-4866 for Part 1 (empty = full video)"

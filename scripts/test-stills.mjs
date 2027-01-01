@@ -28,7 +28,8 @@ const CFG = (() => {
   try {
     return JSON.parse(fs.readFileSync("story.config.json", "utf8"));
   } catch {
-    return { compositionId: "DiRongawiUjian", engineDir: "src/DiRongawiUjian" };
+    // No active story yet: fall back to the interactive city explorer so the harness still runs.
+    return { compositionId: "RongawiExplorer", engineDir: "src/engine" };
   }
 })();
 // Stub the Google font in EVERY SubtitleOverlay.tsx under src/ (sandboxes cannot reach fonts.gstatic.com).

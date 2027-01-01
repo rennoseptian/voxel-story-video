@@ -10,9 +10,9 @@ import {
   LightingMode,
   Preset,
   QualityMode,
-} from "./explorer/config";
-import { ExplorerScene } from "./explorer/ExplorerScene";
-import { ExplorerHud } from "./explorer/ExplorerHud";
+} from "./config";
+import { ExplorerScene } from "./ExplorerScene";
+import { ExplorerHud } from "./ExplorerHud";
 
 export const RongawiExplorer: React.FC = () => {
   const [cameraMode, setCameraMode] = useState<CameraMode>("third_person");

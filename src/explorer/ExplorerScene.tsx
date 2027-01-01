@@ -2,11 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { RongawiCity, V3 } from "../../world/RongawiCity";
-import { HorizonHills, ProceduralSkyDome } from "../../world/ProceduralAtmosphere";
-import { buildCityColliders, getGroundY, resolveHorizontalCollision } from "../../world/CityColliders";
-import { BlockyCharacter, CharacterId, SHIRTLESS_ALLOWED } from "../../engine/models/BlockyCharacter";
-import { gait } from "../../engine/choreography/motion";
+import { RongawiCity, V3 } from "../world/RongawiCity";
+import { HorizonHills, ProceduralSkyDome } from "../world/ProceduralAtmosphere";
+import { buildCityColliders, getGroundY, resolveHorizontalCollision } from "../world/CityColliders";
+import { BlockyCharacter, CharacterId, SHIRTLESS_ALLOWED } from "../engine/models/BlockyCharacter";
+import { gait } from "../engine/choreography/motion";
 import {
   CameraMode,
   CoordsInfo,

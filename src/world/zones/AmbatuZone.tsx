@@ -7,7 +7,7 @@ import {
 } from "../../engine/materials/textures";
 import { MATS } from "../../engine/materials/proceduralMaterials";
 import { ContactShadow } from "../../engine/scenes/SceneryLife";
-import { DustMotes, HouseWindowSilhouettes } from "../../Rongawi/RongawiProps";
+import { DustMotes, HouseWindowSilhouettes } from "../RongawiProps";
 import { ProceduralAmbatuHouse } from "../ProceduralCityModels";
 import { CITY } from "../cityData";
 

@@ -9,8 +9,14 @@ Prints JSON [[label, frame], ...]."""
 import json, re, sys
 from pathlib import Path
 
-cfg = json.loads(Path("story.config.json").read_text())
-t = json.loads(Path(f"src/{cfg['srcDir']}/timelineData.generated.json").read_text())
+cfg_path = Path("story.config.json")
+if not cfg_path.exists():
+    raise SystemExit('story.config.json not found. Run: python3 scripts/scaffold-story.py <slug> "<Title>"')
+cfg = json.loads(cfg_path.read_text())
+timeline_path = Path(f"src/{cfg['srcDir']}/timelineData.generated.json")
+if not timeline_path.exists():
+    raise SystemExit(f"Timeline not found: {timeline_path}. Build the VO/timeline first (references/pipeline.md).")
+t = json.loads(timeline_path.read_text())
 B = {b["id"]: b for b in t["blocks"]}
 norm = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())
 

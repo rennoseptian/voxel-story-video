@@ -1,18 +1,20 @@
 #!/usr/bin/env node
 /**
- * Unified per-block VO generator & stitcher for "Di Rongawi: Ujian".
+ * Unified per-block VO generator, stitcher and timeline builder.
+ *
+ * All paths come from story.config.json (slug / srcDir / scriptPath), created by
+ * scripts/scaffold-story.py for the active story.
  *
  * - If ELEVENLABS_API_KEY is set, calls ElevenLabs `eleven_multilingual_v2`
  *   (`/v1/text-to-speech/:voiceId/with-timestamps`) per block with the exact
- *   Voice Settings in `scripts/script-ujian.json`.
+ *   Voice Settings in the active story script.
  * - Otherwise, falls back to Edge TTS (`scripts/generate-vo-edge.py`) for a
  *   free Indonesian neural VO draft so the Remotion composition works out of the box.
- * - Stitches all blocks + exact pauses + 11d breath SFX into
- *   `public/audio/ujian/vo_ujian_full.mp3` and emits
- *   `src/DiRongawiUjian/timelineData.generated.json`.
+ * - Stitches all blocks + exact pauses into `public/audio/<slug>/vo_<slug>_full.mp3`
+ *   and emits `src/<srcDir>/timelineData.generated.json`.
  *
  * Usage:
- *   node scripts/generate-vo.mjs [--force] [--only=11c,11f] [--provider=elevenlabs|edge|prerecorded]
+ *   node scripts/generate-vo.mjs [--force] [--only=01_,02_] [--provider=elevenlabs|edge|prerecorded]
  *
  *   --provider=prerecorded  skips TTS: uses the existing blocks/*.mp3 + *.words.json
  *   (made by scripts/split-paragraph-vo.py from your own per-paragraph VO files) and only stitches.
@@ -28,7 +30,11 @@ const CFG = (() => {
   try {
     return JSON.parse(fs.readFileSync(path.join(ROOT, "story.config.json"), "utf8"));
   } catch {
-    return { slug: "ujian", srcDir: "DiRongawiUjian", scriptPath: "scripts/script-ujian.json" };
+    console.error(
+      "story.config.json not found. Create a story first:\n" +
+        '  python3 scripts/scaffold-story.py <slug> "<Title>"',
+    );
+    process.exit(1);
   }
 })();
 const AUDIO = `public/audio/${CFG.slug}`;

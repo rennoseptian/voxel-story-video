@@ -1,5 +1,5 @@
-import { CITY, V3 } from "../../world/RongawiCity";
-import { CharacterId } from "../../engine/models/BlockyCharacter";
+import { CITY, V3 } from "../world/RongawiCity";
+import { CharacterId } from "../engine/models/BlockyCharacter";
 
 export type LightingMode = "morning" | "afternoon" | "night";
 export type CameraMode = "orbit" | "third_person" | "first_person";

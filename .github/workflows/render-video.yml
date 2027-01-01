@@ -1,16 +1,17 @@
 name: Render Story Video (Remotion, sharded)
 
+# Story-agnostic: the active story is read from story.config.json
+# (slug / srcDir / compositionId), created by scripts/scaffold-story.py.
+# You can still override the composition id with the workflow input.
+
 on:
   workflow_dispatch:
     inputs:
       composition:
-        description: "Remotion composition ID"
-        required: true
-        default: "Rongawi"
-        type: choice
-        options:
-          - Rongawi
-          - Incursion
+        description: "Composition ID (kosongkan = compositionId aktif dari story.config.json)"
+        required: false
+        default: ""
+        type: string
       pathtrace_samples:
         description: "Path-tracing samples per frame (0 = clean rasterised render, recommended; 1-8 = Monte Carlo path tracing, noisy and ~2x slower)"
         required: true
@@ -38,7 +39,7 @@ on:
         required: true
         default: "2"
       start_frame:
-        description: "First frame to render (empty = 0). Part 1 = 0, Part 2 = see README/chat"
+        description: "First frame to render (empty = 0). Part 1 = 0, Part 2 = split at a cliffhanger"
         required: false
         default: ""
       end_frame:
@@ -80,29 +81,47 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Resolve active story from story.config.json
+        id: cfg
+        run: |
+          INPUT_COMP="${{ inputs.composition }}"
+          if [ -f story.config.json ]; then
+            CFG_COMP=$(node -p "require('./story.config.json').compositionId || ''")
+            SLUG=$(node -p "require('./story.config.json').slug || ''")
+            SRCDIR=$(node -p "require('./story.config.json').srcDir || ''")
+          else
+            CFG_COMP=""; SLUG=""; SRCDIR=""
+          fi
+          COMP="${INPUT_COMP:-$CFG_COMP}"
+          if [ -z "$COMP" ] || [ -z "$SLUG" ] || [ -z "$SRCDIR" ]; then
+            echo "::error::No active story configured. Run 'python3 scripts/scaffold-story.py <slug> \"<Title>\"', commit the generated files, then run this workflow."
+            exit 1
+          fi
+          echo "comp=$COMP" >> "$GITHUB_OUTPUT"
+          echo "slug=$SLUG" >> "$GITHUB_OUTPUT"
+          echo "srcdir=$SRCDIR" >> "$GITHUB_OUTPUT"
+          echo "Active story -> composition=$COMP slug=$SLUG srcDir=$SRCDIR"
+
       - name: Generate VO (ElevenLabs Multilingual v2 when secret present)
         id: vo
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
-          ELEVENLABS_NARATOR_VOICE_ID: ${{ vars.ELEVENLABS_NARATOR_VOICE_ID || secrets.ELEVENLABS_NARATOR_VOICE_ID }}
+          ELEVENLABS_NARRATOR_VOICE_ID: ${{ vars.ELEVENLABS_NARRATOR_VOICE_ID || secrets.ELEVENLABS_NARRATOR_VOICE_ID }}
           ELEVENLABS_AMBATU_VOICE_ID: ${{ vars.ELEVENLABS_AMBATU_VOICE_ID || secrets.ELEVENLABS_AMBATU_VOICE_ID }}
         run: |
-          COMP="${{ inputs.composition || 'Rongawi' }}"
+          SLUG="${{ steps.cfg.outputs.slug }}"
           REQ_PROVIDER="${{ inputs.vo_provider || 'committed' }}"
-          if [ "$COMP" = "Incursion" ]; then
-            echo "provider=committed-incursion" >> "$GITHUB_OUTPUT"
-            echo "Using committed Incursion audio assets"
-          elif [ "$REQ_PROVIDER" = "elevenlabs" ] || { [ "$REQ_PROVIDER" = "auto" ] && [ -n "$ELEVENLABS_API_KEY" ]; }; then
+          if [ "$REQ_PROVIDER" = "elevenlabs" ] || { [ "$REQ_PROVIDER" = "auto" ] && [ -n "$ELEVENLABS_API_KEY" ]; }; then
             echo "provider=elevenlabs" >> "$GITHUB_OUTPUT"
             pip install -q numpy
             node scripts/generate-vo.mjs --force --provider=elevenlabs
-          elif [ "$REQ_PROVIDER" = "edge" ] && [ ! -f public/audio/rongawi/vo_rongawi_full.mp3 ]; then
+          elif [ "$REQ_PROVIDER" = "edge" ] && [ ! -f "public/audio/$SLUG/vo_${SLUG}_full.mp3" ]; then
             echo "provider=edge" >> "$GITHUB_OUTPUT"
             pip install -q numpy edge-tts
             node scripts/generate-vo.mjs --force --provider=edge
           else
             echo "provider=committed-draft" >> "$GITHUB_OUTPUT"
-            echo "Using committed Indonesian VO & timelineData.generated.json"
+            echo "Using committed VO & timelineData.generated.json for '$SLUG'"
           fi
 
       - name: Lint & Typecheck
@@ -111,19 +130,16 @@ jobs:
       - name: Compute composition metadata
         id: meta
         run: |
-          COMP="${{ inputs.composition || 'Rongawi' }}"
+          COMP="${{ steps.cfg.outputs.comp }}"
+          SRCDIR="${{ steps.cfg.outputs.srcdir }}"
           SAMPLES="${{ inputs.pathtrace_samples || '0' }}"
           SCALE="${{ inputs.pathtrace_scale || '0.55' }}"
           BOUNCES="${{ inputs.bounces || '3' }}"
           TOTAL_FRAMES=$(node -e '
-            const comp = process.argv[1];
-            if (comp === "Incursion") {
-              console.log(Math.ceil((5.8 + 19.136) * 30));
-            } else {
-              const t = require("./src/Rongawi/timelineData.generated.json");
-              console.log(t.totalDurationFrames);
-            }
-          ' "$COMP")
+            const dir = process.argv[1];
+            const t = require(`./src/${dir}/timelineData.generated.json`);
+            console.log(t.totalDurationFrames);
+          ' "$SRCDIR")
           PROPS_JSON=$(node -e '
             console.log(JSON.stringify({
               pathtraceSamples: Number(process.argv[1]),
@@ -151,9 +167,8 @@ jobs:
         with:
           name: prepared-assets
           path: |
-            public/audio/rongawi/
-            public/audio/incursion/
-            src/Rongawi/timelineData.generated.json
+            public/audio/${{ steps.cfg.outputs.slug }}/
+            src/${{ steps.cfg.outputs.srcdir }}/timelineData.generated.json
           retention-days: 3
 
   render-shards:

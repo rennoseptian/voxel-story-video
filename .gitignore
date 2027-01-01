@@ -3,3 +3,8 @@ out/
 dist/
 .DS_Store
 *.log
+
+# Python
+__pycache__/
+*.pyc
+build/

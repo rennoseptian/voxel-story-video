@@ -1,58 +1,23 @@
-import { Rongawi, STORY_DURATION_FRAMES as Rongawi_FRAMES, STORY_FPS as Rongawi_FPS } from "./Rongawi/Rongawi";
-import { RongawiExplorer } from "./Rongawi/RongawiExplorer";
-import {
-  Incursion,
-  STORY_DURATION_FRAMES as Incursion_FRAMES,
-  STORY_FPS as Incursion_FPS,
-} from "./Incursion/Incursion";
-import { IncursionThumbnail } from "./Incursion/Thumbnail";
+import { RongawiExplorer } from "./explorer/RongawiExplorer";
 import React from "react";
-import { Composition, Still } from "remotion";
+import { Composition } from "remotion";
 
+/**
+ * Clean story-agnostic base:
+ * - `src/engine/` : reusable voxel engine (characters, camera, choreography, materials, light)
+ * - `src/world/`  : the persistent procedural city "Kota Rongawi" and its zones
+ * - `src/explorer/`: standalone interactive city explorer (also served by `npm run explore`)
+ *
+ * There is no active story composition yet. To start a new narrated video:
+ *   1. python3 scripts/scaffold-story.py <slug> "<Judul>"
+ *      -> creates scripts/story-<slug>.json, src/<Pascal>/{<Pascal>.tsx,Director.tsx,
+ *         timelineData.generated.json}, public/audio/<slug>/ and story.config.json,
+ *         and automatically inserts its <Composition> into this file.
+ *   2. Follow references/pipeline.md (VO + timeline) and references/engine-api.md (directing).
+ */
 export const RemotionRoot: React.FC = () => {
   return (
     <>
-      <Composition
-        id="Rongawi"
-        component={Rongawi}
-        durationInFrames={Rongawi_FRAMES}
-        fps={Rongawi_FPS}
-        width={1080}
-        height={1920}
-        defaultProps={{
-          pathtraceSamples: 0,
-          pathtraceScale: 0.55,
-          bounces: 3,
-          cinematic: true,
-          bloomStrength: 0.34,
-          dofStrength: 0.45,
-        }}
-      />
-      <Composition
-        id="Incursion"
-        component={Incursion}
-        durationInFrames={Incursion_FRAMES}
-        fps={Incursion_FPS}
-        width={1080}
-        height={1920}
-        defaultProps={{
-          pathtraceSamples: 0,
-          cinematic: true,
-          bloomStrength: 0.3,
-          dofStrength: 0.12,
-        }}
-      />
-      <Still
-        id="IncursionThumbnail"
-        component={IncursionThumbnail}
-        width={1080}
-        height={1920}
-        defaultProps={{
-          cinematic: true,
-          bloomStrength: 0.3,
-          dofStrength: 0.1,
-        }}
-      />
       <Composition
         id="RongawiExplorer"
         component={RongawiExplorer}

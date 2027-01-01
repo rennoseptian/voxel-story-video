@@ -48,12 +48,12 @@ Peta singkat arsitektur 3D Kota Rongawi (100% pure Three.js, tanpa GLB) untuk me
 - `CityColliders.ts` — AABB collider (`buildCityColliders`, `resolveHorizontalCollision`, `getGroundY`)
 
 ## 3. Standalone Explorer (`npm run explore` → `http://localhost:4173`)
-- `src/Rongawi/RongawiExplorer.tsx` — state container tipis
-- `src/Rongawi/explorer/config.ts` — `PRESETS`, `LIGHTING` (`Pagi`/`Sore`/`Malam`), `PLAYABLE_CHARS`, `NAV_KEYS`, `QualityMode` (`low`/`standard`/`cinematic`)
-- `src/Rongawi/explorer/CinematicEffects.tsx` — `CinematicSunDisc` (HDR sun/moon + halo) & `CinematicPostProcessing` (`BokehPass` DoF + `UnrealBloomPass` + `OutputPass`), dipakai di Explorer (`cinematic`) dan pipeline Remotion (`Rongawi.tsx`, `cinematic=true` saat `pathtraceSamples===0`)
-- `src/Rongawi/explorer/ExplorerScene.tsx` — Canvas 3D, kontrol Orbit / 3rd-Person / 1st-Person, collision, pencahayaan
-- `src/Rongawi/explorer/ExplorerHud.tsx` — panel HUD, crosshair, inspector koordinat, hint kontrol
-- `explorer/server.mjs` — server statis lokal + auto-build `esbuild` (~1s)
+- `src/explorer/RongawiExplorer.tsx` — state container tipis
+- `src/explorer/config.ts` — `PRESETS`, `LIGHTING` (`Pagi`/`Sore`/`Malam`), `PLAYABLE_CHARS`, `NAV_KEYS`, `QualityMode` (`low`/`standard`/`cinematic`)
+- `src/explorer/CinematicEffects.tsx` — `CinematicSunDisc` (HDR sun/moon + halo) & `CinematicPostProcessing` (`BokehPass` DoF + `UnrealBloomPass` + `OutputPass`), dipakai di Explorer (`cinematic`) dan pipeline Remotion cerita (`cinematic=true` saat `pathtraceSamples===0`)
+- `src/explorer/ExplorerScene.tsx` — Canvas 3D, kontrol Orbit / 3rd-Person / 1st-Person, collision, pencahayaan
+- `src/explorer/ExplorerHud.tsx` — panel HUD, crosshair, inspector koordinat, hint kontrol
+- `explorer/server.mjs` — server statis lokal + auto-build `esbuild` (~1s); entry bundle `explorer/main.tsx`
 
 ## 4. Material & Karakter Utama
 - `src/engine/materials/textures.ts` — `asphaltMaterial`, `barkMaterial`, `plasterMaterial`, `brickMaterial`, `paverMaterial`, `roofTileMaterial`, `woodPlankMaterial`, `ceramicTileMaterial`, `leafCardMaterial`, `grassTuftMaterial` (22 helai rimbun), `flowerTuftMaterial` (`white`/`pink`/`yellow`), `corrugatedMaterial`, `wiremeshMaterial`

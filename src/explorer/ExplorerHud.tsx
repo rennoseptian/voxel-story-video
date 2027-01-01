@@ -1,5 +1,5 @@
 import React from "react";
-import { CharacterId, SHIRTLESS_ALLOWED } from "../../engine/models/BlockyCharacter";
+import { CharacterId, SHIRTLESS_ALLOWED } from "../engine/models/BlockyCharacter";
 import {
   CameraMode,
   CoordsInfo,

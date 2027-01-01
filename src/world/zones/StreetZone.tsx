@@ -10,7 +10,7 @@ import {
 import { MATS } from "../../engine/materials/proceduralMaterials";
 import { LampPost } from "../../engine/scenes/StreetKit";
 import { FallingLeaves } from "../../engine/scenes/SceneryLife";
-import { HouseWindowSilhouettes, RongawiGate } from "../../Rongawi/RongawiProps";
+import { HouseWindowSilhouettes, RongawiGate } from "../RongawiProps";
 import {
   InstancedSariHouses,
   ProceduralCar,
