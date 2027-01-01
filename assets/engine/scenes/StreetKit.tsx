@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import * as THREE from "three";
 import { MATS } from "../materials/proceduralMaterials";
 import { ContactShadowBlob } from "./ContactShadowBlob";
 
@@ -102,10 +103,80 @@ export const Car: React.FC<{
   );
 };
 
-export const LampPost: React.FC<{ pos: V3; arm?: 1 | -1 }> = ({ pos, arm = 1 }) => {
+let softPoolTex: THREE.CanvasTexture | null = null;
+function getSoftPoolTexture(): THREE.CanvasTexture {
+  if (softPoolTex) return softPoolTex;
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext("2d")!;
+  const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+  g.addColorStop(0.0, "rgba(255, 224, 160, 0.52)");
+  g.addColorStop(0.32, "rgba(255, 206, 128, 0.24)");
+  g.addColorStop(0.68, "rgba(255, 190, 105, 0.06)");
+  g.addColorStop(1.0, "rgba(255, 180, 90, 0.0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  softPoolTex = new THREE.CanvasTexture(c);
+  return softPoolTex;
+}
+
+let softConeMat: THREE.ShaderMaterial | null = null;
+function getSoftConeMaterial(): THREE.ShaderMaterial {
+  if (softConeMat) return softConeMat;
+  softConeMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.FrontSide,
+    uniforms: {
+      uColor: { value: new THREE.Color("#ffd38a") },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
+      void main() {
+        vUv = uv;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vViewPos = -mvPos.xyz;
+        vNormalView = normalize(normalMatrix * normal);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColor;
+      varying vec2 vUv;
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
+      void main() {
+        vec3 n = normalize(vNormalView);
+        vec3 v = normalize(vViewPos);
+        // Fade completely to 0 at left/right silhouette edges -> zero hard triangle edges
+        float rim = pow(abs(dot(n, v)), 2.2);
+        // Smooth vertical falloff: strong near lamp head, vanishes gently toward ground
+        float topFade = smoothstep(1.0, 0.86, vUv.y);
+        float bottomFade = pow(clamp(vUv.y, 0.0, 1.0), 2.1);
+        float alpha = rim * topFade * bottomFade * 0.24;
+        gl_FragColor = vec4(uColor, alpha);
+      }
+    `,
+  });
+  return softConeMat;
+}
+
+export const LampPost: React.FC<{
+  pos: V3;
+  arm?: 1 | -1;
+  rotY?: number;
+  lit?: boolean;
+  castLight?: boolean;
+}> = ({ pos, arm = 1, rotY = 0, lit = false, castLight = false }) => {
   const m = useMemo(() => MATS.paintedMetal("#52565c", "lamp_pole"), []);
+  const poolTex = useMemo(() => (lit ? getSoftPoolTexture() : null), [lit]);
+  const coneMat = useMemo(() => (lit ? getSoftConeMaterial() : null), [lit]);
   return (
-    <group position={pos}>
+    <group position={pos} rotation={[0, rotY, 0]}>
       <mesh position={[0, 2.6, 0]} material={m} castShadow>
         <boxGeometry args={[0.12, 5.2, 0.12]} />
       </mesh>
@@ -114,8 +185,36 @@ export const LampPost: React.FC<{ pos: V3; arm?: 1 | -1 }> = ({ pos, arm = 1 }) 
       </mesh>
       <mesh position={[arm * 1.05, 5.08, 0]}>
         <boxGeometry args={[0.45, 0.1, 0.22]} />
-        <meshBasicMaterial color="#fff6d6" />
+        <meshBasicMaterial color={lit ? "#ffefc2" : "#fff6d6"} />
       </mesh>
+      {lit && poolTex && coneMat && (
+        <>
+          {/* Soft Fresnel-faded volumetric light cone (no sharp triangle edges) */}
+          <mesh position={[arm * 1.05, 2.55, 0]} material={coneMat}>
+            <coneGeometry args={[3.4, 5.05, 24, 1, true]} />
+          </mesh>
+          {/* Soft radial pool glow on road/sidewalk */}
+          <mesh position={[arm * 1.15, 0.048, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[7.8, 7.8]} />
+            <meshBasicMaterial
+              map={poolTex}
+              transparent
+              depthWrite={false}
+              blending={THREE.AdditiveBlending}
+            />
+          </mesh>
+          {/* Softer warm point light with wider spread & gentler falloff */}
+          {castLight && (
+            <pointLight
+              position={[arm * 1.05, 4.65, 0]}
+              color="#ffd28c"
+              intensity={15}
+              distance={30}
+              decay={1.35}
+            />
+          )}
+        </>
+      )}
     </group>
   );
 };

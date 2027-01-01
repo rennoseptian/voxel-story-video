@@ -2,11 +2,16 @@
   "name": "voxel-story-video",
   "version": "1.0.0",
   "description": "3D Voxel Story Video (Remotion + Three.js)",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "dev": "remotion studio",
     "explore": "node explorer/server.mjs",
     "build": "remotion bundle",
-    "lint": "tsc --noEmit && eslint src"
+    "lint": "tsc --noEmit && eslint src",
+    "engine:sync": "bash scripts/sync-engine.sh",
+    "engine:check": "bash scripts/sync-engine.sh --check"
   },
   "dependencies": {
     "@react-three/fiber": "^8.17.10",

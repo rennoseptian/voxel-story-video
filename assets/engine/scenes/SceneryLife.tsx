@@ -1,4 +1,6 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
 import { MATS } from "../materials/proceduralMaterials";
 import {
   barkMaterial,
@@ -91,37 +93,72 @@ export const ContactShadow: React.FC<{ radius?: number; opacity?: number; pos?: 
 /** ---------- Falling leaves: blown downwind, tumbling, looping forever ---------- */
 export const FallingLeaves: React.FC<{
   t: number;
+  timeRef?: React.MutableRefObject<number>;
   box: { x: [number, number]; y: [number, number]; z: [number, number] };
   count?: number;
-}> = ({ t, box, count = 46 }) => {
+}> = ({ t, timeRef, box, count = 46 }) => {
+  const groupRef = useRef<THREE.Group>(null);
   const mats = useMemo(
     () => [fallingLeafMaterial("green"), fallingLeafMaterial("yellow"), fallingLeafMaterial("brown")],
     [],
   );
+  const seeds = useMemo(
+    () =>
+      Array.from({ length: count }, (_, i) => ({
+        i,
+        r1: ((i * 7919) % 1000) / 1000,
+        r2: ((i * 104729) % 1000) / 1000,
+        r3: ((i * 1299709) % 1000) / 1000,
+      })),
+    [count],
+  );
   const H = box.y[1] - box.y[0];
+  const W = box.x[1] - box.x[0];
+  const D = box.z[1] - box.z[0];
+
+  const leafTransform = (curT: number, s: { i: number; r1: number; r2: number; r3: number }) => {
+    const speed = 0.35 + s.r1 * 0.55;
+    const fall = (curT * speed + s.r2 * H) % H;
+    const y = box.y[1] - fall;
+    const x0 = box.x[0] + s.r2 * W;
+    const drift = push(curT, x0, 0) * fall * 0.55;
+    const swingX = Math.sin(curT * (1.3 + s.r1) + s.i) * 0.35;
+    const x = box.x[0] + ((x0 - box.x[0] + drift + swingX) % W);
+    const z = box.z[0] + s.r3 * D + Math.cos(curT * (0.9 + s.r2) + s.i) * 0.3;
+    const fl = flutter(curT, x, z, s.i);
+    return {
+      x,
+      y,
+      z,
+      rx: curT * (1.2 + s.r1) + s.i,
+      ry: curT * (0.8 + s.r2) + fl * 4,
+      rz: curT * (1.6 + s.r3),
+    };
+  };
+
+  useFrame(() => {
+    if (!timeRef || !groupRef.current) return;
+    const curT = timeRef.current;
+    const kids = groupRef.current.children;
+    for (let k = 0; k < seeds.length && k < kids.length; k++) {
+      const tr = leafTransform(curT, seeds[k]);
+      kids[k].position.set(tr.x, tr.y, tr.z);
+      kids[k].rotation.set(tr.rx, tr.ry, tr.rz);
+    }
+  });
+
+  const initT = timeRef ? timeRef.current : t;
   return (
-    <group>
-      {Array.from({ length: count }).map((_, i) => {
-        const r1 = ((i * 7919) % 1000) / 1000;
-        const r2 = ((i * 104729) % 1000) / 1000;
-        const r3 = ((i * 1299709) % 1000) / 1000;
-        const speed = 0.35 + r1 * 0.55; // m/s downward
-        const fall = (t * speed + r2 * H) % H;
-        const y = box.y[1] - fall;
-        // drift downwind with a lazy side-to-side swing
-        const x0 = box.x[0] + r2 * (box.x[1] - box.x[0]);
-        const drift = push(t, x0, 0) * fall * 0.55;
-        const swingX = Math.sin(t * (1.3 + r1) + i) * 0.35;
-        const x = box.x[0] + ((x0 - box.x[0] + drift + swingX) % (box.x[1] - box.x[0]));
-        const z = box.z[0] + r3 * (box.z[1] - box.z[0]) + Math.cos(t * (0.9 + r2) + i) * 0.3;
-        const fl = flutter(t, x, z, i);
+    <group ref={groupRef}>
+      {seeds.map((s) => {
+        const tr = leafTransform(initT, s);
         return (
           <mesh
-            key={i}
-            position={[x, y, z]}
-            rotation={[t * (1.2 + r1) + i, t * (0.8 + r2) + fl * 4, t * (1.6 + r3)]}
-            material={mats[i % 3]}
-            scale={0.09 + r3 * 0.06}
+            key={s.i}
+            position={[tr.x, tr.y, tr.z]}
+            rotation={[tr.rx, tr.ry, tr.rz]}
+            material={mats[s.i % 3]}
+            scale={0.09 + s.r3 * 0.06}
           >
             <planeGeometry args={[1, 0.5]} />
           </mesh>

@@ -9,6 +9,8 @@ type SkyAndPathTracerProps = {
   sunElevationDeg?: number;
   /** Sun azimuth in degrees */
   sunAzimuthDeg?: number;
+  /** World-space focus point for directional shadow frustum */
+  shadowCenter?: [number, number, number];
   /**
    * Number of Monte Carlo path-tracing samples per frame.
    * > 0 enables WebGLPathTracer (1 sun + real sky + multi-bounce GI).
@@ -97,6 +99,7 @@ function createPhysicalSkyTexture(sunDir: THREE.Vector3): THREE.DataTexture {
 export const SkyAndPathTracer: React.FC<SkyAndPathTracerProps> = ({
   sunElevationDeg = 38,
   sunAzimuthDeg = 215,
+  shadowCenter = [0, 0, 0],
   pathtraceSamples = 2,
   pathtraceScale = 0.55,
   bounces = 3,
@@ -105,6 +108,7 @@ export const SkyAndPathTracer: React.FC<SkyAndPathTracerProps> = ({
   const frame = useCurrentFrame();
   const ptRef = useRef<WebGLPathTracer | null>(null);
   const ptFailedRef = useRef(false);
+  const lightRef = useRef<THREE.DirectionalLight>(null);
 
   const sunDir = useMemo(() => {
     const phi = THREE.MathUtils.degToRad(90 - sunElevationDeg);
@@ -112,10 +116,22 @@ export const SkyAndPathTracer: React.FC<SkyAndPathTracerProps> = ({
     return new THREE.Vector3().setFromSphericalCoords(1, phi, theta).normalize();
   }, [sunElevationDeg, sunAzimuthDeg]);
 
+  const scx = shadowCenter[0];
+  const scy = shadowCenter[1];
+  const scz = shadowCenter[2];
+
   const sunPos = useMemo<[number, number, number]>(
-    () => [sunDir.x * 45, sunDir.y * 45, sunDir.z * 45],
-    [sunDir],
+    () => [scx + sunDir.x * 45, scy + sunDir.y * 45, scz + sunDir.z * 45],
+    [sunDir, scx, scy, scz],
   );
+
+  useLayoutEffect(() => {
+    const light = lightRef.current;
+    if (!light) return;
+    light.target.position.set(scx, scy, scz);
+    if (!light.target.parent) scene.add(light.target);
+    light.target.updateMatrixWorld();
+  }, [scene, scx, scy, scz]);
 
   const skyTexture = useMemo(() => createPhysicalSkyTexture(sunDir), [sunDir]);
 
@@ -205,20 +221,21 @@ export const SkyAndPathTracer: React.FC<SkyAndPathTracerProps> = ({
     <>
       {/* Rule 02 CAHAYA: ONE sun + real sky */}
       <directionalLight
+        ref={lightRef}
         position={sunPos}
         intensity={3.4}
         color="#fff3d8"
         castShadow
-        shadow-mapSize-width={4096}
-        shadow-mapSize-height={4096}
-        shadow-radius={6}
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
+        shadow-radius={2}
         shadow-normalBias={0.03}
         shadow-camera-near={1}
-        shadow-camera-far={120}
-        shadow-camera-left={-18}
-        shadow-camera-right={18}
-        shadow-camera-top={18}
-        shadow-camera-bottom={-18}
+        shadow-camera-far={110}
+        shadow-camera-left={-22}
+        shadow-camera-right={22}
+        shadow-camera-top={22}
+        shadow-camera-bottom={-22}
         shadow-bias={-0.0004}
       />
       {pathtraceSamples <= 0 && (

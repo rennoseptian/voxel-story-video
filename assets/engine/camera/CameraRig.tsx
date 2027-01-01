@@ -7,6 +7,7 @@ export type CameraPose = {
   target: [number, number, number];
   /** Rule 03 KAMERA: 22 mm lens by default */
   focalLengthMm?: number;
+  far?: number;
 };
 
 /**
@@ -20,6 +21,7 @@ export const CameraRig: React.FC<CameraPose> = ({
   position,
   target,
   focalLengthMm = 22,
+  far = 250,
 }) => {
   const { camera, size } = useThree();
 
@@ -31,10 +33,10 @@ export const CameraRig: React.FC<CameraPose> = ({
     cam.position.set(position[0], position[1], position[2]);
     cam.lookAt(target[0], target[1], target[2]);
     cam.near = 0.08;
-    cam.far = 250;
+    cam.far = far;
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld(true);
-  }, [camera, size.width, size.height, position, target, focalLengthMm]);
+  }, [camera, size.width, size.height, position, target, focalLengthMm, far]);
 
   return null;
 };
